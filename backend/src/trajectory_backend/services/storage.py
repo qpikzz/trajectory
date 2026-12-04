@@ -1,0 +1,305 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import case, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ..config import Settings
+from ..errors import ApiError, not_found, validation_error
+from ..models import Note, NoteLink, NoteVersion, StorageNode
+from ..security import normalize_display_name
+
+SYSTEM_NAME_KEY = "storage.system.name"
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def system_node_id(user_id: str) -> str:
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"trajectory:system:{user_id}"))
+
+
+def node_summary(node: StorageNode) -> dict:
+    return {
+        "id": node.id,
+        "parent_id": node.parent_id,
+        "kind": node.kind,
+        "name": node.display_name,
+        "name_key": None,
+        "status": None,
+        "size_bytes": 0,
+        "is_system": False,
+        "version": node.version,
+    }
+
+
+def system_summary(user_id: str) -> dict:
+    return {
+        "id": system_node_id(user_id),
+        "parent_id": None,
+        "kind": "folder",
+        "name": None,
+        "name_key": SYSTEM_NAME_KEY,
+        "status": None,
+        "size_bytes": 0,
+        "is_system": True,
+        "version": 1,
+    }
+
+
+async def get_node(session: AsyncSession, user_id: str, node_id: str) -> StorageNode | None:
+    result = await session.execute(
+        select(StorageNode).where(
+            StorageNode.id == node_id,
+            StorageNode.user_id == user_id,
+            StorageNode.deleted_at.is_(None),
+        )
+    )
+    return result.scalar_one_or_none()
+
+
+async def require_node(session: AsyncSession, user_id: str, node_id: str) -> StorageNode:
+    node = await get_node(session, user_id, node_id)
+    if node is None:
+        raise not_found("storage.not_found")
+    return node
+
+
+async def _node_depth(session: AsyncSession, user_id: str, parent_id: str | None, limit: int) -> int:
+    depth = 1
+    current = parent_id
+    while current is not None:
+        depth += 1
+        if depth > limit + 1:
+            raise validation_error("common.error.validation")
+        result = await session.execute(
+            select(StorageNode.parent_id).where(
+                StorageNode.id == current,
+                StorageNode.user_id == user_id,
+                StorageNode.deleted_at.is_(None),
+            )
+        )
+        row = result.first()
+        if row is None:
+            raise not_found("storage.not_found")
+        current = row[0]
+    return depth
+
+
+async def _validate_parent(
+    session: AsyncSession, settings: Settings, user_id: str, parent_id: str | None
+) -> StorageNode | None:
+    if parent_id is None:
+        return None
+    if parent_id == system_node_id(user_id):
+        raise ApiError(409, "SYSTEM_NODE_READONLY", "storage.system_readonly")
+    parent = await get_node(session, user_id, parent_id)
+    if parent is None:
+        raise not_found("storage.not_found")
+    if parent.kind != "folder":
+        raise validation_error("common.error.validation")
+    depth = await _node_depth(session, user_id, parent_id, settings.storage_max_depth)
+    if depth >= settings.storage_max_depth:
+        raise validation_error("common.error.validation")
+    return parent
+
+
+async def _assert_no_cycle(session: AsyncSession, user_id: str, node_id: str, parent_id: str | None) -> None:
+    current = parent_id
+    while current is not None:
+        if current == node_id:
+            raise ApiError(409, "STORAGE_CYCLE", "storage.invalid_move")
+        result = await session.execute(
+            select(StorageNode.parent_id).where(
+                StorageNode.id == current,
+                StorageNode.user_id == user_id,
+                StorageNode.deleted_at.is_(None),
+            )
+        )
+        row = result.first()
+        if row is None:
+            return
+        current = row[0]
+
+
+async def _assert_node_count(session: AsyncSession, settings: Settings, user_id: str) -> None:
+    result = await session.execute(
+        select(func.count(StorageNode.id)).where(
+            StorageNode.user_id == user_id,
+            StorageNode.deleted_at.is_(None),
+        )
+    )
+    if int(result.scalar_one()) >= settings.storage_node_count_max:
+        raise validation_error("common.error.validation")
+
+
+async def create_folder(
+    session: AsyncSession, settings: Settings, user_id: str, name: str, parent_id: str | None
+) -> dict:
+    normalized = normalize_display_name(name, settings.storage_node_name_max)
+    await _validate_parent(session, settings, user_id, parent_id)
+    await _assert_node_count(session, settings, user_id)
+    node = StorageNode(
+        user_id=user_id,
+        parent_id=parent_id,
+        kind="folder",
+        display_name=normalized,
+        version=1,
+    )
+    session.add(node)
+    await session.flush()
+    return node_summary(node)
+
+
+async def list_tree(
+    session: AsyncSession,
+    settings: Settings,
+    user_id: str,
+    parent_id: str | None,
+    include_system: bool,
+) -> dict:
+    if parent_id is not None:
+        if parent_id == system_node_id(user_id):
+            return {"nodes": [], "next_cursor": None}
+        parent = await require_node(session, user_id, parent_id)
+        if parent.kind != "folder":
+            return {"nodes": [], "next_cursor": None}
+
+    ordering = case((StorageNode.kind == "folder", 0), else_=1)
+    parent_filter = (
+        StorageNode.parent_id.is_(None) if parent_id is None else StorageNode.parent_id == parent_id
+    )
+    result = await session.execute(
+        select(StorageNode)
+        .where(
+            StorageNode.user_id == user_id,
+            StorageNode.deleted_at.is_(None),
+            parent_filter,
+        )
+        .order_by(ordering, StorageNode.display_name, StorageNode.created_at)
+    )
+    nodes = [node_summary(node) for node in result.scalars().all()]
+    if parent_id is None and include_system:
+        nodes.insert(0, system_summary(user_id))
+    return {"nodes": nodes, "next_cursor": None}
+
+
+async def update_node(
+    session: AsyncSession,
+    settings: Settings,
+    user_id: str,
+    node_id: str,
+    fields: dict,
+) -> dict:
+    if node_id == system_node_id(user_id):
+        raise ApiError(409, "SYSTEM_NODE_READONLY", "storage.system_readonly")
+    node = await require_node(session, user_id, node_id)
+    if fields.get("version") != node.version:
+        raise ApiError(409, "STORAGE_VERSION_CONFLICT", "storage.version_conflict")
+
+    if "name" in fields and fields["name"] is not None:
+        node.display_name = normalize_display_name(fields["name"], settings.storage_node_name_max)
+        if node.kind == "note":
+            await _sync_note_title(session, user_id, node.id, node.display_name)
+
+    if "parent_id" in fields:
+        new_parent = fields["parent_id"]
+        if new_parent is not None:
+            new_parent = str(new_parent)
+        if new_parent == node.id:
+            raise ApiError(409, "STORAGE_CYCLE", "storage.invalid_move")
+        await _validate_parent(session, settings, user_id, new_parent)
+        await _assert_no_cycle(session, user_id, node.id, new_parent)
+        node.parent_id = new_parent
+
+    node.version += 1
+    node.updated_at = utcnow()
+    await session.flush()
+    return node_summary(node)
+
+
+async def _sync_note_title(session: AsyncSession, user_id: str, node_id: str, title: str) -> None:
+    result = await session.execute(
+        select(Note).where(
+            Note.storage_node_id == node_id,
+            Note.user_id == user_id,
+            Note.deleted_at.is_(None),
+        )
+    )
+    note = result.scalar_one_or_none()
+    if note is None:
+        return
+    note.title = title
+    note.version += 1
+    note.updated_at = utcnow()
+    session.add(
+        NoteVersion(
+            note_id=note.id,
+            user_id=user_id,
+            version=note.version,
+            title=note.title,
+            markdown=note.markdown,
+            editor="user",
+        )
+    )
+
+
+async def delete_node(session: AsyncSession, user_id: str, node_id: str) -> dict:
+    if node_id == system_node_id(user_id):
+        raise ApiError(409, "SYSTEM_NODE_READONLY", "storage.system_readonly")
+    node = await require_node(session, user_id, node_id)
+
+    result = await session.execute(
+        select(StorageNode).where(
+            StorageNode.user_id == user_id,
+            StorageNode.deleted_at.is_(None),
+        )
+    )
+    all_nodes = result.scalars().all()
+    children: dict[str | None, list[StorageNode]] = {}
+    for item in all_nodes:
+        children.setdefault(item.parent_id, []).append(item)
+
+    subtree: list[StorageNode] = []
+    stack = [node]
+    while stack:
+        current = stack.pop()
+        subtree.append(current)
+        stack.extend(children.get(current.id, []))
+
+    subtree_ids = [item.id for item in subtree]
+    note_ids_result = await session.execute(
+        select(Note.id).where(
+            Note.user_id == user_id,
+            Note.storage_node_id.in_(subtree_ids),
+            Note.deleted_at.is_(None),
+        )
+    )
+    note_ids = [row[0] for row in note_ids_result.all()]
+
+    timestamp = utcnow()
+    for item in subtree:
+        item.deleted_at = timestamp
+    for note_id in note_ids:
+        note_result = await session.execute(
+            select(Note).where(Note.id == note_id, Note.user_id == user_id)
+        )
+        note = note_result.scalar_one_or_none()
+        if note is not None:
+            note.deleted_at = timestamp
+    if note_ids:
+        links_result = await session.execute(
+            select(NoteLink).where(
+                NoteLink.user_id == user_id,
+                NoteLink.target_type == "note",
+                NoteLink.target_id.in_(note_ids),
+            )
+        )
+        for link in links_result.scalars().all():
+            link.status = "broken"
+
+    await session.flush()
+    return {"deletion_id": str(uuid.uuid4()), "status": "queued"}

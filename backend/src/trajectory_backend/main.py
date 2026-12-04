@@ -1,3 +1,106 @@
-from fastapi import FastAPI
+from __future__ import annotations
 
-app = FastAPI(title="trajectory API")
+import secrets
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from .config import Settings
+from .db import create_engine, create_sessionmaker, init_models
+from .errors import ApiError
+from .routers import notes as notes_router
+from .routers import storage as storage_router
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings()
+    if not settings.session_secret:
+        settings = settings.model_copy(update={"session_secret": secrets.token_urlsafe(48)})
+
+    engine = create_engine(settings)
+    sessionmaker = create_sessionmaker(engine)
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI):
+        await init_models(engine)
+        try:
+            yield
+        finally:
+            await engine.dispose()
+
+    app = FastAPI(title="trajectory API", lifespan=lifespan)
+    app.state.settings = settings
+    app.state.engine = engine
+    app.state.sessionmaker = sessionmaker
+
+    if settings.allowed_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.allowed_origins,
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+            allow_headers=["Content-Type", "X-CSRF-Token", "If-Match"],
+        )
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+        )
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.exception_handler(ApiError)
+    async def api_error_handler(request: Request, exc: ApiError) -> JSONResponse:
+        return JSONResponse(status_code=exc.status_code, content=exc.payload(), headers=exc.headers)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        fields: dict[str, str] = {}
+        for error in exc.errors():
+            location = ".".join(
+                str(part) for part in error.get("loc", ()) if part not in {"body", "query", "path"}
+            )
+            fields[location or "body"] = "common.error.validation"
+        return JSONResponse(
+            status_code=422,
+            content={
+                "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "common.error.validation",
+                    "fields": fields,
+                }
+            },
+        )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        if exc.status_code == 404:
+            code, message = "NOT_FOUND", "common.error.not_found"
+        elif exc.status_code == 401:
+            code, message = "UNAUTHENTICATED", "common.error.unauthenticated"
+        elif exc.status_code == 403:
+            code, message = "FORBIDDEN", "common.error.forbidden"
+        else:
+            code, message = "INTERNAL_ERROR", "common.error.internal"
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"error": {"code": code, "message": message, "fields": None}},
+        )
+
+    app.include_router(storage_router.router)
+    app.include_router(notes_router.router)
+    return app
+
+
+app = create_app()
