@@ -44,18 +44,32 @@
 | [modules/curriculum-upload.md](./work/modules/curriculum-upload.md) | Загрузка и обработка учебных материалов / учебного плана | Ответственный за блок и команда |
 | [modules/study-plan.md](./work/modules/study-plan.md) | Формирование и изменение учебного плана | Ответственный за блок и команда |
 | [modules/mentor-chat.md](./work/modules/mentor-chat.md) | Поведение ИИ-наставника и чат-сессий | Ответственный за блок и команда |
-| [modules/knowledge-check.md](./work/modules/knowledge-check.md) | Проверка понимания и учебные задания | Ответственный за блок и команда |
-| [modules/achievements.md](./work/modules/achievements.md) | Достижения, статусы и отображение прогресса | Ответственный за блок и команда |
+| [modules/llm-gateway.md](./work/modules/llm-gateway.md) | Единая точка вызова LLM, провайдеры, ключи и лимиты токенов | Ответственный за блок и команда |
+| [modules/agent-tools.md](./work/modules/agent-tools.md) | Белый список инструментов, промпт-слои, журнал и откат | Ответственный за блок и команда |
+| [modules/ai-chat.md](./work/modules/ai-chat.md) | Дополнительные тематические чаты и их лимиты | Ответственный за блок и команда |
+| [modules/study-base.md](./work/modules/study-base.md) | Пользовательская виртуальная файловая система, квоты, загрузка и RAG | Ответственный за блок и команда |
+| [modules/curriculum-upload.md](./work/modules/curriculum-upload.md) | Импорт учебных программ, предметов и тем | Ответственный за блок и команда |
+| [modules/schedule.md](./work/modules/schedule.md) | Расписание, разовые события, дедлайны и конфликты | Ответственный за блок и команда |
+| [modules/notes.md](./work/modules/notes.md) | Markdown-заметки, ссылки и версии | Ответственный за блок и команда |
+| [modules/settings.md](./work/modules/settings.md) | account settings, email change, session links and personalization | Ответственный за блок и команда |
+| [modules/billing.md](./work/modules/billing.md) | тарифная матрица без платежной интеграции | Ответственный за блок и команда |
+| [modules/app-shell.md](./work/modules/app-shell.md) | маршруты, вкладки, навигация и PWA | Ответственный за блок и команда |
+| [modules/guide.md](./work/modules/guide.md) | подтверждение действий первого запуска и интеграция wallet | Ответственный за блок и команда |
+| [modules/i18n.md](./work/modules/i18n.md) | локали, ключи, CI checks и форматирование | Ответственный за блок и команда |
+| [modules/admin.md](./work/modules/admin.md) | безопасные admin операции, moderation, агрегаты и аудит | Ответственный за блок и команда |
+| [modules/subject-motivation.md](./work/modules/subject-motivation.md) | Ценность предметов и мотивационные карточки | Ответственный за блок и команда |
+| [modules/study-plan.md](./work/modules/study-plan.md) | Детерминированное планирование и перепланирование | Ответственный за блок и команда |
+| [modules/knowledge-check.md](./work/modules/knowledge-check.md) | Проверка понимания и освоения тем | Ответственный за блок и команда |
+| [modules/achievements.md](./work/modules/achievements.md) | Подтверждённые достижения, уровни и опыт | Ответственный за блок и команда |
+| [modules/coins-wallet.md](./work/modules/coins-wallet.md) | Append-only coins и магазин кастомизации | Ответственный за блок и команда |
+| [modules/progress-stats.md](./work/modules/progress-stats.md) | Приватная статистика и граф учебных связей | Ответственный за блок и команда |
 | [modules/ai-safety.md](./work/modules/ai-safety.md) | Границы и безопасное поведение ИИ | Ответственный за блок и команда |
 | [modules/privacy-consent.md](./work/modules/privacy-consent.md) | Согласия, персональные данные и управление ими | Ответственный за блок и команда |
-| [modules/notes.md](./work/modules/notes.md) | Создание и использование заметок | Ответственный за блок и команда |
-| [pages/README.md](./work/pages/README.md) | Индекс рабочих описаний экранов | Frontend-ответственный и команда |
-| `work/pages/` | Компоненты, состояния экранов, пользовательские действия и вызываемые API-контракты | Ответственный за блок; обычно frontend совместно с backend |
-| [api/README.md](./work/api/README.md) | Индекс API-контрактов и правила их ведения | Backend-ответственный и команда |
-| `work/api/` | Контракты API по модулям — общий источник для frontend и backend | Ответственный за блок; frontend и backend согласуют контракт совместно |
+| [pages/README.md](./work/pages/README.md) | индекс экранов, маршрутов, доступа и их API | Frontend-ответственный и команда |
+| [api/README.md](./work/api/README.md) | индекс API-контрактов и правила их ведения | Backend-ответственный и команда |
 | `.github/workflows/ci.yml` и `.github/scripts/` | CI-проверки GitHub Actions, секретов, Docker Compose и вспомогательные тесты | Ответственный за CI и команда |
 
-На момент составления карты отдельных файлов страниц и API-контрактов в дереве нет. Не выдумывай их содержимое или эндпоинты: добавляй нужный документ только в рамках согласованного блока и обновляй индекс, если структура изменилась.
+Фактический перечень страниц и API-контрактов ведётся в соответствующих README-индексах. Добавляя документ, обновляй индекс и эту карту; не считай существование файла подтверждением реализации функции.
 
 ### Отчёты — `reports/`
 
@@ -65,6 +79,8 @@
 |---|---|
 | [sprint-1/ABOUT.md](./reports/sprint-1/ABOUT.md) | Цель и перечень блоков первого спринта |
 | [sprint-1/DEV-03-001.md](./reports/sprint-1/DEV-03-001.md) | Отчёт по блоку DEV-03-001 |
+| [sprint-1/SPECS-learning-core.md](./reports/sprint-1/SPECS-learning-core.md) | Спецификации ядра обучения и геймификации, блок `spec-03-024` |
+| [sprint-1/SPECS-user-legal.md](./reports/sprint-1/SPECS-user-legal.md) | Настройки, i18n, согласия/приватность, тарифы, app-shell, guide и admin |
 | [sprint-2/](./reports/sprint-2/) | Отчёты блоков второго спринта |
 | [sprint-3/](./reports/sprint-3/) | Отчёты блоков третьего спринта |
 

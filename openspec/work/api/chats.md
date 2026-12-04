@@ -1,0 +1,113 @@
+# API chats — чаты, сообщения и действия агента
+
+## Общие конвенции
+
+- Префикс `/api/v1`; JSON или SSE поток с `text/event-stream`.
+- Изменяющие методы требуют CSRF и Origin/Referer.
+- `user_id` только из сессии.
+- Чужой chat отвечает `404 NOT_FOUND`.
+
+## GET /api/v1/chats
+
+- Доступ: auth.
+- Ответ содержит mentor-chat и дополнительные чаты:
+
+```json
+{"mentor_chat":{"id":"uuid","name_key":"chat.mentor.name"},"chats":[{"id":"uuid","name":"Название","template_id":"math","status":"active","message_count":12}]}
+```
+
+- Параметры: `status=active|archived|all`, `limit`, `cursor`.
+- Ошибки: `401 UNAUTHENTICATED`, `429 RATE_LIMITED`.
+
+## POST /api/v1/chats
+
+- Доступ: auth.
+- CSRF обязателен.
+- Запрос: `name` 1–80, `template_id` enum L2.
+- Создание учитывает лимит active-chat плана.
+- Ответ `201`: `{ "id", "name", "template_id", "status" }`.
+- Ошибки: `422 VALIDATION_ERROR`, `409 CHAT_LIMIT_EXCEEDED`, `429 RATE_LIMITED`.
+
+## POST /api/v1/chats/{chat_id}/archive
+
+- Доступ: auth.
+- CSRF обязателен.
+- Ответ `200`: `{ "id", "status":"archived" }`.
+- Mentor-chat: `409 MENTOR_ARCHIVE_FORBIDDEN`.
+
+## DELETE /api/v1/chats/{chat_id}
+
+- Доступ: auth.
+- CSRF обязателен.
+- Удаляет чат и все его сообщения без восстановления.
+- Ответ `204`.
+- Mentor-chat: `409 MENTOR_DELETE_FORBIDDEN`.
+- Доп. чужой chat: `404 NOT_FOUND`.
+
+## POST /api/v1/chats/{chat_id}/messages
+
+- Доступ: auth.
+- CSRF обязателен.
+- Ответ: SSE поток по `text/event-stream`; поддерживает chunks и terminal event.
+- Запрос:
+
+| Поле | Тип | Ограничения |
+|---|---|---|
+| `content` | string | лимит из конфигурации |
+| `save_to_note` | boolean | необязательный, только подтверждённый ответ |
+
+- Поток содержит `{"type":"delta","text":"..."}` и terminal `{ "type":"done","message_id":"uuid","remaining_tokens":123,"reset_at":"..." }`.
+- Лимиты: gateway RPM, суточные токены, safety cooldown, длина сообщения.
+- Ошибки до потока: `404 NOT_FOUND`, `422 CHAT_MESSAGE_TOO_LONG`, `429 LLM_LIMIT_EXCEEDED|SAFETY_COOLDOWN|RATE_LIMITED`, `502 LLM_PROVIDER_UNAVAILABLE`.
+- Ошибка потока: terminal type `error` с безопасным i18n-кодом.
+
+## GET /api/v1/chats/{chat_id}/messages
+
+- Доступ: auth.
+- Параметры `limit`, `before`, `after`.
+- Ответ содержит окна и сводку; чужой или несуществующий chat — `404`.
+
+## POST /api/v1/chats/{chat_id}/agent-actions/{action_id}/confirm
+
+- Доступ: auth.
+- CSRF обязателен.
+- Запрос: `decision` enum `confirm|reject`.
+- Для tainted-контента только явное подтверждение выполняет proposed-действие.
+- Ответ `200`: `{ "action_id", "status":"applied|rejected", "rollback_id": "uuid|null" }`.
+- Ошибки: `404 NOT_FOUND`, `409 TOOL_CONFIRMATION_EXPIRED`, `422 VALIDATION_ERROR`.
+
+## POST /api/v1/chats/{chat_id}/agent-actions/{action_id}/rollback
+
+- Доступ: auth.
+- CSRF обязателен.
+- Ответ `200`: `{ "action_id", "status":"rolled_back" }`.
+- Ошибки: `404 NOT_FOUND`, `409 TOOL_ROLLBACK_UNAVAILABLE`.
+
+## POST /api/v1/chats/{chat_id}/messages/{message_id}/save-note
+
+- Доступ: auth.
+- CSRF обязателен.
+- Запрос: `title` optional 1–80.
+- Создаёт заметку через agent-tools или детерминированный сервис.
+- Ответ `201`: `{ "note_id" }`.
+- Ошибки: `404 NOT_FOUND`, `422 CHAT_MESSAGE_TOO_LONG`, `429 TOOL_LIMIT_EXCEEDED`.
+
+## Сводная таблица ошибок
+
+| Код | HTTP |
+|---|---:|
+| `CHAT_LIMIT_EXCEEDED` | 409 |
+| `CHAT_NOT_FOUND` | 404 |
+| `CHAT_MESSAGE_TOO_LONG` | 422 |
+| `CHAT_ARCHIVED_READONLY` | 409 |
+| `MENTOR_DELETE_FORBIDDEN` | 409 |
+| `MENTOR_ARCHIVE_FORBIDDEN` | 409 |
+| `LLM_LIMIT_EXCEEDED` | 429 |
+| `SAFETY_COOLDOWN` | 429 |
+| `TOOL_CONFIRMATION_REQUIRED` | 409 |
+
+## Трассировка
+
+- `work/modules/mentor-chat.md`
+- `work/modules/ai-chat.md`
+- `work/modules/agent-tools.md`

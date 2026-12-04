@@ -10,16 +10,16 @@
 
 ## Состав компонентов
 
-- `PublicProfileHeader` — аватар, display_name, username, значок подписчика.
+- `PublicProfileHeader` — аватар, display_name, username; badge отсутствует для `free`, для `plus` и `pro` применяются разные i18n labels и оформление.
 - `PublicInterests` — теги интересов (только справочник), главная область выделена.
-- `PublicTheme` — применение темы из каталога.
+- `PublicTheme` — применение темы, фона, рамки и соответствующего планового оформления из каталога.
 - `PublicAchievements` — витрина достижений до N.
-- `NotFoundState` — «Профиль не найден».
+- `NotFoundState` — `profile.public.not_found`.
 - `ThemeSurface` — фон/акцент/рамка по токенам темы.
 
 ## Отображаемые данные
 
-Только: `avatar_id`, `display_name`, `username`, `interests`, `theme_id`, `showcase`, `is_subscriber`.
+Только подтверждённые в согласии поля: `avatar_id`, `display_name`, `username`, `interests`, `theme_id`, `background_id`, `frame_id`, `showcase`, `plan_badge` (`null|plus|pro`). `plan_badge` не раскрывает лимиты или приватные plan данные.
 
 Никогда: email, возраст и дата рождения, тип студента, цели, ответы анкеты, планы, файлы, статистика, `user_id`.
 
@@ -31,9 +31,9 @@
 
 - `loading` — скелетон карточки.
 - `ready` — профиль отображён.
-- `not_found` — «Профиль не найден» для несуществующего и отозванного токена, без различий.
-- `rate_limited` — «Слишком много запросов. Попробуйте позже» с таймером.
-- `server_error` — «Что-то пошло не так. Попробуйте позже».
+- `not_found` — `profile.public.not_found` для несуществующего и отозванного токена, без различий.
+- `rate_limited` — `common.error.rate_limited` с таймером.
+- `server_error` — `common.error.internal`.
 - `empty_showcase` — витрина достижений пуста; блок не выглядит сломанным.
 - `empty_interests` — теги отсутствуют; блок скрывается без пустой рамки.
 
@@ -44,8 +44,8 @@
 
 ## Ошибки и отображение
 
-- `404 PUBLIC_PROFILE_NOT_FOUND` — единое состояние без пояснения причины.
-- `429 RATE_LIMITED` — таймер и повтор.
+- `404 PUBLIC_PROFILE_NOT_FOUND` — `profile.public.not_found` без пояснения причины.
+- `429 RATE_LIMITED` — `common.error.rate_limited` с таймером.
 - Никакие технические детали и внутренние идентификаторы не выводятся.
 
 ## Индексация

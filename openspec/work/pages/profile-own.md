@@ -10,9 +10,11 @@
 
 ## Состав компонентов
 
-- `ProfileHeader` — аватар, display_name, username, значок подписчика (при `plan=subs`).
+- `ProfileHeader` — аватар, display_name, username, отдельный i18n plan badge и оформление для `plus` и `pro`.
+- `LearningStatusBadge` — личный уровень и статус из achievements API; не публикуется на странице по ссылке.
 - `AvatarPicker` — ровно 4 предустановленных аватара (`avatar_1`..`avatar_4`), без загрузки файлов.
-- `ThemePicker` — каталог тем; премиальные с замком и пояснением.
+- `ThemePicker` — каталог тем; темы доступны по соответствующему `required_plan` или владению косметическим предметом через `coins-wallet`.
+- `BackgroundPicker` и `FramePicker` — отдельные slots; каталоги и ownership/plan availability из wallet catalog. Купленный предмет экипируется здесь, покупка сама не меняет профиль.
 - `InterestsBlock` — теги интересов из анкеты, главная область выделена.
 - `AchievementsShowcase` — витрина полученных достижений, выбор до N; пустое состояние.
 - `PrivacyPanel` — режим приватности, кнопка включения, подтверждение, ссылка, отзыв/перевыпуск.
@@ -25,21 +27,26 @@
 
 | Поле | Тип | Валидация | Текст ошибки |
 |---|---|---|---|
-| `display_name` | text | 1–40; буквы, пробел, дефис, апостроф, точка | «Укажите имя от 1 до 40 символов» |
-| `avatar_id` | radio | `avatar_1`..`avatar_4` | «Выберите один из доступных аватаров» |
-| `theme_id` | radio | id из каталога; премиальные при `plan=subs` | «Выберите тему из каталога» / «Эта тема доступна по подписке» |
-| `showcase_achievement_ids` | checkbox | ≤ `PROFILE_SHOWCASE_MAX`; только полученные | «В витрину можно добавить не больше N достижений» / «Это достижение ещё не получено» |
-| `username` | text | `^[a-z][a-z0-9_]{2,19}$`; не чаще 1 раза в 30 дней | «Имя пользователя можно менять раз в 30 дней» / «Это имя пользователя уже занято» |
+| `display_name` | text | 1–40; буквы, пробел, дефис, апостроф, точка | `profile.display_name_invalid` |
+| `avatar_id` | radio | `avatar_1`..`avatar_4` | `profile.avatar_invalid` |
+| `theme_id` | radio | id из каталога; premium при entitlement или ownership | `profile.theme_invalid` / `profile.theme_premium_required` |
+| `background_id` | radio/clear | активный или owned фон; plan-exclusive — при соответствующем entitlement | `profile.background_unavailable` |
+| `frame_id` | radio/clear | активная или owned рамка; plan-exclusive — при соответствующем entitlement | `profile.frame_unavailable` |
+| `showcase_achievement_ids` | checkbox | ≤ `PROFILE_SHOWCASE_MAX`; только полученные | `profile.showcase.limit_exceeded` / `profile.achievement_not_earned` |
+| `username` | text | `^[a-z][a-z0-9_]{2,19}$`; не чаще 1 раза в 30 дней | `profile.username.change_too_soon` / `profile.username.unavailable` |
 
-- Интересы не редактируются: блок read-only со ссылкой «Изменить в анкете» (переход в `/onboarding`).
+Все отображаемые подписи, placeholders, статусы, aria labels и ошибки разрешаются по i18n keys; буквальные тексты не задаются в странице.
+
+- Интересы не редактируются: блок read-only со ссылкой `profile.interests.edit_in_onboarding` (переход в `/onboarding`).
 - Загрузка собственных изображений отсутствует; поля файлов/URL не отображаются и не отправляются.
 
 ## Приватность
 
 1. По умолчанию профиль `private`.
-2. При включении публикации открывается `ConfirmPublicDialog` со списком: аватар, display_name, username, теги интересов, тема, витрина, значок подписчика. Кнопка «Опубликовать по ссылке» активна только после подтверждения.
-3. После включения показывается `share_url` вида `/p/{share_token}` с кнопкой «Скопировать».
-4. «Перевыпустить ссылку» создаёт новый токен и отзывает старый; «Отозвать ссылку» возвращает режим `private`.
+2. При включении публикации открывается `ConfirmPublicDialog` со списком ключей видимых полей: аватар, display_name, username, теги интересов, тема, выбранные фон и рамка, витрина и plan badge. Кнопка `profile.share.confirm` активна только после подтверждения.
+   Подтверждение создаёт versioned `public_profile_sharing` consent с точным snapshot полей и audience; consent version показывается в dialog и остаётся в `/settings#privacy`.
+3. После включения показывается `share_url` вида `/p/{share_token}` с кнопкой `profile.share.copy`.
+4. `profile.share.rotate` создаёт новый токен и отзывает старый; `profile.share.revoke` возвращает режим `private`.
 5. Никогда не показываются и не публикуются: email, возраст и дата рождения, тип студента, цели, ответы анкеты, планы, файлы, статистика.
 
 ## Состояния
@@ -48,27 +55,31 @@
 - `idle` — данные профиля.
 - `saving` — блокировка изменяемого блока, индикатор.
 - `field_error` — inline ошибки; фокус на поле.
-- `theme_locked` — премиальная тема с предложением подписки (без платежей).
-- `showcase_empty` — «Пока нет достижений» и пояснение, что они появятся после подтверждённых учебных действий.
-- `public_confirmed` — ссылка активна, статус «Профиль доступен по ссылке».
-- `private` — «Профиль виден только вам».
+- `theme_locked` — тема без соответствующего entitlement и ownership, с пояснением по i18n key.
+- `showcase_empty` — состояние и пояснение через `profile.showcase.empty.*`.
+- `public_confirmed` — ссылка активна; статус через `profile.share.active`.
+- `private` — статус через `profile.visibility.private`.
 - `rate_limited` / `server_error`.
 
 ## Вызываемые эндпоинты
 
 1. `GET /api/v1/profile/me` — данные профиля.
-2. `GET /api/v1/profile/themes`, `GET /api/v1/profile/avatars` — каталоги (ETag).
-3. `PATCH /api/v1/profile/me` — display_name, avatar_id, theme_id, showcase.
-4. `POST /api/v1/profile/me/username` — смена username.
-5. `POST /api/v1/profile/me/share-link` — включение/перевыпуск ссылки.
-6. `DELETE /api/v1/profile/me/share-link` — отзыв ссылки.
-7. `GET /api/v1/profile/me/achievements` — витрина и пустое состояние.
-8. `GET /api/v1/auth/csrf` — при открытии.
+2. `GET /api/v1/profile/themes`, `GET /api/v1/profile/avatars` — базовые каталоги (ETag).
+3. `GET /api/v1/wallet/catalog?type=theme`, `GET /api/v1/wallet/catalog?type=background`, `GET /api/v1/wallet/catalog?type=frame` — profile asset IDs, ownership и entitlement для выбора.
+4. `PATCH /api/v1/profile/me` — display_name, avatar_id, theme_id, background_id, frame_id, showcase.
+5. `POST /api/v1/profile/me/username` — смена username.
+6. `POST /api/v1/profile/me/share-link` — включение/перевыпуск ссылки.
+7. `DELETE /api/v1/profile/me/share-link` — отзыв ссылки.
+8. `GET /api/v1/privacy/documents/public_profile_sharing` — версия описания публикации для подтверждения.
+9. `GET /api/v1/profile/me/achievements` — витрина и пустое состояние.
+10. `GET /api/v1/auth/csrf` — при открытии.
+11. `GET /api/v1/achievements/me/progress` — статус/уровень только для владельца.
 
 ## Ошибки и отображение
 
 - `422` поля — под соответствующим контролом.
 - `403 THEME_PREMIUM_REQUIRED` — замок на теме и пояснение, тема не применяется.
+- `403 PROFILE_ITEM_UNAVAILABLE` — пояснение о недоступном фоне/рамке; профиль не меняется.
 - `422 SHOWCASE_LIMIT_EXCEEDED` — счётчик N/N и подсветка лимита.
 - `429 USERNAME_CHANGE_TOO_SOON` — дата следующей смены.
 - `422 INTERESTS_READONLY` — при попытке изменить интересы (не должно возникать в UI).
@@ -77,7 +88,7 @@
 
 ## Адаптивность (mobile-first, PWA)
 
-- Одна колонка; блоки складываются вертикально; каталог тем — горизонтальная карусель с доступной прокруткой.
+- Одна колонка; блоки складываются вертикально; каталог тем и отдельные каталоги фонов/рамок — горизонтальные карусели с доступной прокруткой.
 - Кнопки не меньше 44×44 px; диалог подтверждения — полноэкранный на мобильных.
 - Приватные данные не кэшируются Service Worker; офлайн показывается последний безопасный скелетон без данных.
 
@@ -93,3 +104,7 @@
 ## Визуал
 
 Токены `specs/DESIGN.md`, включая `profile.bg.*`, `profile.accent.*`, `profile.frame.*`; локальные значения не вводятся.
+
+## Будущее
+
+Тепловая карта активности в профиле не входит в MVP; источник будущей визуализации — `progress-stats.daily_activity`, только подтверждённые учебные действия.

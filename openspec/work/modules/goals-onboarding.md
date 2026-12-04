@@ -42,7 +42,7 @@
    7. «Тон общения» — один из 3 вариантов.
    8. «Дополнительная информация» — свободный текст ≤1000 символов (необязателен).
    9. «Уточнения» — только по свободным текстам, максимум 2 вопроса, всегда есть «Пропустить».
-3. Завершение фиксирует `onboarding_completed_at` и запускает классификацию типа студента (если ещё не выполнена).
+3. Завершение фиксирует `onboarding_completed_at` и запускает классификацию типа студента (если ещё не выполнена). После классификации модуль просит `study-base` создать/обновить `/system/student-type.md` для этого владельца; файл использует мягкий locale-specific i18n шаблон, не ярлык категории и не диагноз.
 4. Перепрохождение после завершения разрешено не чаще одного раза в 24 часа и запускает повторную классификацию.
 
 ### Цель и мини-диалог
@@ -66,7 +66,7 @@
 3. При недоступности LLM или невалидном ответе — 1 повтор; если снова неудача, применяется детерминированный фолбэк по шагу 6: `excellent→driven`, `ok→diligent`, `formal→pragmatic`, `behind→struggling`, `failing→struggling`, `source=fallback`.
 4. При `source=fallback` повторная классификация выполняется при следующем входе (не чаще одного раза в сутки).
 5. Хранится: `type_id`, `confidence`, `source`, `classified_at`, `model_version`, `prompt_version`.
-6. Тип доступен другим модулям только через внутренний интерфейс чтения. Публичные и клиентские схемы тип не содержат.
+6. Тип доступен другим модулям только через внутренний интерфейс чтения и владельцу как мягко сформулированный `/system/student-type.md`. Тип не входит в API-ответы анкеты, профильные или публичные профильные схемы.
 
 ### Экран результата
 
@@ -80,34 +80,34 @@
 
 Минимальный состав; `slug`, `name`, `group`, `sort_order`, `is_active`. Допускается дополнение.
 
-| slug | Название | group | sort_order |
+| slug | name_key | group | sort_order |
 |---|---|---|---:|
-| `math` | Математика | stem | 10 |
-| `cs_it` | Информатика и IT | stem | 20 |
-| `ai_data` | ИИ и данные | stem | 30 |
-| `cybersecurity` | Кибербезопасность | stem | 40 |
-| `robotics` | Робототехника | stem | 50 |
-| `physics` | Физика | stem | 60 |
-| `chemistry` | Химия | stem | 70 |
-| `biology_ecology` | Биология и экология | stem | 80 |
-| `engineering` | Инженерия и технологии | stem | 90 |
-| `architecture` | Архитектура и строительство | stem | 100 |
-| `psychology` | Психология | humanities | 110 |
-| `economics_finance` | Экономика и финансы | humanities | 120 |
-| `entrepreneurship` | Предпринимательство и менеджмент | humanities | 130 |
-| `law` | Юриспруденция | humanities | 140 |
-| `education` | Образование и педагогика | humanities | 150 |
-| `languages` | Языки и лингвистика | humanities | 160 |
-| `literature_journalism` | Литература и журналистика | humanities | 170 |
-| `history_social` | История и общественные науки | humanities | 180 |
-| `art_design` | Искусство и дизайн | creative | 190 |
-| `music` | Музыка | creative | 200 |
-| `media_cinema` | Медиа и кино | creative | 210 |
-| `gamedev` | Геймдев | creative | 220 |
-| `culinary` | Кулинария | creative | 230 |
-| `medicine_health` | Медицина и здоровье | practical | 240 |
-| `sport_fitness` | Спорт и фитнес | practical | 250 |
-| `transport_logistics` | Транспорт и логистика | practical | 260 |
+| `math` | `catalog.interest.math` | stem | 10 |
+| `cs_it` | `catalog.interest.cs_it` | stem | 20 |
+| `ai_data` | `catalog.interest.ai_data` | stem | 30 |
+| `cybersecurity` | `catalog.interest.cybersecurity` | stem | 40 |
+| `robotics` | `catalog.interest.robotics` | stem | 50 |
+| `physics` | `catalog.interest.physics` | stem | 60 |
+| `chemistry` | `catalog.interest.chemistry` | stem | 70 |
+| `biology_ecology` | `catalog.interest.biology_ecology` | stem | 80 |
+| `engineering` | `catalog.interest.engineering` | stem | 90 |
+| `architecture` | `catalog.interest.architecture` | stem | 100 |
+| `psychology` | `catalog.interest.psychology` | humanities | 110 |
+| `economics_finance` | `catalog.interest.economics_finance` | humanities | 120 |
+| `entrepreneurship` | `catalog.interest.entrepreneurship` | humanities | 130 |
+| `law` | `catalog.interest.law` | humanities | 140 |
+| `education` | `catalog.interest.education` | humanities | 150 |
+| `languages` | `catalog.interest.languages` | humanities | 160 |
+| `literature_journalism` | `catalog.interest.literature_journalism` | humanities | 170 |
+| `history_social` | `catalog.interest.history_social` | humanities | 180 |
+| `art_design` | `catalog.interest.art_design` | creative | 190 |
+| `music` | `catalog.interest.music` | creative | 200 |
+| `media_cinema` | `catalog.interest.media_cinema` | creative | 210 |
+| `gamedev` | `catalog.interest.gamedev` | creative | 220 |
+| `culinary` | `catalog.interest.culinary` | creative | 230 |
+| `medicine_health` | `catalog.interest.medicine_health` | practical | 240 |
+| `sport_fitness` | `catalog.interest.sport_fitness` | practical | 250 |
+| `transport_logistics` | `catalog.interest.transport_logistics` | practical | 260 |
 
 Системные seed-группы: `stem`, `humanities`, `creative`, `practical`, `custom`. Группа `custom` служит только для тега «прочее» и не отдаётся в публичном каталоге.
 
@@ -129,36 +129,36 @@
 
 ### Время на учёбу
 
-| id | Подпись | min, мин | max, мин | target, мин |
+| id | label_key | min, мин | max, мин | target, мин |
 |---|---|---:|---:|---:|
-| `lt_1h` | До 1 ч | 15 | 60 | 45 |
-| `h1_2` | 1–2 ч | 61 | 120 | 90 |
-| `h3_4` | 3–4 ч | 121 | 240 | 180 |
-| `h5_6` | 5–6 ч | 241 | 360 | 300 |
-| `h7_8` | 7–8 ч | 361 | 480 | 420 |
-| `h8_plus` | 8+ ч | 481 | — | 540 |
+| `lt_1h` | `onboarding.study_time.lt_1h` | 15 | 60 | 45 |
+| `h1_2` | `onboarding.study_time.h1_2` | 61 | 120 | 90 |
+| `h3_4` | `onboarding.study_time.h3_4` | 121 | 240 | 180 |
+| `h5_6` | `onboarding.study_time.h5_6` | 241 | 360 | 300 |
+| `h7_8` | `onboarding.study_time.h7_8` | 361 | 480 | 420 |
+| `h8_plus` | `onboarding.study_time.h8_plus` | 481 | — | 540 |
 
 - `target` используется `study-plan` как ориентир; итоговые числа нагрузки задаёт `study-plan`.
 
 ### Состояние учёбы
 
-| id | Подпись |
+| id | label_key |
 |---|---|
-| `excellent` | Отлично, учусь с интересом |
-| `ok` | В целом нормально |
-| `formal` | Учусь формально, без интереса |
-| `behind` | Отстаю, накопились долги |
-| `failing` | Совсем не получается |
+| `excellent` | `onboarding.study_status.excellent` |
+| `ok` | `onboarding.study_status.ok` |
+| `formal` | `onboarding.study_status.formal` |
+| `behind` | `onboarding.study_status.behind` |
+| `failing` | `onboarding.study_status.failing` |
 
 - Комментарий ≤300 символов, необязателен.
 
 ### Тон общения
 
-| id | Подпись |
+| id | label_key |
 |---|---|
-| `supportive` | Больше поддержки |
-| `motivational` | Больше мотивации |
-| `factual` | Строго по фактам, без лишнего общения |
+| `supportive` | `onboarding.tone.supportive` |
+| `motivational` | `onboarding.tone.motivational` |
+| `factual` | `onboarding.tone.factual` |
 
 - Тон всегда определяет пользователь; тип студента на тон не влияет.
 
@@ -168,6 +168,7 @@
 
 ### Бюджет LLM
 
+- Любой вызов допускается только при активном versioned `ai_provider_processing` consent. Если пользователь не дал согласие или отозвал его, LLM не вызывается; детерминированные варианты/эвристики/fallback позволяют пройти анкету без AI, а UI предлагает отдельное согласие без принуждения.
 - Не более 4 вызовов LLM на прохождение: предложение целей (0–1), уточнения (0–2), классификация (0–1).
 - Приоритет при исчерпании бюджета или недоступности LLM: классификация → предложение целей → уточнения. При недоступности классификации применяется фолбэк; анкета не блокируется.
 - Вызовы анкеты относятся к системному бюджету, но имеют лимит на пользователя: `RATE_LLM_ONBOARDING=20` в сутки.
@@ -214,9 +215,9 @@
 |---|---|---|
 | `onboarding_progress` | `user_id` UUID PK, `attempt` int, `current_step` int, `started_at`, `updated_at`, `completed_at`, `last_restart_at`, `status` enum(not_started, in_progress, completed) | один активный прогресс на пользователя |
 | `onboarding_answers` | `user_id` UUID, `attempt` int, `who_type` enum(...), `who_other` text, `interest_area_ids` jsonb, `custom_interest` text, `primary_interest_area_id` UUID, `goal_text` text, `goal_status` enum(defined, undefined), `goal_source` enum(user, suggestion), `study_time` enum(...), `study_status` enum(...), `study_comment` text, `tone` enum(...), `extra_info` text, `clarification_count` int, `updated_at` | PK (`user_id`,`attempt`); лимиты длины полей; ≤5 интересов |
-| `interest_areas` | `id` UUID, `slug` text, `name` text, `group` enum(...), `sort_order` int, `is_active` bool, `is_custom` bool | `slug` unique; `custom` не в публичном каталоге |
-| `student_types` | `id` text PK, `name` text, `description` text, `signals` jsonb, `advice_principles` jsonb, `load_guide` jsonb, `is_active` bool | 5 канонических записей |
-| `student_profile` | `user_id` UUID PK, `type_id` text FK, `birth_date` date, `confidence` numeric(3,2), `source` enum(llm, fallback), `classified_at`, `model_version` text, `prompt_version` text, `next_reclassify_at` | `user_id` = `users.id`; `confidence` 0..1 |
+| `interest_areas` | `id` UUID, `slug` text, `name_key` text, `group` enum(...), `sort_order` int, `is_active` bool, `is_custom` bool | `slug` unique; `custom` не в публичном каталоге; label приходит из i18n |
+| `student_types` | `id` text PK, `name_key` text, `description_key` text, `signals` jsonb, `advice_principles` jsonb, `load_guide` jsonb, `is_active` bool | 5 канонических записей; все отображаемые поля — i18n keys |
+| `student_profile` | `user_id` UUID PK, `type_id` text FK, `birth_date` date, `confidence` numeric(3,2), `source` enum(llm, fallback), `classified_at`, `model_version` text, `prompt_version` text, `next_reclassify_at` | `user_id` = `users.id`; `confidence` 0..1; only internal; no client DTO |
 | `onboarding_clarification` | `id` UUID, `user_id`, `attempt` int, `question` text, `answer` text, `created_at` | ≤2 на прохождение |
 | `llm_cache` | `key_hash` text PK, `kind` enum(goal_suggestions, classification), `value` jsonb, `created_at`, `expires_at`, `hit_count` int | TTL 30 суток; без ПДн |
 | `llm_call_log` | `id` bigint, `user_id` UUID, `task` text, `model_version` text, `prompt_version` text, `success` bool, `created_at` | без содержимого ответов и свободных текстов |
@@ -230,15 +231,17 @@
 - Классификация: `pending` (нет записи) → `classified` (llm) → при `fallback` планируется повтор на следующий вход.
 - Уточнения: `asked` → `answered` / `skipped`.
 
-## Типы студента (канонический справочник и seed)
+## Типы студента (внутренний справочник)
 
-| id | Название | Описание | Типичные сигналы | Принципы советов | Нагрузка (ориентиры) |
+| id | name_key | description_key | Типичные сигналы | Принципы советов | Нагрузка (ориентиры) |
 |---|---|---|---|---|---|
-| `driven` | Увлечённый | Высокий интерес и стабильная учёба | `excellent`/`ok`, сильная цель, высокая вовлечённость, готовность к сложному | Углубление, проекты, олимпиады, задачи повышенной сложности; обязательные окна отдыха против перегруза | Максимум дневной нагрузки 0.8 от заявленного времени, отдых ≥0.2, крупные шаги 45–60 мин, проверки 1–2 в неделю; высокий темп |
-| `diligent` | Старательный | Средний интерес, высокая ответственность, учится ради результата | `ok`, ответственный подход, ориентация на результат | Связь предметов с целями, интервальное повторение, борьба с перфекционизмом, приоритизация по важности | Максимум 0.7, отдых ≥0.2, шаги 30–45 мин, проверки 2 в неделю; средне-высокий темп |
-| `scattered` | Любознательный, но разбросанный | Высокий интерес к темам, нет системности, много начатого | Много интересов, короткие тексты, переключение тем | Приоритеты, лимит параллельных задач, короткие спринты, дедлайны с напоминаниями, доведение до конца | Максимум 0.6, отдых ≥0.2, малые шаги 15–25 мин, контрольные точки 2–3 в неделю; средний темп |
-| `pragmatic` | Прагматик | Низкий внутренний интерес, делает минимум для зачёта | `formal`, цель утилитарная, минимальные усилия | Показать ценность предмета для целей, быстрые победы, «минимально достаточные» планы, связь с карьерой, геймификация | Максимум 0.6, отдых ≥0.25, шаги 20–30 мин, проверки 2 в неделю; умеренный темп |
-| `struggling` | Потерявший ритм | Низкий интерес на фоне долгов, перегруза или апатии | `behind`/`failing`, долги, перегруз, апатия | Снизить нагрузку, микрошаги, восстановление режима, приоритет критичных долгов, поддерживающая подача без давления и оценок личности; без медицинских заключений, при признаках серьёзного неблагополучия — отсылка к `ai-safety` и живой поддержке | Максимум 0.4, отдых ≥0.35, микрошаги 10–15 мин, проверки 1 в неделю; низкий темп, больше отдыха |
+| `driven` | `student_type.driven.name` | `student_type.driven.description` | `excellent`/`ok`, сильная цель, высокая вовлечённость, готовность к сложному | Углубление, проекты, олимпиады, задачи повышенной сложности; обязательные окна отдыха против перегруза | Максимум дневной нагрузки 0.8 от заявленного времени, отдых ≥0.2, крупные шаги 45–60 мин, проверки 1–2 в неделю; высокий темп |
+| `diligent` | `student_type.diligent.name` | `student_type.diligent.description` | `ok`, ответственный подход, ориентация на результат | Связь предметов с целями, интервальное повторение, борьба с перфекционизмом, приоритизация по важности | Максимум 0.7, отдых ≥0.2, шаги 30–45 мин, проверки 2 в неделю; средне-высокий темп |
+| `scattered` | `student_type.scattered.name` | `student_type.scattered.description` | Много интересов, короткие тексты, переключение тем | Приоритеты, лимит параллельных задач, короткие спринты, дедлайны с напоминаниями, доведение до конца | Максимум 0.6, отдых ≥0.2, малые шаги 15–25 мин, контрольные точки 2–3 в неделю; средний темп |
+| `pragmatic` | `student_type.pragmatic.name` | `student_type.pragmatic.description` | `formal`, цель утилитарная, минимальные усилия | Показать ценность предмета для целей, быстрые победы, «минимально достаточные» планы, связь с карьерой, геймификация | Максимум 0.6, отдых ≥0.25, шаги 20–30 мин, проверки 2 в неделю; умеренный темп |
+| `struggling` | `student_type.struggling.name` | `student_type.struggling.description` | `behind`/`failing`, долги, перегруз, апатия | Снизить нагрузку, микрошаги, восстановление режима, приоритет критичных долгов, поддерживающая подача без давления и оценок личности; без медицинских заключений, при признаках серьёзного неблагополучия — отсылка к `ai-safety` и живой поддержке | Максимум 0.4, отдых ≥0.35, микрошаги 10–15 мин, проверки 1 в неделю; низкий темп, больше отдыха |
+
+Для `/system/student-type.md` используется только мягкий `system.student_type.<id>.summary` i18n key. Текст описывает возможные учебные предпочтения как предположение, не присваивает личностный ярлык или диагноз; владелец может читать и выгружать его через `study-base`.
 
 - Параметры нагрузки — ориентиры. Финальные числа задаёт `study-plan` и `QUALITY-RUBRIC.md`; модуль не фиксирует их за них.
 - Тип влияет на содержание советов и нагрузку; тон всегда определяет пользователь.
@@ -303,7 +306,8 @@
 - `llm-gateway` — `complete_structured(task, schema, payload, meta) -> BaseModel`; задачи `onboarding_goal_suggestions`, `onboarding_clarification`, `onboarding_classification`.
 - `ai-safety` — `screen_user_text(text, context) -> ScreenResult`.
 - `study-plan` — потребитель `who_type`, `study_time`, `study_status`, `tone`, `type_id` (внутренний), `goal_status`; ожидаемый внутренний интерфейс: `get_onboarding_context(user_id) -> OnboardingContext`.
-- `profile` — читает `user_interests` и внутренний тип; тип не сериализуется.
+- `profile` — читает только `user_interests`; не читает тип студента.
+- `study-base` — после завершения классификации вызывает `upsert_system_file(user_id, "student-type.md", "system.student_type.<id>.summary", locale, version)`. Это однонаправленный вызов; storage хранит локализованный read-only файл и не читает данные анкеты.
 - `admin` (будущий) — не требует анкеты; не получает тип в клиентских схемах.
 
 ## Критерии приёмки
@@ -326,6 +330,8 @@
 - **Дано** правка ответа после завершения, **Когда** она сохранена, **Тогда** запускается повторная классификация в пределах лимита.
 - **Дано** свободный текст с маркером инъекции, **Когда** он отправлен, **Тогда** LLM не вызывается, ответ `422 TEXT_REJECTED`.
 - **Дано** клиентские схемы анкеты и результата, **Когда** автотест сериализует их, **Тогда** поля `type_id`, `rationale`, `birth_date` отсутствуют.
+- **Дано** классификация успешно завершена, **Когда** файл сведений материализуется, **Тогда** `study-base` содержит только файл-владельца `/system/student-type.md` для текущего `user_id`, а текст выбирается по locale через i18n key.
+- **Дано** пользователь меняет tone или study_time в Settings, **Когда** значения прошли enum-валидацию, **Тогда** обновлены исходные onboarding preferences без повторной классификации и без cooldown полного перепрохождения.
 
 ## Трассировка
 

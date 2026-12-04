@@ -3,7 +3,7 @@
 ## Общие конвенции
 
 - Префикс: `/api/v1`. Формат: JSON, `Content-Type: application/json; charset=utf-8`.
-- Формат ошибки: `{"error": {"code": "CODE", "message": "Текст", "fields": null}}`. `fields` заполняется только при `422`.
+- Формат ошибки: `{"error": {"code": "CODE", "message": "auth.error.key", "fields": null}}`. `fields` заполняется только при `422`; перевод берётся из locale catalog.
 - Все `POST`, `PUT`, `PATCH`, `DELETE` требуют заголовок `X-CSRF-Token` и проходят проверку `Origin`/`Referer`. Токен выдаёт `GET /api/v1/auth/csrf`.
 - Cookie сессии: `__Host-sid` (в dev — `sid`); cookie CSRF: `__Host-csrf` (в dev — `csrf`); cookie доверенного устройства: `__Host-td` (в dev — `td`).
 - `user_id` не передаётся клиентом ни в одном запросе; источник — сессия.
@@ -52,6 +52,8 @@
 | `terms_accepted` | boolean | `true` |
 | `pd_document_version` | string | актуальная версия из `privacy-consent` |
 | `terms_document_version` | string | актуальная версия |
+| `ai_provider_consent` | boolean | необязателен, по умолчанию `false`; отдельный checkbox |
+| `ai_provider_document_version` | string/null | обязателен только при `ai_provider_consent=true`; актуальная версия |
 | `honeypot` | string | должно быть пустым; заполненное значение трактуется как бот |
 
 - Ответ `202`:
@@ -61,6 +63,7 @@
 ```
 
 - Одинаковый ответ для нового email, занятого email и pending email.
+- Если `ai_provider_consent=false`, аккаунт создаётся без AI-consent записи, и LLM-функции остаются заблокированы до отдельного согласия в `privacy-consent`.
 - Ошибки: `422 VALIDATION_ERROR`, `403 AGE_RESTRICTED` (нет/истёк/использован `age_token`), `422 EMAIL_INVALID`, `422 EMAIL_DOMAIN_NOT_ALLOWED`, `422 USERNAME_INVALID`, `409 USERNAME_UNAVAILABLE`, `409 USERNAME_RESERVED`, `422 DISPLAY_NAME_INVALID`, `422 PASSWORD_WEAK`, `422 PASSWORD_MISMATCH`, `422 CONSENT_REQUIRED`, `422 TERMS_REQUIRED`, `409 CONSENT_VERSION_OUTDATED`, `429 RATE_LIMITED`.
 
 ## POST /api/v1/auth/register/verify-email

@@ -6,7 +6,7 @@
 
 ## Доступ
 
-`public`. Аутентифицированный пользователь перенаправляется на `/profile` (или в анкету, если она не завершена).
+`public`. Аутентифицированный пользователь перенаправляется в app-shell (или в `/onboarding`, если анкета не завершена).
 
 ## Состав компонентов
 
@@ -16,6 +16,7 @@
 - `PasswordField` — поле пароля с отдельной кнопкой «Показать»/«Скрыть».
 - `UsernameField` — поле username со статусом доступности.
 - `ConsentCheckbox` — чекбокс с ссылкой на документ.
+- Текст чекбоксов, ссылки, ошибки и aria-labels рендерятся ключами `auth.register.*`; буквальные строки в UI запрещены.
 - `HoneypotField` — скрытое поле (визуально скрыто, `tabindex=-1`, `aria-hidden=true`, `autocomplete=off`).
 - `FormError` — inline-ошибка поля и общая ошибка формы.
 - `Stepper` — прогресс.
@@ -41,11 +42,14 @@
 | `password_confirm` | password | совпадает с `password` | «Пароли не совпадают» |
 | `pd_consent` | checkbox | обязателен | «Необходимо согласие на обработку персональных данных» |
 | `terms_accepted` | checkbox | обязателен | «Необходимо принять пользовательское соглашение» |
+| `ai_provider_consent` | checkbox | необязателен, по умолчанию false | `auth.register.ai_provider_consent.*` |
 | `honeypot` | hidden | должно быть пустым | — (заполнение трактуется как бот, ответ нейтральный) |
 
+- AI consent — отдельный unchecked checkbox, не объединяется с PD consent или terms. Ведёт на versioned документ `/privacy`; при пропуске регистрация продолжается, но все LLM-функции недоступны до явного принятия.
+- При отмеченном AI consent передаются `ai_provider_consent=true` и актуальный `ai_provider_document_version`; в ином случае `false` и `null`.
 - У каждого из двух паролей — отдельная кнопка «Показать», `type` переключается только на клиенте, `aria-pressed`.
 - Username: проверка доступности с debounce 400 мс через `GET /auth/username-availability`; состояние «проверяем», «свободно», «занято».
-- Согласия: два отдельных чекбокса; ссылки на актуальные версии документов открываются в новой вкладке; версии передаются в запросе.
+- Согласия: PD и terms — отдельные обязательные чекбоксы; AI provider consent — отдельный необязательный чекбокс. Ссылки открывают актуальные версии документов в новой вкладке; тексты и accessible names берутся из locale catalog.
 
 ## Состояния
 
@@ -62,7 +66,7 @@
 
 1. `POST /api/v1/auth/age-check` — шаг 0; ответ `200` с `age_token` или `403 AGE_RESTRICTED` / `429 AGE_ATTEMPTS_BLOCKED`.
 2. `GET /api/v1/auth/username-availability?username=...` — по debounce; `200 {available}`.
-3. `POST /api/v1/auth/register` — шаг 1; тело: `age_token`, email, username, display_name, password, password_confirm, pd_consent, terms_accepted, pd_document_version, terms_document_version, honeypot.
+3. `POST /api/v1/auth/register` — шаг 1; тело: `age_token`, email, username, display_name, password, password_confirm, pd_consent, terms_accepted, `ai_provider_consent`, соответствующие document versions, honeypot.
 4. `GET /api/v1/auth/csrf` — при открытии страницы для последующих POST.
 
 ## Ошибки и отображение
@@ -70,6 +74,7 @@
 - Полевые ошибки `422` маппятся из `error.fields` под соответствующие поля.
 - `409 USERNAME_UNAVAILABLE` / `USERNAME_RESERVED` — под полем username.
 - `409 CONSENT_VERSION_OUTDATED` — общий блок над чекбоксами с предложением подтвердить документы заново.
+- `ai_provider_consent=false` не считается ошибкой регистрации; LLM unavailable state отображается по ключу из `privacy.*`.
 - `403 AGE_RESTRICTED` — нейтральный блок без указания причины, кроме «Регистрация доступна с 14 лет».
 - Ответ регистрации не раскрывает занятость email; UI всегда показывает одинаковый экран «Проверьте почту».
 

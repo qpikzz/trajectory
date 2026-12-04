@@ -2,7 +2,7 @@
 
 ## Общие конвенции
 
-- Префикс `/api/v1`; JSON; формат ошибки `{"error": {"code", "message", "fields"}}`.
+- Префикс `/api/v1`; JSON; формат ошибки `{"error": {"code", "message", "fields"}}`; `message` содержит i18n key, перевод выполняется по locale catalog.
 - Изменяющие методы требуют `X-CSRF-Token` и проверку Origin/Referer.
 - `user_id` — только из сессии; прогресс и ответы доступны только владельцу, чужой ресурс — `404`.
 - Схемы `extra=forbid`. Поля `user_id`, `role`, `plan`, `type_id`, `student_type`, `birth_date` запрещены.
@@ -18,14 +18,15 @@
 
 ```json
 {
-  "interest_areas": [{"id": "uuid", "slug": "math", "name": "Математика", "group": "stem", "sort_order": 10}],
-  "who_types": [{"id": "school_middle", "name": "Школьник средних классов"}, {"id": "school_senior", "name": "Школьник старших классов"}, {"id": "uni_first", "name": "Студент первого курса"}, {"id": "uni_senior", "name": "Студент старших курсов"}, {"id": "other", "name": "Прочее"}],
-  "study_times": [{"id": "lt_1h", "name": "До 1 ч", "min_minutes": 15, "max_minutes": 60, "target_minutes": 45}],
-  "study_statuses": [{"id": "excellent", "name": "Отлично, учусь с интересом"}],
-  "tones": [{"id": "supportive", "name": "Больше поддержки"}]
+  "interest_areas": [{"id": "uuid", "slug": "math", "name_key": "catalog.interest.math", "group": "stem", "sort_order": 10}],
+  "who_types": [{"id": "school_middle", "name_key": "onboarding.who.school_middle"}, {"id": "school_senior", "name_key": "onboarding.who.school_senior"}, {"id": "uni_first", "name_key": "onboarding.who.uni_first"}, {"id": "uni_senior", "name_key": "onboarding.who.uni_senior"}, {"id": "other", "name_key": "onboarding.who.other"}],
+  "study_times": [{"id": "lt_1h", "label_key": "onboarding.study_time.lt_1h", "min_minutes": 15, "max_minutes": 60, "target_minutes": 45}],
+  "study_statuses": [{"id": "excellent", "label_key": "onboarding.study_status.excellent"}],
+  "tones": [{"id": "supportive", "label_key": "onboarding.tone.supportive"}]
 }
 ```
 
+- Значения каталога — только стабильные ID/slug и i18n keys, без локализованного текста; клиент выбирает перевод по locale.
 - Публичный каталог не содержит `student_types`, записи `group=custom`, `rationale`, `birth_date`.
 - Ошибки: `429 RATE_LIMITED`.
 
@@ -209,7 +210,7 @@
 ```json
 {
   "goal": {"status": "defined", "text": "Стать инженером-разработчиком", "source": "suggestion"},
-  "interests": [{"interest_area_id": "uuid", "slug": "math", "name": "Математика", "is_primary": true}],
+  "interests": [{"interest_area_id": "uuid", "slug": "math", "name_key": "catalog.interest.math", "is_primary": true}],
   "primary_interest_area_id": "uuid",
   "study_time": "h3_4",
   "study_status": "ok",

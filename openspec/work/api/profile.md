@@ -2,12 +2,13 @@
 
 ## Общие конвенции
 
-- Префикс `/api/v1`; JSON; формат ошибки `{"error": {"code", "message", "fields"}}`.
+- Префикс `/api/v1`; JSON; формат ошибки `{"error": {"code", "message", "fields"}}`; `message` содержит i18n key, перевод выполняется по locale catalog.
 - Изменяющие методы требуют `X-CSRF-Token` и проверку Origin/Referer.
 - `user_id` — только из сессии; пути собственного профиля не содержат идентификатор пользователя.
-- Схемы `extra=forbid`. Поля `user_id`, `role`, `plan`, `type_id`, `student_type`, `birth_date` запрещены.
+- Request schemas use `extra=forbid`; clients cannot set `user_id`, `role`, `plan`, `type_id`, `student_type` or `birth_date`. `plan` is returned only in the authenticated profile response where explicitly listed.
 - Ответы профиля собираются allow-list сериализатором; ORM-объект целиком не отдаётся.
 - Приватные ответы — `Cache-Control: no-store`; каталоги — с ETag.
+- Все подписи и API error presentation используют i18n keys; справочники возвращают `*_key`, а не локализованные строки.
 
 ## GET /api/v1/profile/themes
 
@@ -16,8 +17,10 @@
 - Ответ `200`:
 
 ```json
-{"themes": [{"id": "theme_default", "name": "Классическая", "background_token": "profile.bg.default", "accent_token": "profile.accent.default", "frame_token": "profile.frame.default", "is_premium": false}]}
+{"themes": [{"id": "theme_default", "name_key": "profile.theme.default", "background_token": "profile.bg.default", "accent_token": "profile.accent.default", "frame_token": "profile.frame.default", "required_plan": null}]}
 ```
+
+`required_plan` is `null|plus|pro`; an owned cosmetic item also unlocks only the asset it references.
 
 - Ошибки: `429 RATE_LIMITED`.
 
@@ -28,7 +31,7 @@
 - Ответ `200`:
 
 ```json
-{"avatars": [{"id": "avatar_1", "asset_path": "/avatars/avatar_1.svg", "alt_text": "Аватар 1"}]}
+{"avatars": [{"id": "avatar_1", "asset_path": "/avatars/avatar_1.svg", "alt_text_key": "profile.avatar.1.alt"}]}
 ```
 
 - Ровно 4 записи `avatar_1`..`avatar_4`.
@@ -45,11 +48,13 @@
 | `display_name` | string | отображаемое имя |
 | `avatar_id` | string | `avatar_1`..`avatar_4` |
 | `theme_id` | string | id из каталога |
+| `background_id` | string \| null | текущий отдельно выбранный фон; `null` — token default |
+| `frame_id` | string \| null | текущая отдельно выбранная рамка; `null` — token default |
 | `privacy_mode` | string | `private` или `link` |
 | `share_url` | string \| null | `/p/{share_token}` или `null` |
-| `plan` | string | `free` или `subs` |
-| `is_subscriber` | boolean | `plan == subs` |
-| `interests` | array | `{interest_area_id, slug, name, group, is_primary}` |
+| `plan` | string | `free`, `plus` или `pro` |
+| `plan_badge` | `null|plus|pro` | derives from plan; plus and pro use separate i18n keys/treatments |
+| `interests` | array | `{interest_area_id, slug, name_key, group, is_primary}` |
 | `primary_interest_area_id` | string \| null | главная область |
 | `showcase` | array | `{achievement_id, title, icon, earned_at, position}` |
 | `achievements_available_count` | integer | число полученных ачивок |
@@ -69,12 +74,14 @@
 |---|---|---|
 | `display_name` | string | 1–40, допустимые символы |
 | `avatar_id` | string | `avatar_1`..`avatar_4` |
-| `theme_id` | string | id из активного каталога |
+| `theme_id` | string | id из активного каталога; premium доступна при entitlement или ownership |
+| `background_id` | string \| null | ID активного/owned item; server проверяет plan entitlement или ownership |
+| `frame_id` | string \| null | ID активного/owned item; server проверяет plan entitlement или ownership |
 | `showcase_achievement_ids` | array[string] | ≤ `PROFILE_SHOWCASE_MAX`, только полученные |
 
 - Ответ `200`: обновлённый объект той же схемы, что `GET /profile/me`.
 - Приватность через этот эндпоинт не меняется; используйте `POST`/`DELETE /profile/me/share-link`.
-- Ошибки: `422 VALIDATION_ERROR`, `422 DISPLAY_NAME_INVALID`, `422 AVATAR_INVALID`, `422 THEME_INVALID`, `403 THEME_PREMIUM_REQUIRED`, `422 SHOWCASE_LIMIT_EXCEEDED`, `422 ACHIEVEMENT_NOT_EARNED`, `422 INTERESTS_READONLY` (при передаче интересов), `401 UNAUTHENTICATED`, `403 CSRF_INVALID`, `429 RATE_LIMITED`.
+- Ошибки: `422 VALIDATION_ERROR`, `422 DISPLAY_NAME_INVALID`, `422 AVATAR_INVALID`, `422 THEME_INVALID`, `403 THEME_PREMIUM_REQUIRED`, `403 PROFILE_ITEM_UNAVAILABLE`, `422 SHOWCASE_LIMIT_EXCEEDED`, `422 ACHIEVEMENT_NOT_EARNED`, `422 INTERESTS_READONLY` (при передаче интересов), `401 UNAUTHENTICATED`, `403 CSRF_INVALID`, `429 RATE_LIMITED`.
 
 ## POST /api/v1/profile/me/username
 
@@ -100,17 +107,17 @@
 - Ответ `200`:
 
 ```json
-{"share_url": "/p/token", "created_at": "2026-12-04T10:00:00Z", "visible_fields": ["avatar_id", "display_name", "username", "interests", "theme_id", "showcase", "is_subscriber"]}
+{"share_url": "/p/token", "created_at": "2026-12-04T10:00:00Z", "visible_fields": ["avatar_id", "display_name", "username", "interests", "theme_id", "background_id", "frame_id", "showcase", "plan_badge"], "consent_id": "uuid", "consent_version": "..."}
 ```
 
-- Поведение: при `private` выпускается новый токен и режим становится `link`; при `link` старый токен отзывается и выпускается новый.
+- Поведение: при `private` выпускается новый токен и режим становится `link`; при `link` старый токен отзывается и выпускается новый. Сервер записывает versioned `public_profile` consent с точным `visible_fields` snapshot и audience `anyone_with_link`; версия выбирается сервером из `privacy-consent`.
 - Ошибки: `422 CONFIRMATION_REQUIRED`, `401 UNAUTHENTICATED`, `403 CSRF_INVALID`, `429 RATE_LIMITED`.
 
 ## DELETE /api/v1/profile/me/share-link
 
 - Доступ: `user`, `admin`.
 - CSRF: обязателен.
-- Действие: отзывает текущий токен, режим становится `private`.
+- Действие: отзывает текущий токен, режим становится `private`, а связанная public-profile consent authorization отзывается в `privacy-consent`; историческая запись не удаляется.
 - Ответ `204`.
 - Ошибки: `401 UNAUTHENTICATED`, `403 CSRF_INVALID`, `429 RATE_LIMITED`.
 
@@ -121,7 +128,7 @@
 - Ответ `200`:
 
 ```json
-{"achievements": [{"id": "uuid", "title": "Первый шаг", "icon": "icon_step", "earned_at": "2026-12-01T12:00:00Z"}]}
+{"achievements": [{"id": "uuid", "title_key": "achievements.first_topic_mastered.title", "icon": "icon_step", "earned_at": "2026-12-01T12:00:00Z"}]}
 ```
 
 - Пустой список допустим и обязателен для нового пользователя.
@@ -137,16 +144,20 @@
 ```json
 {
   "avatar_id": "avatar_2",
-  "display_name": "Иван",
+  "display_name": "<user-provided>",
   "username": "ivan",
-  "interests": [{"slug": "math", "name": "Математика", "is_primary": true}],
+  "interests": [{"slug": "math", "name_key": "catalog.interest.math", "is_primary": true}],
   "theme_id": "theme_mint",
-  "showcase": [{"achievement_id": "uuid", "title": "Первый шаг", "icon": "icon_step", "earned_at": "2026-12-01T12:00:00Z"}],
-  "is_subscriber": false
+  "background_id": "background_stars",
+  "frame_id": "frame_default",
+  "showcase": [{"achievement_id": "uuid", "title_key": "achievements.first_topic_mastered.title", "icon": "icon_step", "earned_at": "2026-12-01T12:00:00Z"}],
+  "plan_badge": "plus"
 }
 ```
 
 - Заголовки: `X-Robots-Tag: noindex, nofollow`, `Cache-Control: private, max-age=60`.
+- Публичный ответ содержит отдельно экипированные слоты, но никогда не включает owned-item inventory или wallet данные.
+- `plan_badge` is an explicit consent field (`null|plus|pro`); it is not the plan identifier and never exposes other plan limits. The `plus` and `pro` values map to distinct localized badges and design tokens.
 - Никогда не содержит: `email`, `birth_date`, `type_id`, `student_type`, `goal`, `answers`, `plan`, `stats`, `user_id`.
 - Ошибки: `404 PUBLIC_PROFILE_NOT_FOUND` (несуществующий и отозванный токен неразличимы), `429 RATE_LIMITED`.
 
@@ -159,6 +170,7 @@
 | `AVATAR_INVALID` | 422 | PATCH |
 | `THEME_INVALID` | 422 | PATCH |
 | `THEME_PREMIUM_REQUIRED` | 403 | PATCH |
+| `PROFILE_ITEM_UNAVAILABLE` | 403 | PATCH |
 | `SHOWCASE_LIMIT_EXCEEDED` | 422 | PATCH |
 | `ACHIEVEMENT_NOT_EARNED` | 422 | PATCH |
 | `INTERESTS_READONLY` | 422 | PATCH |

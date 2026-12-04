@@ -7,3 +7,4 @@
 - `doc-03-006`: заполнение `TESTING.md` и `DECISIONS.md`.
 - `doc-03-007`: описание проекта и текущей структуры репозитория в корневом `README.md`.
 - `dev-03-008`: базовый каркас frontend и backend.
+- `spec-03-025`—`spec-03-035`: спецификации настроек, i18n, приватности, billing, app-shell, guide и admin; см. `SPECS-user-legal.md`.

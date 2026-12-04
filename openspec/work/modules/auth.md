@@ -6,7 +6,7 @@
 
 ## Границы
 
-Не входит: анкета и расчёт возраста как бизнес-правило (модуль `goals-onboarding`, здесь только вызов и поведение формы); состав и версии согласий (модуль `privacy-consent`); админ-функции статистики, модерации и управления пользователями (модуль `admin`); визуальный профиль (`profile`); UI списка сессий (будущий модуль `settings`; в этом батче только API); CAPTCHA (будущее расширение); смена email (будущий `settings`).
+Не входит: анкета и расчёт возраста как бизнес-правило (модуль `goals-onboarding`, здесь только вызов и поведение формы); состав и версии согласий (модуль `privacy-consent`); админ-функции статистики, модерации и управления пользователями (`admin`); визуальный профиль (`profile`); UI списка сессий и смены email (`settings`); CAPTCHA (будущее расширение).
 
 ## Роли и доступ
 
@@ -27,7 +27,7 @@
 ### Регистрация, шаг 1 — создание pending-аккаунта
 
 1. Пользователь заполняет `email`, `username`, `display_name`, `password`, `password_confirm`, чекбоксы согласий. Запрос обязан содержать `age_token`, полученный на шаге 0; без него — `403 AGE_RESTRICTED`.
-2. Согласия: отдельный чекбокс обработки ПДн и отдельный чекбокс принятия пользовательского соглашения. Оба обязательны. Версии документов и время согласия фиксируются через `privacy-consent`; повторное согласие не требуется, если версии не изменились.
+2. Отдельные обязательные чекбоксы обработки ПДн и пользовательского соглашения. Отдельный, изначально выключенный чекбокс обработки данных ИИ-провайдером необязателен: при согласии передаётся актуальная версия документа, а без него аккаунт создаётся, но LLM-функции остаются недоступны до явного принятия актуальной версии. Согласие не заменяет проверку локализации, роли провайдера и законного основания. `privacy-consent` записывает версии и время; повторное принятие требуется при изменении версии.
 3. Сервер валидирует поля (см. «Правила и валидация»), создаёт `users` со `status=pending`, записывает согласия, создаёт `email_verification_challenge` и ставит письмо в асинхронную очередь.
 4. Ответ всегда один и тот же: `202 {"status": "pending_verification", "challenge_id": "<opaque>"}`. Он не раскрывает, занят ли email. Если email уже у активного аккаунта — новый аккаунт не создаётся, владельцу адреса отправляется уведомление о попытке регистрации, ответ идентичен. Если email у pending-аккаунта — используется существующий pending-аккаунт, ответ идентичен.
 5. `challenge_id` — 256-битный случайный непрозрачный идентификатор; в БД хранится только его HMAC-SHA256.
@@ -84,7 +84,7 @@
 
 ### RBAC, admin-сессии, bootstrap, аудит
 
-1. Роли: `user` (план `free` или `subs`) и `admin`. Роль и план хранятся в БД и меняются только серверными админ-операциями.
+1. Роли: `user` (план `free`, `plus` или `pro`) и `admin`. Роль и план хранятся в БД и меняются только серверными админ-операциями.
 2. Первый `admin` создаётся только консольной командой `python -m trajectory_backend.admin bootstrap` или одноразовой переменной окружения `ADMIN_BOOTSTRAP_EMAIL` + `ADMIN_BOOTSTRAP_PASSWORD_HASH` при старте. Публичного HTTP-пути нет. После использования bootstrap-переменные удаляются из окружения и считается событие `auth.admin_bootstrap`.
 3. Нельзя удалить или понизить последнего `admin`: операция отклоняется `409 LAST_ADMIN`.
 4. Для admin: 2FA на каждый вход, доверенные устройства не действуют; для разрушительных действий требуется повторный ввод пароля в рамках той же сессии (свежесть подтверждения 10 минут).
@@ -129,7 +129,9 @@
 ### Согласия
 
 - Отдельный чекбокс ПДн (`pd_consent`) и отдельный чекбокс пользовательского соглашения (`terms_accepted`), оба обязательны.
+- Отдельный необязательный checkbox `ai_provider_consent`, по умолчанию `false`, не объединённый с условиями. Если пользователь согласился, регистрация передаёт `ai_provider_document_version`; отсутствие согласия не блокирует регистрацию, но отключает все LLM-вызовы до явного принятия актуальной версии в privacy settings.
 - Клиент передаёт `pd_document_version` и `terms_document_version`; сервер сверяет с актуальными версиями из `privacy-consent`. Устаревшая версия — `409 CONSENT_VERSION_OUTDATED` («Документы обновились, подтвердите согласие заново»).
+- AI consent — отдельная запись `ai_provider_processing`; версия и выбор фиксируются через `privacy-consent`. Текст документа предоставляет команда, он не генерируется этой спецификацией.
 - При отзыве согласия доступ ограничивается согласно `privacy-consent`; `auth` не принимает решение о правовом основании самостоятельно.
 
 ### Коды и токены
@@ -172,7 +174,7 @@
 
 | Сущность | Поля | Ограничения |
 |---|---|---|
-| `users` | `id` UUID, `email_normalized` text, `username` text, `display_name` text, `password_hash` text, `password_algo` text, `role` enum(user, admin), `plan` enum(free, subs), `status` enum(pending, active, disabled), `email_verified_at` timestamptz, `created_at`, `updated_at` | `email_normalized` unique, `username` unique; `display_name` 1–40 |
+| `users` | `id` UUID, `email_normalized` text, `username` text, `display_name` text, `password_hash` text, `password_algo` text, `role` enum(user, admin), `plan` enum(free, plus, pro), `status` enum(pending, active, disabled), `email_verified_at` timestamptz, `created_at`, `updated_at` | `email_normalized` unique, `username` unique; `display_name` 1–40 |
 | `email_verification_challenge` | `id` UUID, `user_id` UUID, `purpose` enum(register, resend), `code_hmac` text, `attempts` int, `expires_at`, `consumed_at`, `created_at`, `ip_truncated`, `user_agent_hash` | TTL 10 мин; `attempts <= 5` |
 | `age_verification_token` | `token_hmac` text PK, `eligible` bool, `expires_at`, `consumed_at`, `created_at`, `ip_truncated`, `device_hash` | TTL 15 мин; одноразовый |
 | `login_challenge` | `id_hmac` text, `user_id` UUID, `code_hmac` text, `attempts` int, `expires_at`, `consumed_at`, `created_at`, `ip_truncated` | TTL 10 мин; `attempts <= 5` |
