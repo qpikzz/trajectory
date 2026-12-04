@@ -2,6 +2,8 @@
 
 Стартовый React + TypeScript frontend на Vite с Tailwind CSS и PWA-плагином.
 
+Из корня репозитория frontend и backend можно запустить вместе командой `docker compose up --build`. Frontend будет доступен на `http://localhost:8080`.
+
 Из корня репозитория:
 
 ```powershell
