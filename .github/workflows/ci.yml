@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Test CI checks
+        run: python3 -m unittest discover -s .github/scripts -p "test_*.py" -v
+
+      - name: Scan source for secrets
+        run: python3 .github/scripts/check_secrets.py
+
+      - name: Check Compose network isolation
+        run: python3 .github/scripts/check_compose.py
+
+      - name: Build and start services
+        run: docker compose up --build --detach
+
+      - name: Verify HTTP services
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          wait_for_http() {
+            local url="$1"
+            for attempt in $(seq 1 30); do
+              if curl --fail --silent --show-error --connect-timeout 2 --max-time 5 "$url" >/dev/null; then
+                return 0
+              fi
+              sleep 2
+            done
+
+            echo "Service did not become ready: $url" >&2
+            return 1
+          }
+
+          wait_for_http http://127.0.0.1:8080/
+          wait_for_http http://127.0.0.1:8000/docs
+
+      - name: Show service status on failure
+        if: failure()
+        run: docker compose ps --all
+
+      - name: Stop services
+        if: always()
+        run: docker compose down --remove-orphans
