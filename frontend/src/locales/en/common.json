@@ -1,0 +1,85 @@
+{
+  "brand": {
+    "name": "trajectory"
+  },
+  "actions": {
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "close": "Close",
+    "dismiss": "Dismiss notification"
+  },
+  "labels": {
+    "theme": "Theme",
+    "language": "Language",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "states": {
+    "loading": "Loading",
+    "required": "Required field",
+    "error": "Error"
+  },
+  "home": {
+    "tagline": "Personal AI mentor",
+    "description": "Application skeleton. Screens and product logic will be added according to the project specifications.",
+    "uiKitLink": "Open UI kit"
+  },
+  "uiKit": {
+    "title": "UI kit",
+    "description": "Service component page available in development mode only.",
+    "sections": {
+      "typography": "Typography",
+      "colors": "Colors",
+      "buttons": "Buttons",
+      "forms": "Fields and controls",
+      "cards": "Cards",
+      "feedback": "Feedback",
+      "states": "States"
+    },
+    "buttons": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "accent": "Accent",
+      "ghost": "Ghost",
+      "destructive": "Delete",
+      "loading": "Saving",
+      "disabled": "Disabled"
+    },
+    "fields": {
+      "name": "Name",
+      "namePlaceholder": "How should we address you",
+      "email": "Email",
+      "password": "Password",
+      "passwordConfirm": "Confirm password",
+      "remember": "Remember me",
+      "interest": "Interests",
+      "chipBiology": "Biology",
+      "chipMath": "Mathematics",
+      "chipHistory": "History"
+    },
+    "cards": {
+      "cardTitle": "Solid card",
+      "cardBody": "Example card content on a solid surface.",
+      "glassTitle": "Glass card",
+      "glassBody": "Key block with a translucent background."
+    },
+    "feedback": {
+      "progress": "Progress",
+      "progressValue": "{value}%",
+      "showToast": "Show notification",
+      "toastMessage": "Changes saved",
+      "openModal": "Open dialog",
+      "modalTitle": "Confirmation",
+      "modalBody": "Review the action before continuing.",
+      "modalConfirm": "Continue",
+      "modalCancel": "Cancel"
+    },
+    "statesText": {
+      "emptyTitle": "Nothing here yet",
+      "emptyBody": "Create the first item to get started.",
+      "emptyAction": "Create",
+      "skeleton": "Loading content"
+    }
+  }
+}

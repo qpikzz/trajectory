@@ -1,0 +1,85 @@
+{
+  "brand": {
+    "name": "trajectory"
+  },
+  "actions": {
+    "showPassword": "Показать пароль",
+    "hidePassword": "Скрыть пароль",
+    "close": "Закрыть",
+    "dismiss": "Скрыть уведомление"
+  },
+  "labels": {
+    "theme": "Тема",
+    "language": "Язык",
+    "light": "Светлая",
+    "dark": "Тёмная",
+    "system": "Системная"
+  },
+  "states": {
+    "loading": "Загрузка",
+    "required": "Обязательное поле",
+    "error": "Ошибка"
+  },
+  "home": {
+    "tagline": "Персональный ИИ-наставник",
+    "description": "Базовый каркас приложения. Экранные сценарии и продуктовая логика будут добавлены по спецификациям проекта.",
+    "uiKitLink": "Открыть UI kit"
+  },
+  "uiKit": {
+    "title": "UI kit",
+    "description": "Служебная страница компонентов, доступная только в режиме разработки.",
+    "sections": {
+      "typography": "Типографика",
+      "colors": "Цвета",
+      "buttons": "Кнопки",
+      "forms": "Поля и контролы",
+      "cards": "Карточки",
+      "feedback": "Обратная связь",
+      "states": "Состояния"
+    },
+    "buttons": {
+      "primary": "Основная",
+      "secondary": "Вторичная",
+      "accent": "Акцентная",
+      "ghost": "Прозрачная",
+      "destructive": "Удалить",
+      "loading": "Сохраняем",
+      "disabled": "Недоступна"
+    },
+    "fields": {
+      "name": "Имя",
+      "namePlaceholder": "Как к вам обращаться",
+      "email": "Email",
+      "password": "Пароль",
+      "passwordConfirm": "Повторить пароль",
+      "remember": "Запомнить меня",
+      "interest": "Интересы",
+      "chipBiology": "Биология",
+      "chipMath": "Математика",
+      "chipHistory": "История"
+    },
+    "cards": {
+      "cardTitle": "Обычная карточка",
+      "cardBody": "Пример содержимого карточки на сплошной поверхности.",
+      "glassTitle": "Стеклянная карточка",
+      "glassBody": "Ключевой блок с полупрозрачным фоном."
+    },
+    "feedback": {
+      "progress": "Прогресс",
+      "progressValue": "{value}%",
+      "showToast": "Показать уведомление",
+      "toastMessage": "Изменения сохранены",
+      "openModal": "Открыть окно",
+      "modalTitle": "Подтверждение",
+      "modalBody": "Проверьте действие перед продолжением.",
+      "modalConfirm": "Продолжить",
+      "modalCancel": "Отмена"
+    },
+    "statesText": {
+      "emptyTitle": "Пока ничего нет",
+      "emptyBody": "Создайте первый элемент, чтобы начать.",
+      "emptyAction": "Создать",
+      "skeleton": "Загрузка содержимого"
+    }
+  }
+}
