@@ -1,0 +1,85 @@
+{
+  "brand": {
+    "name": "trajectory"
+  },
+  "actions": {
+    "showPassword": "显示密码",
+    "hidePassword": "隐藏密码",
+    "close": "关闭",
+    "dismiss": "关闭通知"
+  },
+  "labels": {
+    "theme": "主题",
+    "language": "语言",
+    "light": "浅色",
+    "dark": "深色",
+    "system": "跟随系统"
+  },
+  "states": {
+    "loading": "正在加载",
+    "required": "必填字段",
+    "error": "错误"
+  },
+  "home": {
+    "tagline": "个人 AI 导师",
+    "description": "应用基础框架。界面场景和产品逻辑将根据项目规范逐步添加。",
+    "uiKitLink": "打开 UI 组件页"
+  },
+  "uiKit": {
+    "title": "UI 组件",
+    "description": "仅在开发模式可用的组件示例页面。",
+    "sections": {
+      "typography": "排版",
+      "colors": "颜色",
+      "buttons": "按钮",
+      "forms": "输入与控件",
+      "cards": "卡片",
+      "feedback": "反馈",
+      "states": "状态"
+    },
+    "buttons": {
+      "primary": "主要按钮",
+      "secondary": "次要按钮",
+      "accent": "强调按钮",
+      "ghost": "透明按钮",
+      "destructive": "删除",
+      "loading": "正在保存",
+      "disabled": "不可用"
+    },
+    "fields": {
+      "name": "姓名",
+      "namePlaceholder": "如何称呼您",
+      "email": "邮箱",
+      "password": "密码",
+      "passwordConfirm": "确认密码",
+      "remember": "记住我",
+      "interest": "兴趣",
+      "chipBiology": "生物",
+      "chipMath": "数学",
+      "chipHistory": "历史"
+    },
+    "cards": {
+      "cardTitle": "实心卡片",
+      "cardBody": "实心表面上的卡片内容示例。",
+      "glassTitle": "玻璃卡片",
+      "glassBody": "带半透明背景的关键区块。"
+    },
+    "feedback": {
+      "progress": "进度",
+      "progressValue": "{value}%",
+      "showToast": "显示通知",
+      "toastMessage": "更改已保存",
+      "openModal": "打开对话框",
+      "modalTitle": "确认",
+      "modalBody": "继续之前请检查该操作。",
+      "modalConfirm": "继续",
+      "modalCancel": "取消"
+    },
+    "statesText": {
+      "emptyTitle": "这里还没有内容",
+      "emptyBody": "创建第一项以开始。",
+      "emptyAction": "创建",
+      "skeleton": "正在加载内容"
+    }
+  }
+}

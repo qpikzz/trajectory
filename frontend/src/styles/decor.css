@@ -1,0 +1,73 @@
+.decor-circle {
+  position: absolute;
+  border-radius: var(--r-pill);
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.glass .decor-circle,
+.decor-stage .decor-circle {
+  opacity: 1;
+}
+
+.decor-circle-coral {
+  background-color: var(--coral-500);
+}
+
+.decor-circle-slate {
+  background-color: var(--slate-300);
+}
+
+.decor-circle-sm {
+  width: 120px;
+  height: 120px;
+}
+
+.decor-circle-md {
+  width: 180px;
+  height: 180px;
+}
+
+.decor-circle-lg {
+  width: 240px;
+  height: 240px;
+}
+
+.decor-dots {
+  position: absolute;
+  background-image: radial-gradient(
+    circle,
+    var(--slate-300) 1.5px,
+    transparent 1.5px
+  );
+  background-size: 14px 14px;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.decor-grid {
+  position: absolute;
+  background-image: linear-gradient(
+      to right,
+      var(--coral-500) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, var(--coral-500) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .decor-circle ~ .decor-circle {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-circle,
+  .decor-dots,
+  .decor-grid {
+    animation: none;
+  }
+}
