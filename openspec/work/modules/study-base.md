@@ -73,7 +73,7 @@
 
 | Сущность | Поля | Ограничения |
 |---|---|---|
-| `storage_node` | id, user_id, parent_id, kind, display_name, created_at, updated_at, deleted_at | parent принадлежит тому же user; `/system` виртуален |
+| `storage_node` | id, user_id, parent_id, kind, display_name, version, created_at, updated_at, deleted_at | parent принадлежит тому же user; `/system` виртуален; `version` используется для оптимистичного `PATCH` |
 | `stored_document` | node_id, user_id, document_type, random_object_id, original_name_clean, media_type, size_bytes, checksum, status, indexed, created_at | document_type `plan|rpd|textbook|schedule_image|other`; уникальный случайный объект; без пользовательского пути |
 | `document_scan` | document_id, scanner, verdict, reason_code, created_at | никаких сырых payload в логе |
 | `document_chunk` | id, document_id, user_id, ordinal, content, tainted, embedding_ref | RLS по user_id |

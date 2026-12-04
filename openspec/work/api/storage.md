@@ -8,14 +8,14 @@
 
 - Доступ: auth; лимит `RATE_STORAGE_READ`.
 - Query: `parent_id` UUID/null; `include_system` boolean default true.
-- Ответ `200`: `{"nodes":[{"id":"uuid","parent_id":null,"kind":"folder|note|document","name":"...","name_key":null,"status":"indexed|null","size_bytes":0,"is_system":false}],"next_cursor":null}`. `name` — пользовательское имя; для system node оно отсутствует и возвращается `name_key`.
+- Ответ `200`: `{"nodes":[{"id":"uuid","parent_id":null,"kind":"folder|note|document","name":"...","name_key":null,"status":"indexed|null","size_bytes":0,"is_system":false,"version":1}],"next_cursor":null}`. `name` — пользовательское имя; для system node оно отсутствует и возвращается `name_key`. `version` — текущая версия узла для оптимистичного `PATCH`.
 - `/system` добавляется read-only через виртуальные nodes для текущего пользователя.
 
 ## POST /api/v1/storage/nodes
 
 - Auth + CSRF; лимит `RATE_STORAGE_WRITE`.
 - Body: `kind=folder`, `name` up to `STORAGE_NODE_NAME_MAX`, `parent_id` UUID/null.
-- Response `201`: node summary.
+- Response `201`: node summary с полем `version`.
 - Ошибки: `422 VALIDATION_ERROR`, `404 NOT_FOUND`, `409 SYSTEM_NODE_READONLY`, `429 RATE_LIMITED`.
 
 ## PATCH /api/v1/storage/nodes/{node_id}

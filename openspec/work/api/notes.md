@@ -21,12 +21,14 @@
 ## GET /api/v1/notes/{note_id}
 
 - Auth; response `id,title,markdown,version,etag,links,updated_at`.
-- Renders source Markdown only; client renders sanitized.
+- `etag` — сильный ETag вида `"{note_id}:{version}"`; тот же значение в заголовке `ETag`.
+- `links` — массив `{target_id,target_type,status}`; `target_type` `note|document`, `status` `ok|broken`; `target_id` равен `null` для неразрешённой ссылки.
+- Renders source Markdown only; client renders sanitized. Сервер сохраняет Markdown без raw HTML и с проверенными схемами ссылок.
 - Errors `404 NOT_FOUND`.
 
 ## PUT /api/v1/notes/{note_id}
 
-- Auth + CSRF; `If-Match` required; `RATE_NOTES_WRITE`.
+- Auth + CSRF; `If-Match` required (сильный ETag из `GET`); `RATE_NOTES_WRITE`.
 - Body `title?`, `markdown?`, `parent_id?`; at least one.
 - Response `200`: updated note with new `version` and `etag`.
 - Errors: `404 NOT_FOUND`, `409 NOTE_VERSION_CONFLICT`, `409 NOTE_SYSTEM_READONLY`, `413 NOTE_TOO_LARGE`, `422 NOTE_LINK_INVALID`, `429 RATE_LIMITED`.

@@ -82,6 +82,7 @@
 | [sprint-1/SPECS-learning-core.md](./reports/sprint-1/SPECS-learning-core.md) | Спецификации ядра обучения и геймификации, блок `spec-03-024` |
 | [sprint-1/SPECS-user-legal.md](./reports/sprint-1/SPECS-user-legal.md) | Настройки, i18n, согласия/приватность, тарифы, app-shell, guide и admin |
 | [sprint-1/UX-04-03.md](./reports/sprint-1/UX-04-03.md) | Отчёт по блоку UX-04-03: токены, темы, шрифты и базовые компоненты |
+| [sprint-1/BE-04-10-001.md](./reports/sprint-1/BE-04-10-001.md) | Отчёт по блоку BE-04-10-001: виртуальная ФС, заметки, ETag и безопасность Markdown |
 | [sprint-2/](./reports/sprint-2/) | Отчёты блоков второго спринта |
 | [sprint-3/](./reports/sprint-3/) | Отчёты блоков третьего спринта |
 

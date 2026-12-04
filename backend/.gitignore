@@ -6,3 +6,6 @@ build/
 dist/
 .pytest_cache/
 .ruff_cache/
+*.db
+*.sqlite
+*.sqlite3
