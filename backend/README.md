@@ -51,6 +51,17 @@ uv run pytest -q
 `uv run alembic upgrade head`. В production задайте общий стабильный
 `AUTH_HMAC_KEY` для всех процессов и версии опубликованных документов.
 
+После миграции первый администратор создаётся командой
+`uv run create-admin --email EMAIL --username USERNAME --display-name "DISPLAY NAME"`.
+Команда запрашивает пароль в консоли. До BE-08-04-006 вход администратора
+недоступен, так как требует 2FA.
+
+Лимиты по цели: `RATE_REGISTER_ACCOUNT_HOUR` — 8 регистраций в час на
+нормализованный email, `RATE_USERNAME_ACCOUNT_MINUTE` — 60 проверок в минуту
+на запрашиваемый username. Пять неудачных входов за 15 минут блокируют IP
+или аккаунт на 15 минут. Последующие блокировки в течение суток удваиваются
+до 24 часов.
+
 ## Реализовано
 
 - `GET /api/v1/storage/tree`, `POST/PATCH/DELETE /api/v1/storage/nodes`.

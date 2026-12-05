@@ -36,7 +36,8 @@
 ## POST /api/v1/auth/register
 
 - Доступ: anonymous.
-- Лимит: `RATE_REGISTER_CREATE` (5/час и 20/сутки на IP).
+- Лимиты: 5/час и 20/сутки на IP, 8/час на нормализованный email
+  (`RATE_REGISTER_ACCOUNT_HOUR`).
 - Назначение: создание `pending`-аккаунта и отправка кода на email. Ответ не раскрывает занятость email.
 - Запрос:
 
@@ -86,7 +87,8 @@
 ## GET /api/v1/auth/username-availability
 
 - Доступ: anonymous.
-- Лимит: `RATE_USERNAME_CHECK` (20/мин на IP).
+- Лимиты: `RATE_USERNAME_CHECK` (20/мин на IP) и
+  `RATE_USERNAME_ACCOUNT_MINUTE` (60/мин на запрашиваемый username).
 - Query: `username` string, `^[a-z][a-z0-9_]{2,19}$` (нижний регистр; сервер нормализует).
 - Ответ `200`: `{"available": true}`.
 - Ошибки: `422 USERNAME_INVALID`, `429 RATE_LIMITED`.
@@ -101,7 +103,9 @@
 ## POST /api/v1/auth/login
 
 - Доступ: anonymous.
-- Лимит: `RATE_LOGIN_ATTEMPT` (10/15 мин на IP) + прогрессивная блокировка после 5 неудач.
+- Лимит: `RATE_LOGIN_ATTEMPT` (10/15 мин на IP). Пять неудач за 15 минут
+  по IP или аккаунту блокируют следующие попытки на 15 минут. Вход по email
+  и username одного аккаунта учитывается вместе.
 - Назначение: шаг 1 входа по паролю.
 - Запрос: `identifier` string (email или username), `password` string.
 - Ответ `200` при неподтверждённом 2FA:
