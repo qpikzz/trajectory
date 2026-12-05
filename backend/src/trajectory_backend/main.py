@@ -7,6 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import SecretStr
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .config import Settings
@@ -15,12 +16,13 @@ from .errors import ApiError
 from .routers import auth as auth_router
 from .routers import notes as notes_router
 from .routers import storage as storage_router
+from .services.accounts import password_hasher
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
-    if not settings.session_secret:
-        settings = settings.model_copy(update={"session_secret": secrets.token_urlsafe(48)})
+    if not settings.auth_hmac_key.get_secret_value() and not settings.is_production:
+        settings = settings.model_copy(update={"auth_hmac_key": SecretStr(secrets.token_urlsafe(48))})
 
     engine = create_engine(settings)
     sessionmaker = create_sessionmaker(engine)
@@ -37,6 +39,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.sessionmaker = sessionmaker
+    app.state.password_hasher = password_hasher(settings)
+    app.state.dummy_password_hash = app.state.password_hasher.hash(secrets.token_urlsafe(32))
 
     if settings.allowed_origins:
         app.add_middleware(

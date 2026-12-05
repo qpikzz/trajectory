@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,9 +10,30 @@ class Settings(BaseSettings):
     app_env: str = "dev"
     database_url: str = "sqlite+aiosqlite:///./trajectory.db"
 
-    session_secret: str = ""
-    session_ttl_seconds: int = 60 * 60 * 24 * 7
     allowed_origins: list[str] = []
+
+    auth_hmac_key: SecretStr = SecretStr("")
+    auth_2fa_enabled: bool = False
+    auth_session_idle_days: int = 7
+    auth_session_absolute_days: int = 30
+    auth_admin_idle_min: int = 30
+    auth_admin_absolute_hours: int = 8
+    auth_pd_document_version: str = "v0.1"
+    auth_terms_document_version: str = "v0.1"
+    auth_ai_provider_document_version: str | None = None
+    auth_reserved_usernames: frozenset[str] = frozenset()
+    auth_blocked_name_words: tuple[str, ...] = (
+        "fuck", "shit", "bitch", "бляд", "пизд", "хуй", "ебан",
+    )
+    argon2_time_cost: int = 2
+    argon2_memory_kib: int = 19456
+    argon2_parallelism: int = 1
+    argon2_hash_len: int = 32
+    argon2_salt_len: int = 16
+    onboarding_age_min: int = 14
+    onboarding_age_tz: str = "Europe/Moscow"
+    onboarding_age_refusal_limit: int = 3
+    onboarding_age_block_hours: int = 24
 
     storage_node_name_max: int = 255
     storage_max_depth: int = 32
@@ -35,3 +57,7 @@ class Settings(BaseSettings):
     @property
     def csrf_cookie_name(self) -> str:
         return "__Host-csrf" if self.is_production else "csrf"
+
+    @property
+    def trusted_device_cookie_name(self) -> str:
+        return "__Host-td" if self.is_production else "td"

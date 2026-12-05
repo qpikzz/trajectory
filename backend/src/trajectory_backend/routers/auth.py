@@ -1,11 +1,18 @@
 from __future__ import annotations
 
-import secrets
+from fastapi import APIRouter, Depends, Query, Request, Response
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
-from fastapi import APIRouter, Depends, Response
-
+from ..auth_models import User
+from ..auth_schemas import AgeCheckRequest, LoginRequest, RegisterRequest
 from ..config import Settings
-from ..deps import get_settings
+from ..deps import get_session, get_settings, require_csrf
+from ..services import accounts, sessions
+from ..services.age_policy import require_eligible_age
+from ..services.auth_rate import rate_limit, subject_ip
+from ..services.auth_validation import auth_error, normalize_email, normalize_username, username_reserved
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -15,12 +22,101 @@ def issue_csrf(
     response: Response,
     settings: Settings = Depends(get_settings),
 ) -> dict[str, str]:
-    token = secrets.token_urlsafe(32)
-    response.set_cookie(
-        settings.csrf_cookie_name,
-        token,
-        secure=settings.is_production,
-        samesite="lax",
-        path="/",
+    return {"csrf_token": sessions.set_csrf_cookie(response, settings)}
+
+
+@router.post("/age-check", dependencies=[Depends(require_csrf)])
+async def age_check(
+    payload: AgeCheckRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    await rate_limit(request, "age.ip.hour", subject_ip(request), 10, 3600)
+    await require_eligible_age(request, payload.birth_date, settings)
+    token = await accounts.create_age_token(session, settings)
+    return {"eligible": True, "age_token": token, "expires_in": accounts.AGE_TOKEN_TTL}
+
+
+@router.post("/register", status_code=202, dependencies=[Depends(require_csrf)])
+async def register(
+    payload: RegisterRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    ip = subject_ip(request)
+    await rate_limit(request, "register.ip.hour", ip, 5, 3600)
+    await rate_limit(request, "register.ip.day", ip, 20, 86400)
+    if not payload.age_token:
+        raise auth_error(403, "AGE_RESTRICTED")
+    email = normalize_email(payload.email)
+    await rate_limit(request, "register.email.hour", email, 8, 3600)
+    challenge = await accounts.register_account(
+        session, settings, request.app.state.password_hasher, payload, email,
     )
-    return {"csrf_token": token}
+    return {
+        "status": "pending_verification",
+        "challenge_id": challenge,
+        "expires_in": accounts.EMAIL_CHALLENGE_TTL,
+    }
+
+
+@router.get("/username-availability")
+async def username_availability(
+    request: Request,
+    username: str = Query(max_length=128),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, bool]:
+    await rate_limit(request, "username.ip.minute", subject_ip(request), 20, 60)
+    username = normalize_username(username)
+    await rate_limit(request, "username.target.minute", username, 60, 60)
+    unavailable = username_reserved(username, settings) or await session.scalar(
+        select(User.id).where(User.username == username)
+    )
+    return {"available": not unavailable}
+
+
+@router.post("/login", dependencies=[Depends(require_csrf)])
+async def login(
+    payload: LoginRequest,
+    request: Request,
+    response: Response,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    await rate_limit(request, "login.ip.15min", subject_ip(request), 10, 900)
+    user = await accounts.find_login_user(session, payload.identifier)
+    hasher = request.app.state.password_hasher
+    valid = await run_in_threadpool(
+        accounts.verify_password,
+        hasher,
+        request.app.state.dummy_password_hash if user is None else user.password_hash,
+        payload.password,
+    )
+    if user is None or not valid or user.status != "active":
+        raise auth_error(401, "INVALID_CREDENTIALS")
+    if user.role == "admin" or settings.auth_2fa_enabled:
+        raise auth_error(503, "AUTH_2FA_UNAVAILABLE")
+    if hasher.check_needs_rehash(user.password_hash):
+        user.password_hash = await run_in_threadpool(hasher.hash, payload.password)
+
+    await sessions.issue_session(session, request, response, user, settings)
+    return {"status": "authenticated", "user": accounts.public_user(user)}
+
+
+@router.get("/me")
+async def me(request: Request, session: AsyncSession = Depends(get_session)) -> dict:
+    _, user = await sessions.active_session(request, session)
+    return {"user": accounts.public_user(user)}
+
+
+@router.post("/logout", status_code=204, dependencies=[Depends(require_csrf)])
+async def logout(
+    request: Request,
+    response: Response,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    await sessions.revoke_session(request, response, session, settings)

@@ -1,16 +1,15 @@
 from __future__ import annotations
 
 import secrets
-import uuid
 from collections.abc import AsyncIterator
 from urllib.parse import urlsplit
 
-from fastapi import Request
+from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .config import Settings
 from .errors import ApiError
-from .security import verify_session_token
+from .services.sessions import active_session
 
 
 def get_settings(request: Request) -> Settings:
@@ -28,16 +27,11 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
             raise
 
 
-def get_current_user_id(request: Request) -> str:
-    settings: Settings = request.app.state.settings
-    token = request.cookies.get(settings.session_cookie_name)
-    subject = verify_session_token(token, settings.session_secret)
-    if subject is None:
-        raise ApiError(401, "UNAUTHENTICATED", "common.error.unauthenticated")
-    try:
-        return str(uuid.UUID(subject))
-    except ValueError as exc:
-        raise ApiError(401, "UNAUTHENTICATED", "common.error.unauthenticated") from exc
+async def get_current_user_id(
+    request: Request, session: AsyncSession = Depends(get_session),
+) -> str:
+    _, user = await active_session(request, session)
+    return user.id
 
 
 def require_csrf(request: Request) -> None:
