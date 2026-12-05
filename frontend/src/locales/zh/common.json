@@ -6,7 +6,9 @@
     "showPassword": "显示密码",
     "hidePassword": "隐藏密码",
     "close": "关闭",
-    "dismiss": "关闭通知"
+    "dismiss": "关闭通知",
+    "retry": "重试",
+    "backHome": "返回首页"
   },
   "labels": {
     "theme": "主题",
@@ -19,6 +21,13 @@
     "loading": "正在加载",
     "required": "必填字段",
     "error": "错误"
+  },
+  "error": {
+    "unauthenticated": "需要登录",
+    "forbidden": "访问被拒绝",
+    "not_found": "未找到",
+    "internal": "出现问题。请稍后重试",
+    "validation": "请检查表单填写"
   },
   "home": {
     "tagline": "个人 AI 导师",

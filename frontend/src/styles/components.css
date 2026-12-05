@@ -24,6 +24,46 @@
   background-color: color-mix(in srgb, var(--ink) 50%, transparent);
 }
 
+.nav-width {
+  transition: width var(--dur-fast) var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-width {
+    transition: none;
+  }
+}
+
+.dashboard-intro .dashboard-card {
+  animation: dashboard-rise var(--dur-slow) var(--ease-standard) both;
+}
+
+.dashboard-intro > :nth-child(2) .dashboard-card {
+  animation-delay: var(--dur-fast);
+}
+
+.dashboard-intro > :nth-child(3) .dashboard-card {
+  animation-delay: var(--dur-base);
+}
+
+@keyframes dashboard-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-intro .dashboard-card {
+    animation: none;
+  }
+}
+
 .toast-card {
   animation: toast-in var(--dur-base) var(--ease-standard);
 }

@@ -1,0 +1,19 @@
+{
+  "greeting": "Welcome back, {name}",
+  "greetingGuest": "Welcome back",
+  "coins": "Coins",
+  "tokens": "Token balance",
+  "tokensHint": "Token tracking will be added in upcoming blocks.",
+  "plan": "Plan",
+  "balance": "Balance",
+  "skills": "Skills",
+  "planDescription": "The weekly chart and upcoming tasks will appear once the study plan is connected.",
+  "balanceDescription": "The balance of study and rest will appear once progress tracking is connected.",
+  "skillsDescription": "Subject mastery tiles will appear once knowledge checks are connected.",
+  "openPlan": "Open plan",
+  "openProgress": "Open progress",
+  "openSubjects": "Open subjects",
+  "skeletonTitle": "Loading card",
+  "errorTitle": "Could not load",
+  "errorDescription": "Please try again later."
+}
