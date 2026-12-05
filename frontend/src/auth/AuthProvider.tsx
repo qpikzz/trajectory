@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { getSessionUser } from './api'
 import { AuthContext } from './auth-context'
 import type { AuthSnapshot, AuthUser } from './types'
 
@@ -11,8 +12,25 @@ const anonymousState: AuthSnapshot = { status: 'anonymous', user: null }
 
 export function AuthProvider({ children, initialState }: AuthProviderProps) {
   const [state, setState] = useState<AuthSnapshot>(
-    () => initialState ?? anonymousState,
+    () => initialState ?? { status: 'loading', user: null },
   )
+
+  useEffect(() => {
+    if (initialState) return
+    const request = new AbortController()
+    void getSessionUser(request.signal)
+      .then((user) => {
+        if (request.signal.aborted) return
+        setState((current) => current.status === 'loading'
+          ? { status: 'authenticated', user }
+          : current)
+      })
+      .catch(() => {
+        if (request.signal.aborted) return
+        setState((current) => current.status === 'loading' ? anonymousState : current)
+      })
+    return () => request.abort()
+  }, [initialState])
 
   const signIn = useCallback((user: AuthUser) => {
     setState({ status: 'authenticated', user })

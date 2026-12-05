@@ -1,7 +1,7 @@
 import type { AuthSnapshot } from '../auth/types'
 import { normalizePath } from '../router/location'
 
-export type RouteAccess = 'public' | 'auth' | 'admin'
+export type RouteAccess = 'public' | 'guest' | 'auth' | 'admin'
 
 export interface RouteDefinition {
   id: string
@@ -20,6 +20,30 @@ export const routeDefinitions: RouteDefinition[] = [
     id: 'login',
     path: '/login',
     labelKey: 'app.sections.login',
+    access: 'guest',
+    onboardingRequired: false,
+    nav: false,
+  },
+  {
+    id: 'register',
+    path: '/register',
+    labelKey: 'auth.register.title',
+    access: 'guest',
+    onboardingRequired: false,
+    nav: false,
+  },
+  {
+    id: 'privacy',
+    path: '/privacy',
+    labelKey: 'auth.legal.privacy',
+    access: 'public',
+    onboardingRequired: false,
+    nav: false,
+  },
+  {
+    id: 'terms',
+    path: '/terms',
+    labelKey: 'auth.legal.terms',
     access: 'public',
     onboardingRequired: false,
     nav: false,
@@ -246,6 +270,15 @@ export function resolveRoute(
     return { kind: 'loading' }
   }
 
+  const onboardingGuardEnabled = options?.onboardingGuardEnabled ?? false
+  if (route.access === 'guest') {
+    if (auth.status !== 'authenticated' || !auth.user) return { kind: 'render', route }
+    return {
+      kind: 'redirect',
+      to: onboardingGuardEnabled && !auth.user.onboardingCompleted ? ONBOARDING_PATH : '/',
+    }
+  }
+
   if (auth.status !== 'authenticated' || !auth.user) {
     return { kind: 'redirect', to: LOGIN_PATH }
   }
@@ -254,7 +287,6 @@ export function resolveRoute(
     return { kind: 'forbidden', route }
   }
 
-  const onboardingGuardEnabled = options?.onboardingGuardEnabled ?? false
   if (
     onboardingGuardEnabled &&
     route.onboardingRequired &&

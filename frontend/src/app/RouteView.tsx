@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { useAuth } from '../auth/useAuth'
 import { AppShell } from '../components/app/AppShell'
 import { AppLoading } from '../components/app/AppLoading'
@@ -7,6 +7,8 @@ import { AdminPlaceholderPage } from '../pages/app/AdminPlaceholderPage'
 import { HomePage } from '../pages/app/HomePage'
 import { PublicPlaceholderPage } from '../pages/app/PublicPlaceholderPage'
 import { SectionPlaceholderPage } from '../pages/app/SectionPlaceholderPage'
+import { LoginPage } from '../pages/auth/LoginPage'
+import { RegisterPage } from '../pages/auth/RegisterPage'
 import { UiKitPage } from '../pages/dev/UiKitPage'
 import { ForbiddenPage, NotFoundPage } from '../pages/errors/ErrorPages'
 import { Navigate } from '../router/Navigate'
@@ -16,6 +18,8 @@ import {
   resolveRoute,
   type RouteDefinition,
 } from './route-policy'
+
+const LegalDocumentPage = lazy(() => import('../pages/auth/LegalDocumentPage'))
 
 function RouteContent({ route }: { route: RouteDefinition }) {
   if (route.access === 'auth' && route.id !== 'onboarding') {
@@ -30,12 +34,13 @@ function RouteContent({ route }: { route: RouteDefinition }) {
     )
   }
 
-  if (route.id === 'login') {
+  if (route.id === 'login') return <LoginPage />
+  if (route.id === 'register') return <RegisterPage />
+  if (route.id === 'privacy' || route.id === 'terms') {
     return (
-      <PublicPlaceholderPage
-        titleKey="app.sections.login"
-        descriptionKey="app.login.description"
-      />
+      <Suspense fallback={<AppLoading />}>
+        <LegalDocumentPage kind={route.id === 'privacy' ? 'privacy_policy' : 'terms'} />
+      </Suspense>
     )
   }
 

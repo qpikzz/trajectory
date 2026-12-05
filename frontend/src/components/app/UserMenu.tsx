@@ -1,12 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { clearStoredTabs } from '../../app/tabs'
+import { logout } from '../../auth/api'
+import { clearDevAuth } from '../../auth/dev-auth'
 import { useAuth } from '../../auth/useAuth'
 import { useI18n } from '../../i18n/useI18n'
 import { useRouter } from '../../router/useRouter'
 import { cn } from '../../lib/cn'
 import { Icon } from '../ui/Icon'
-import { LanguageSwitcher } from '../ui/LanguageSwitcher'
 import { ThemeToggle } from '../ui/ThemeToggle'
+import { useToast } from '../ui/useToast'
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -43,6 +45,7 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
   const { user, signOut } = useAuth()
   const { locale, t } = useI18n()
   const { navigate } = useRouter()
+  const { showToast } = useToast()
   const [open, setOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -100,12 +103,11 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
     setSigningOut(true)
 
     try {
-      await fetch('/api/v1/auth/logout', {
-        method: 'POST',
-        credentials: 'include',
-      })
+      if (!clearDevAuth(user)) await logout()
     } catch {
-      // Local cleanup still runs when the server is unavailable.
+      showToast(t('auth.error.logout'), { variant: 'error' })
+      setSigningOut(false)
+      return
     }
 
     clearStoredTabs()
@@ -184,7 +186,6 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
           </div>
 
           <ThemeToggle />
-          <LanguageSwitcher />
 
           <button
             type="button"

@@ -1,34 +1,31 @@
 import { useId } from 'react'
-import { supportedLocales, type Locale } from '../../i18n/catalog'
+import { supportedLocales, translate, type Locale } from '../../i18n/catalog'
 import { useI18n } from '../../i18n/useI18n'
-
-function getLanguageName(locale: Locale, target: Locale): string {
-  try {
-    const display = new Intl.DisplayNames([locale], { type: 'language' })
-    return display.of(target) ?? target
-  } catch {
-    return target
-  }
-}
+import { Icon } from './Icon'
 
 export function LanguageSwitcher() {
   const { locale, setLocale, t } = useI18n()
   const selectId = useId()
 
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={selectId} className="type-caption text-ink-muted">
+    <div className="relative inline-flex">
+      <label htmlFor={selectId} className="sr-only">
         {t('common.labels.language')}
       </label>
+      <Icon
+        name="globe"
+        size={20}
+        className="pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-teal-500"
+      />
       <select
         id={selectId}
         value={locale}
         onChange={(event) => setLocale(event.target.value as Locale)}
-        className="focus-ring min-h-11 w-full rounded-sm border border-border bg-surface px-3 type-body-sm text-ink"
+        className="focus-ring min-h-11 rounded-sm border border-border bg-surface ps-9 pe-2 type-body-sm text-ink"
       >
         {supportedLocales.map((availableLocale) => (
-          <option key={availableLocale} value={availableLocale}>
-            {getLanguageName(locale, availableLocale)}
+          <option key={availableLocale} value={availableLocale} lang={availableLocale}>
+            {translate(availableLocale, 'common.labels.languageName')}
           </option>
         ))}
       </select>

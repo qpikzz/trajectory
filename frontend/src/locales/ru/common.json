@@ -13,6 +13,7 @@
   "labels": {
     "theme": "Тема",
     "language": "Язык",
+    "languageName": "Русский",
     "light": "Светлая",
     "dark": "Тёмная",
     "system": "Системная"

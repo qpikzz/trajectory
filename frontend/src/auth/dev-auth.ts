@@ -11,6 +11,16 @@ const devUser: AuthUser = {
   onboardingCompleted: true,
 }
 
+export function clearDevAuth(user: AuthUser): boolean {
+  if (!import.meta.env.DEV || user.id !== devUser.id) return false
+  try {
+    window.localStorage.removeItem(DEV_AUTH_STORAGE_KEY)
+  } catch {
+    // The local preview session can still be cleared in memory.
+  }
+  return true
+}
+
 export function readDevAuthState(): AuthSnapshot | undefined {
   if (!import.meta.env.DEV) {
     return undefined

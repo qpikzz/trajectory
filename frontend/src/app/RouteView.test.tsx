@@ -37,7 +37,7 @@ const authenticatedUser: AuthSnapshot = {
 }
 
 describe('RouteView', () => {
-  it('redirects a visitor without a session to the login placeholder', async () => {
+  it('redirects a visitor without a session to the login form', async () => {
     renderRoute('/chat')
 
     expect(

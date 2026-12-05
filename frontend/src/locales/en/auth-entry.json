@@ -1,0 +1,93 @@
+{
+  "auth": {
+    "skipToContent": "Skip to content",
+    "retryAfter": "Try again in {seconds} s",
+    "login": {
+      "identifier": "Email address or username",
+      "password": "Password",
+      "identifierRequired": "Enter your email address or username",
+      "passwordRequired": "Enter your password",
+      "passwordMaxLength": "Enter no more than 128 characters",
+      "submit": "Sign in",
+      "register": "Create an account"
+    },
+    "register": {
+      "title": "Create an account",
+      "doneStep": "Done",
+      "doneTitle": "Account created",
+      "doneMessage": "You can now sign in with your username and password.",
+      "testMode": "Local test registration. Use fictional data.",
+      "steps": "Registration steps",
+      "step": {
+        "age": "Age",
+        "account": "Account",
+        "pending": "Verification"
+      },
+      "heading": {
+        "age": "Confirm your age",
+        "account": "Set up your account",
+        "pending": "Account awaiting verification"
+      },
+      "field": {
+        "birth_date": "Date of birth",
+        "email": "Email address",
+        "username": "Username",
+        "display_name": "Display name",
+        "password": "Password",
+        "password_confirm": "Confirm password",
+        "pd_consent": "I consent to personal data processing",
+        "terms_accepted": "I accept the terms of service",
+        "ai_provider_consent": "I consent to data processing by the AI provider"
+      },
+      "username": {
+        "hint": "Use 3–20 Latin letters, digits, or underscores. Start with a letter.",
+        "checking": "Checking availability…",
+        "free": "Username available",
+        "taken": "Username taken",
+        "unavailable": "Could not check the username"
+      },
+      "passwordHint": "Use 10–128 characters.",
+      "continue": "Continue",
+      "back": "Back",
+      "submit": "Register",
+      "goToLogin": "Go to sign in",
+      "documentsUnavailable": "The required documents are unavailable. Registration is currently closed.",
+      "pendingMessage": "You can sign in once your email address is verified."
+    },
+    "legal": {
+      "privacy": "Privacy policy",
+      "terms": "Terms of service",
+      "processing": "Personal data processing consent",
+      "aiProcessing": "AI provider data processing consent",
+      "unavailable": "The published document is not available in this language yet.",
+      "version": "Version {version}"
+    },
+    "error": {
+      "email_unavailable": "This email address is already in use",
+      "invalid_date": "Enter a valid date of birth",
+      "age_restricted": "You must be at least 14 to register",
+      "age_expired": "Please confirm your age again",
+      "age_attempts_blocked": "Too many attempts. Try again later",
+      "email_invalid": "Enter a valid email address",
+      "email_domain_not_allowed": "Use an email address ending in .ru, .рф, or .su",
+      "username_invalid": "Use 3–20 Latin letters, digits, or underscores. Start with a letter",
+      "username_reserved": "This username is unavailable",
+      "username_unavailable": "This username is already taken",
+      "display_name_invalid": "Enter a valid display name of 1–40 characters",
+      "password_length": "Use a password of 10–128 characters",
+      "password_weak": "Choose a stronger password",
+      "password_mismatch": "The passwords do not match",
+      "consent_required": "Consent to personal data processing is required",
+      "terms_required": "Accept the terms of service to continue",
+      "consent_version_outdated": "The documents have changed. Please review and accept them again",
+      "invalid_credentials": "Incorrect username, email address, or password",
+      "login_locked": "Too many attempts. Try again later",
+      "rate_limited": "Too many requests. Try again later",
+      "auth_2fa_unavailable": "Sign-in verification is temporarily unavailable",
+      "unavailable": "The service is temporarily unavailable. Try again later",
+      "network": "Could not reach the server. Check your connection and try again",
+      "invalid_field": "Check this field",
+      "logout": "Could not sign out. Try again"
+    }
+  }
+}
