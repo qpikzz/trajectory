@@ -92,7 +92,7 @@ export function AppShell({ children }: AppShellProps) {
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex min-h-12 items-end border-b border-border-subtle bg-bg-base">
+          <div className="flex min-h-14 items-end border-b border-border-subtle bg-bg-base">
             <button
               type="button"
               aria-label={t('app.nav.openMenu')}
@@ -108,7 +108,7 @@ export function AppShell({ children }: AppShellProps) {
               onActivate={tabs.activateTab}
               onClose={tabs.closeTab}
             />
-            <div className="shrink-0 self-center px-2">
+            <div className="shrink-0 self-center ps-2 pe-4 md:pe-8">
               <LanguageSwitcher />
             </div>
           </div>
