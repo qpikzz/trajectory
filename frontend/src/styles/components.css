@@ -1,3 +1,25 @@
+.brand-icon-mono {
+  display: none;
+}
+
+:root[data-theme="dark"] .brand-icon-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .brand-icon-mono {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .brand-icon-light {
+    display: none;
+  }
+
+  :root[data-theme="system"] .brand-icon-mono {
+    display: block;
+  }
+}
+
 .modal-backdrop {
   background-color: color-mix(in srgb, var(--ink) 50%, transparent);
 }

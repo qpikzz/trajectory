@@ -31,6 +31,7 @@
     "sections": {
       "typography": "Typography",
       "colors": "Colors",
+      "brand": "Brand",
       "buttons": "Buttons",
       "forms": "Fields and controls",
       "cards": "Cards",
@@ -80,6 +81,12 @@
       "emptyBody": "Create the first item to get started.",
       "emptyAction": "Create",
       "skeleton": "Loading content"
+    },
+    "brand": {
+      "fullLogo": "Full logo",
+      "icon": "Icon",
+      "darkIcon": "Dark theme icon",
+      "placeholderNote": "Temporary placeholders until the designer files are provided."
     }
   }
 }
