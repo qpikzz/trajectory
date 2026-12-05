@@ -6,14 +6,21 @@
     "showPassword": "显示密码",
     "hidePassword": "隐藏密码",
     "close": "关闭",
-    "dismiss": "关闭通知"
+    "dismiss": "关闭通知",
+    "logout": "登出"
   },
   "labels": {
     "theme": "主题",
     "language": "语言",
     "light": "浅色",
     "dark": "深色",
-    "system": "跟随系统"
+    "system": "跟随系统",
+    "userMenu": "用户菜单",
+    "name": "姓名",
+    "avatar": "头像",
+    "ru": "Русский",
+    "en": "English",
+    "zh": "中文"
   },
   "states": {
     "loading": "正在加载",

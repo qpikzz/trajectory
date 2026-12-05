@@ -6,14 +6,21 @@
     "showPassword": "Показать пароль",
     "hidePassword": "Скрыть пароль",
     "close": "Закрыть",
-    "dismiss": "Скрыть уведомление"
+    "dismiss": "Скрыть уведомление",
+    "logout": "Выйти"
   },
   "labels": {
     "theme": "Тема",
     "language": "Язык",
     "light": "Светлая",
     "dark": "Тёмная",
-    "system": "Системная"
+    "system": "Системная",
+    "userMenu": "Меню пользователя",
+    "name": "Имя",
+    "avatar": "Аватар",
+    "ru": "Русский",
+    "en": "English",
+    "zh": "中文"
   },
   "states": {
     "loading": "Загрузка",

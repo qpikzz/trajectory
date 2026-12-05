@@ -1,4 +1,4 @@
-import { ThemeToggle } from './components/ui'
+import { ThemeToggle, UserMenu } from './components/ui'
 import { useI18n } from './i18n/useI18n'
 import { UiKitPage } from './pages/dev/UiKitPage'
 
@@ -25,6 +25,7 @@ function App() {
       <div className="relative mx-auto flex max-w-auth flex-col gap-6">
         <div className="flex justify-end">
           <ThemeToggle />
+          <UserMenu />
         </div>
 
         <div className="glass flex flex-col gap-4 p-6 md:p-8">
