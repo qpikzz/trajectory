@@ -67,6 +67,7 @@ def test_register_persists_pending_account_and_consumes_age_token(client, auth_h
     ({"username": "admin"}, "USERNAME_RESERVED"),
     ({"age_token": None}, "AGE_RESTRICTED"),
     ({"email": "student@example.com"}, "EMAIL_DOMAIN_NOT_ALLOWED"),
+    (dict.fromkeys(("password", "password_confirm"), "qwerty" + "uiop"), "PASSWORD_WEAK"),
 ])
 def test_registration_rejects_bad_data(client, auth_headers, registration, fields, code):
     response = client.post("/api/v1/auth/register", headers=auth_headers, json=registration | fields)
@@ -81,6 +82,34 @@ def test_age_barrier_rejects_and_blocks_repeated_attempts(client, auth_headers):
         assert response.status_code == status
         assert "age_token" not in response.json()
     assert response.json()["error"]["code"] == "AGE_ATTEMPTS_BLOCKED"
+
+
+def test_registration_unique_username_and_opaque_email_response(client, auth_headers, registration):
+    endpoint = "/api/v1/auth/register"
+    first = client.post(endpoint, headers=auth_headers, json=registration)
+    assert first.status_code == 202
+
+    def new_age_token():
+        return client.post(
+            "/api/v1/auth/age-check", headers=auth_headers, json={"birth_date": "2003-10-19"},
+        ).json()["age_token"]
+
+    duplicate_email = client.post(endpoint, headers=auth_headers, json=registration | {
+        "age_token": new_age_token(),
+        "username": "other_student",
+    })
+    assert duplicate_email.status_code == 202
+    assert set(duplicate_email.json()) == set(first.json())
+    assert client.get("/api/v1/auth/username-availability", params={"username": "other_student"}).json() == {
+        "available": True,
+    }
+
+    duplicate_username = client.post(endpoint, headers=auth_headers, json=registration | {
+        "age_token": new_age_token(),
+        "email": "another@example.ru",
+    })
+    assert duplicate_username.status_code == 409
+    assert duplicate_username.json()["error"]["code"] == "USERNAME_UNAVAILABLE"
 
 
 def test_login_rotates_session_and_logout_revokes_it(client, auth_headers, seed_account):
