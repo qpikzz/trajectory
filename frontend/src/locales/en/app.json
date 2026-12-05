@@ -1,0 +1,72 @@
+{
+  "sections": {
+    "home": "Home",
+    "chat": "Chats",
+    "storage": "Storage",
+    "notes": "Notes",
+    "plan": "Plan",
+    "schedule": "Schedule",
+    "import": "Curriculum import",
+    "subjects": "Subjects",
+    "knowledgeCheck": "Knowledge check",
+    "progress": "Progress",
+    "achievements": "Achievements",
+    "shop": "Shop",
+    "profile": "Profile",
+    "settings": "Settings",
+    "plans": "Plans",
+    "admin": "Administration",
+    "onboarding": "Onboarding",
+    "login": "Sign in"
+  },
+  "placeholder": {
+    "description": "This section is under development. Content will be added in upcoming blocks."
+  },
+  "shell": {
+    "skipToContent": "Skip to content",
+    "navigation": "Side navigation",
+    "tabs": "Open tabs",
+    "content": "Section content"
+  },
+  "nav": {
+    "collapse": "Collapse navigation",
+    "expand": "Expand navigation",
+    "openMenu": "Open navigation",
+    "closeMenu": "Close navigation",
+    "quickActions": "Quick actions"
+  },
+  "quickActions": {
+    "title": "Quick actions",
+    "newNote": "New note",
+    "newChat": "New chat"
+  },
+  "tabs": {
+    "limit_reached": "The maximum of 12 tabs is open. Close one of the tabs.",
+    "close": "Close tab {name}"
+  },
+  "user": {
+    "menu": "User menu",
+    "avatar": "User avatar",
+    "logout": "Sign out"
+  },
+  "offline": {
+    "unavailable": "This action requires a network connection."
+  },
+  "errors": {
+    "notFound": {
+      "description": "The page was not found or is unavailable."
+    },
+    "forbidden": {
+      "description": "This account does not have access to this section."
+    },
+    "server": {
+      "description": "The application could not load. Please try again."
+    }
+  },
+  "login": {
+    "description": "The sign-in form will be added in the authentication block."
+  },
+  "onboarding": {
+    "description": "The onboarding form will be added in the onboarding block."
+  }
+}

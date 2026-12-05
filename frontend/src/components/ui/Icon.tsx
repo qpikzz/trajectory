@@ -1,0 +1,180 @@
+import type { ReactNode, SVGAttributes } from 'react'
+import { cn } from '../../lib/cn'
+
+export type IconName =
+  | 'home'
+  | 'chat'
+  | 'storage'
+  | 'notes'
+  | 'plan'
+  | 'schedule'
+  | 'import'
+  | 'subjects'
+  | 'knowledgeCheck'
+  | 'progress'
+  | 'achievements'
+  | 'shop'
+  | 'profile'
+  | 'settings'
+  | 'plans'
+  | 'menu'
+  | 'close'
+  | 'plus'
+  | 'notePlus'
+  | 'chatPlus'
+  | 'chevronLeft'
+  | 'chevronRight'
+  | 'logout'
+  | 'coins'
+
+const iconPaths: Record<IconName, ReactNode> = {
+  home: (
+    <>
+      <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <path d="M9 22V12h6v10" />
+    </>
+  ),
+  chat: (
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+  ),
+  storage: (
+    <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+  ),
+  notes: (
+    <>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6" />
+      <path d="M16 13H8M16 17H8" />
+    </>
+  ),
+  plan: (
+    <>
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M16 2v4M8 2v4M3 10h18" />
+    </>
+  ),
+  schedule: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  import: (
+    <>
+      <path d="M12 3v12" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M5 21h14" />
+    </>
+  ),
+  subjects: (
+    <>
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+    </>
+  ),
+  knowledgeCheck: (
+    <>
+      <path d="M9 11l3 3 8-8" />
+      <path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9" />
+    </>
+  ),
+  progress: (
+    <>
+      <path d="M3 3v18h18" />
+      <path d="m7 14 4-4 4 4 6-6" />
+    </>
+  ),
+  achievements: (
+    <>
+      <circle cx="12" cy="8" r="5" />
+      <path d="m8.5 12.5-2 8 5.5-3 5.5 3-2-8" />
+    </>
+  ),
+  shop: (
+    <>
+      <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+      <path d="M3 6h18" />
+      <path d="M16 10a4 4 0 0 1-8 0" />
+    </>
+  ),
+  profile: (
+    <>
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </>
+  ),
+  settings: (
+    <>
+      <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" />
+      <path d="M1 14h6M9 8h6M17 16h6" />
+    </>
+  ),
+  plans: (
+    <>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M2 10h20" />
+    </>
+  ),
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  notePlus: (
+    <>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6" />
+      <path d="M12 12v6M9 15h6" />
+    </>
+  ),
+  chatPlus: (
+    <>
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h9" />
+      <path d="M19 2v6M16 5h6" />
+    </>
+  ),
+  chevronLeft: <path d="m15 18-6-6 6-6" />,
+  chevronRight: <path d="m9 18 6-6-6-6" />,
+  logout: (
+    <>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="m16 17 5-5-5-5M21 12H9" />
+    </>
+  ),
+  coins: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15 9.5a3 3 0 0 0-5.5 1.5 2.5 2.5 0 0 0 0 2 3 3 0 0 0 5.5 1.5" />
+    </>
+  ),
+}
+
+const sizeClasses = {
+  16: 'size-4',
+  20: 'size-5',
+  24: 'size-6',
+} as const
+
+export interface IconProps extends Omit<SVGAttributes<SVGSVGElement>, 'name'> {
+  name: IconName
+  size?: keyof typeof sizeClasses
+  label?: string
+}
+
+export function Icon({ name, size = 24, label, className, ...rest }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={cn('shrink-0', sizeClasses[size], className)}
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      {...rest}
+    >
+      {iconPaths[name]}
+    </svg>
+  )
+}

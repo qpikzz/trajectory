@@ -6,7 +6,9 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "close": "Close",
-    "dismiss": "Dismiss notification"
+    "dismiss": "Dismiss notification",
+    "retry": "Retry",
+    "backHome": "Back to home"
   },
   "labels": {
     "theme": "Theme",
@@ -19,6 +21,13 @@
     "loading": "Loading",
     "required": "Required field",
     "error": "Error"
+  },
+  "error": {
+    "unauthenticated": "Sign-in required",
+    "forbidden": "Access denied",
+    "not_found": "Not found",
+    "internal": "Something went wrong. Please try again later",
+    "validation": "Check the fields and try again"
   },
   "home": {
     "tagline": "Personal AI mentor",
