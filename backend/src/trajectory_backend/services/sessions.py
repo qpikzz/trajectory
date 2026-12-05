@@ -101,6 +101,8 @@ async def active_session(
             and_(User.role == "admin", ServerSession.last_seen_at > admin_idle),
         ),
     )
+    if not settings.allows_test_registration(subject_ip(request)):
+        query = query.where(User.email_verified_at.is_not(None))
     match = (await session.execute(query)).one_or_none()
     if match is None:
         raise unauthorized

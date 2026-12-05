@@ -16,10 +16,11 @@ class RegisterRequest(AuthRequest):
     display_name: str = Field(max_length=128)
     password: str = Field(max_length=128, repr=False)
     password_confirm: str = Field(max_length=128, repr=False)
-    pd_consent: bool
-    terms_accepted: bool
-    pd_document_version: str = Field(max_length=32)
-    terms_document_version: str = Field(max_length=32)
+    test_registration: bool = False
+    pd_consent: bool = False
+    terms_accepted: bool = False
+    pd_document_version: str | None = Field(default=None, max_length=32)
+    terms_document_version: str | None = Field(default=None, max_length=32)
     ai_provider_consent: bool = False
     ai_provider_document_version: str | None = Field(default=None, max_length=32)
     honeypot: str = Field(default="", max_length=256, repr=False)

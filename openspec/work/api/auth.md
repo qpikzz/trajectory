@@ -63,6 +63,8 @@
 {"status": "pending_verification", "challenge_id": "opaque-token", "expires_in": 600}
 ```
 
+- Локальный тестовый режим. При `APP_ENV=dev` и `AUTH_ENABLE_TEST_REGISTRATION=true` запрос с loopback может передать `test_registration: true` и опустить поля согласий. Возрастной допуск, CSRF, валидация и лимиты действуют. Ответ `202 {"status":"registered"}` означает, что аккаунт сразу доступен для локального входа. У аккаунта отсутствуют записи согласий и подтверждение почты, доступ зависит от того же локального режима.
+
 - Одинаковый ответ для нового email, занятого email и pending email.
 - Если `ai_provider_consent=false`, аккаунт создаётся без AI-consent записи, и LLM-функции остаются заблокированы до отдельного согласия в `privacy-consent`.
 - Ошибки: `422 VALIDATION_ERROR`, `403 AGE_RESTRICTED` (нет/истёк/использован `age_token`), `422 EMAIL_INVALID`, `422 EMAIL_DOMAIN_NOT_ALLOWED`, `422 USERNAME_INVALID`, `409 USERNAME_UNAVAILABLE`, `409 USERNAME_RESERVED`, `422 DISPLAY_NAME_INVALID`, `422 PASSWORD_WEAK`, `422 PASSWORD_MISMATCH`, `422 CONSENT_REQUIRED`, `422 TERMS_REQUIRED`, `409 CONSENT_VERSION_OUTDATED`, `429 RATE_LIMITED`.

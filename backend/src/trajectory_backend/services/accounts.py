@@ -81,9 +81,9 @@ def consent_versions(payload: RegisterRequest, settings: Settings) -> dict[str, 
             raise auth_error(422, "CONSENT_REQUIRED")
         submitted["ai_provider_processing"] = payload.ai_provider_document_version
         current["ai_provider_processing"] = settings.auth_ai_provider_document_version
-    if submitted != current:
+    if submitted != current or not all(submitted.values()):
         raise auth_error(409, "CONSENT_VERSION_OUTDATED")
-    return submitted
+    return {kind: version for kind, version in submitted.items() if version is not None}
 
 
 async def register_account(
@@ -106,7 +106,7 @@ async def register_account(
     if payload.password != payload.password_confirm:
         raise auth_error(422, "PASSWORD_MISMATCH")
     validate_password(payload.password, username, email)
-    consents = consent_versions(payload, settings)
+    consents = {} if payload.test_registration else consent_versions(payload, settings)
 
     password_hash = await run_in_threadpool(hasher.hash, payload.password)
     now = utcnow()
@@ -127,6 +127,7 @@ async def register_account(
         username=username,
         display_name=display_name,
         password_hash=password_hash,
+        status="active" if payload.test_registration else "pending",
     )
     user_id = (await session.execute(
         statement.on_conflict_do_nothing().returning(User.id)
@@ -136,13 +137,16 @@ async def register_account(
             Consent(user_id=user_id, consent_type=kind, document_version=version)
             for kind, version in consents.items()
         )
-        session.add(EmailVerificationChallenge(
-            id_hmac=auth_digest(settings, "email.challenge", challenge),
-            user_id=user_id,
-            expires_at=now + timedelta(seconds=EMAIL_CHALLENGE_TTL),
-        ))
+        if not payload.test_registration:
+            session.add(EmailVerificationChallenge(
+                id_hmac=auth_digest(settings, "email.challenge", challenge),
+                user_id=user_id,
+                expires_at=now + timedelta(seconds=EMAIL_CHALLENGE_TTL),
+            ))
     elif await session.scalar(select(User.id).where(User.username == username)):
         raise auth_error(409, "USERNAME_UNAVAILABLE")
+    elif payload.test_registration:
+        raise auth_error(409, "EMAIL_UNAVAILABLE")
     await session.commit()
     return challenge
 
@@ -165,7 +169,8 @@ async def authenticate(
     identifier: str,
     password: str,
 ) -> User:
-    ip_state = await attempt_state(session, settings, "login.ip.failures", subject_ip(request))
+    ip = subject_ip(request)
+    ip_state = await attempt_state(session, settings, "login.ip.failures", ip)
     user = await _find_login_user(session, identifier)
     subject = user.id if user is not None else unicodedata.normalize("NFKC", identifier).strip().lower()
     account_state = await attempt_state(session, settings, "login.account.failures", subject)
@@ -184,7 +189,10 @@ async def authenticate(
     if user is not None and user.password_hash.startswith("$argon2id$"):
         stored_hash = user.password_hash
     valid = await run_in_threadpool(verify_password, hasher, stored_hash, password)
-    if user is None or stored_hash != user.password_hash or not valid or user.status != "active":
+    if (
+        user is None or stored_hash != user.password_hash or not valid or user.status != "active"
+        or (user.email_verified_at is None and not settings.allows_test_registration(ip))
+    ):
         for state in (ip_state, account_state):
             fail_attempt(
                 state,
