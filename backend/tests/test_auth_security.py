@@ -9,11 +9,12 @@ import pytest
 from sqlalchemy import select, update
 
 from trajectory_backend.auth_models import ServerSession
+from trajectory_backend.config import Settings
 from trajectory_backend.models import utcnow
 from trajectory_backend.services.sessions import token_hash
 
 
-def csrf_headers(client, origin="http://testserver"):
+def _issue_csrf_headers(client, origin="http://testserver"):
     token = client.get(f"{origin}/api/v1/auth/csrf").json()["csrf_token"]
     return {"Origin": origin, "X-CSRF-Token": token}
 
@@ -21,7 +22,7 @@ def csrf_headers(client, origin="http://testserver"):
 def test_login_lock_applies_across_account_aliases_and_limits_ip(client, seed_account, caplog):
     password, _ = seed_account("protected_student")
     wrong = secrets.token_urlsafe(24)
-    headers = csrf_headers(client)
+    headers = _issue_csrf_headers(client)
     endpoint = "/api/v1/auth/login"
 
     with caplog.at_level(logging.INFO):
@@ -82,7 +83,7 @@ def test_production_session_cookie_and_digest(client, seed_account):
         "app_env": "production",
         "allowed_origins": [origin],
     })
-    response = client.post(origin + "/api/v1/auth/login", headers=csrf_headers(client, origin), json={
+    response = client.post(origin + "/api/v1/auth/login", headers=_issue_csrf_headers(client, origin), json={
         "identifier": "secure_account",
         "password": password,
     })
@@ -100,3 +101,52 @@ def test_production_session_cookie_and_digest(client, seed_account):
             return (await session.scalars(select(ServerSession.token_hash))).all()
 
     assert client.portal.call(digests) == [token_hash(raw)]
+
+def test_notes_reject_mismatched_csrf_header(client, auth_a, csrf_headers):
+    client.cookies.update(auth_a)
+    response = client.post(
+        "/api/v1/notes",
+        headers={**csrf_headers, "X-CSRF-Token": "wrong-token"},
+        json={"title": "Test", "markdown": "body"},
+    )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "CSRF_INVALID"
+
+
+@pytest.mark.parametrize(
+    ("environment", "sid_name", "csrf_name"),
+    [
+        ("dev", "sid", "csrf"),
+        ("production", "__Host-sid", "__Host-csrf"),
+    ],
+)
+def test_session_and_csrf_cookie_names(environment, sid_name, csrf_name):
+    settings = Settings(app_env=environment)
+
+    assert settings.session_cookie_name == sid_name
+    assert settings.csrf_cookie_name == csrf_name
+
+
+def test_security_headers_on_notes_response(client, auth_a):
+    client.cookies.update(auth_a)
+    response = client.get("/api/v1/notes")
+
+    assert response.status_code == 200
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+    assert "Permissions-Policy" in response.headers
+
+
+def test_notes_response_does_not_expose_auth_secrets(client, auth_a, csrf_headers):
+    client.cookies.update(auth_a)
+    response = client.post(
+        "/api/v1/notes",
+        headers=csrf_headers,
+        json={"title": "Test", "markdown": "body"},
+    )
+
+    assert response.status_code == 201
+    assert auth_a["sid"] not in response.text
+    assert auth_a["csrf"] not in response.text
+    assert {"password", "token", "code"}.isdisjoint(response.json())
