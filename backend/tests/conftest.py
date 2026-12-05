@@ -46,4 +46,4 @@ def auth_b() -> dict[str, str]:
 
 @pytest.fixture
 def csrf_headers() -> dict[str, str]:
-    return {"X-CSRF-Token": CSRF}
+    return {"X-CSRF-Token": CSRF, "Origin": "http://testserver"}

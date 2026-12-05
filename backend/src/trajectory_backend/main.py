@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .config import Settings
 from .db import create_engine, create_sessionmaker, init_models
 from .errors import ApiError
+from .routers import auth as auth_router
 from .routers import notes as notes_router
 from .routers import storage as storage_router
 
@@ -98,6 +99,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             content={"error": {"code": code, "message": message, "fields": None}},
         )
 
+    app.include_router(auth_router.router)
     app.include_router(storage_router.router)
     app.include_router(notes_router.router)
     return app
