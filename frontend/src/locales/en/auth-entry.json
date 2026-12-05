@@ -13,6 +13,10 @@
     },
     "register": {
       "title": "Create an account",
+      "doneStep": "Done",
+      "doneTitle": "Account created",
+      "doneMessage": "You can now sign in with your username and password.",
+      "testMode": "Local test registration. Use fictional data.",
       "steps": "Registration steps",
       "step": {
         "age": "Age",
@@ -59,6 +63,7 @@
       "version": "Version {version}"
     },
     "error": {
+      "email_unavailable": "This email address is already in use",
       "invalid_date": "Enter a valid date of birth",
       "age_restricted": "You must be at least 14 to register",
       "age_expired": "Please confirm your age again",

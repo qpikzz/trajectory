@@ -18,6 +18,8 @@ export function RegisterPage() {
   const [step, setStep] = useState<Step>('age')
   const [date, setDate] = useState('')
   const [ageToken, setAgeToken] = useState('')
+  const [testRegistration, setTestRegistration] = useState(false)
+  const [registered, setRegistered] = useState(false)
   const [values, setValues] = useState(initialAccountValues)
   const [ageError, setAgeError] = useState<string>()
   const [loading, setLoading] = useState(false)
@@ -56,7 +58,9 @@ export function RegisterPage() {
     submitting.current = true
     setLoading(true)
     try {
-      setAgeToken(await checkAge(date))
+      const age = await checkAge(date)
+      setAgeToken(age.token)
+      setTestRegistration(age.testRegistration)
       setStep('account')
     } catch (failure) {
       if (!(failure instanceof ApiError)) {
@@ -88,7 +92,8 @@ export function RegisterPage() {
     setStep('age')
   }
 
-  function finish() {
+  function finish(status: 'pending_verification' | 'registered') {
+    setRegistered(status === 'registered')
     setValues(initialAccountValues)
     setAgeToken('')
     setDate('')
@@ -108,12 +113,12 @@ export function RegisterPage() {
               item === step ? 'font-semibold' : '',
             )}
           >
-            {t('auth.register.step.' + item)}
+            {t(item === 'pending' && testRegistration ? 'auth.register.doneStep' : 'auth.register.step.' + item)}
           </li>
         ))}
       </ol>
       <h2 tabIndex={-1} ref={stepHeading} className="mb-4 type-h4">
-        {t('auth.register.heading.' + step)}
+        {t(step === 'pending' && registered ? 'auth.register.doneTitle' : 'auth.register.heading.' + step)}
       </h2>
 
       {step === 'age' ? (
@@ -152,6 +157,7 @@ export function RegisterPage() {
       {step === 'account' ? (
         <RegistrationDetails
           ageToken={ageToken}
+          testRegistration={testRegistration}
           values={values}
           setValues={setValues}
           onBack={() => goToAge()}
@@ -161,7 +167,9 @@ export function RegisterPage() {
       ) : null}
 
       {step === 'pending' ? (
-        <p role="status" className="type-body text-ink-2">{t('auth.register.pendingMessage')}</p>
+        <p role="status" className="type-body text-ink-2">
+          {t(registered ? 'auth.register.doneMessage' : 'auth.register.pendingMessage')}
+        </p>
       ) : null}
 
       <Link to="/login" className="mt-5 inline-flex min-h-11 items-center rounded-sm type-body-sm font-medium text-teal-500 hover:underline focus-ring">

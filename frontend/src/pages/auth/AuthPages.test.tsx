@@ -141,6 +141,37 @@ describe('public authentication routes', () => {
     expect(screen.getByRole('button', { name: 'Зарегистрироваться' })).toBeDisabled()
   })
 
+  it('allows local test registration and opens login after creating the account', async () => {
+    const fetchMock = setup('/register', (url) => {
+      if (url.endsWith('/age-check')) {
+        return Response.json({ eligible: true, age_token: 'age-fixture', test_registration_enabled: true })
+      }
+      if (url.endsWith('/register')) return Response.json({ status: 'registered' }, { status: 202 })
+    })
+    await reachAccountStep()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    fill('Электронная почта', 'fixture@example.ru')
+    fill('Имя пользователя', 'fresh_student')
+    fill('Как к вам обращаться', 'Мария Ли')
+    const secret = crypto.randomUUID()
+    fill('Пароль', secret)
+    fill('Повторите пароль', secret)
+    submit('Зарегистрироваться')
+
+    await screen.findByRole('heading', { name: 'Аккаунт создан' })
+    const sent = fetchMock.mock.calls.find(([url]) => url.endsWith('/register'))?.[1]
+    expect(JSON.parse(sent?.body as string)).toMatchObject({
+      test_registration: true,
+      pd_consent: false,
+      terms_accepted: false,
+      pd_document_version: null,
+      terms_document_version: null,
+      ai_provider_consent: false,
+    })
+    fireEvent.click(screen.getByRole('link', { name: 'Перейти ко входу' }))
+    await screen.findByRole('heading', { name: 'Вход' })
+  })
+
   it('keeps the password controls independent and submits versioned consents into pending state', async () => {
     const fetchMock = setup('/register', (url) => {
       if (url.endsWith('/age-check')) return Response.json({ eligible: true, age_token: 'age-fixture' })

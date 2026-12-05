@@ -13,6 +13,10 @@
     },
     "register": {
       "title": "注册",
+      "doneStep": "完成",
+      "doneTitle": "账户已创建",
+      "doneMessage": "现在可以使用用户名和密码登录。",
+      "testMode": "本地测试注册，请使用虚构信息。",
       "steps": "注册步骤",
       "step": {
         "age": "年龄",
@@ -59,6 +63,7 @@
       "version": "版本 {version}"
     },
     "error": {
+      "email_unavailable": "此邮箱已被使用",
       "invalid_date": "请输入有效的出生日期",
       "age_restricted": "注册年龄须满 14 岁",
       "age_expired": "请重新确认年龄",

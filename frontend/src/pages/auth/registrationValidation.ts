@@ -80,7 +80,7 @@ function emailError(value: string): string | undefined {
   return undefined
 }
 
-export function validateAccount(values: AccountValues): RegistrationErrors {
+export function validateAccount(values: AccountValues, requireConsents: boolean): RegistrationErrors {
   const errors: RegistrationErrors = {}
   const email = emailError(values.email)
   if (email) errors.email = email
@@ -104,7 +104,7 @@ export function validateAccount(values: AccountValues): RegistrationErrors {
   }
 
   if (values.password !== values.password_confirm) errors.password_confirm = 'auth.error.password_mismatch'
-  if (!values.pd_consent) errors.pd_consent = 'auth.error.consent_required'
-  if (!values.terms_accepted) errors.terms_accepted = 'auth.error.terms_required'
+  if (requireConsents && !values.pd_consent) errors.pd_consent = 'auth.error.consent_required'
+  if (requireConsents && !values.terms_accepted) errors.terms_accepted = 'auth.error.terms_required'
   return errors
 }

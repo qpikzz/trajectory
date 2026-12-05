@@ -22,6 +22,7 @@ const fieldOrder = [
 
 const errorsByCode: Record<string, typeof fieldOrder[number]> = {
   EMAIL_INVALID: 'email',
+  EMAIL_UNAVAILABLE: 'email',
   EMAIL_DOMAIN_NOT_ALLOWED: 'email',
   USERNAME_INVALID: 'username',
   USERNAME_RESERVED: 'username',
@@ -36,14 +37,15 @@ const errorsByCode: Record<string, typeof fieldOrder[number]> = {
 interface RegistrationDetailsProps {
   values: AccountValues
   ageToken: string
+  testRegistration: boolean
   setValues: Dispatch<SetStateAction<AccountValues>>
   onBack: () => void
   onExpired: () => void
-  onSuccess: () => void
+  onSuccess: (status: 'pending_verification' | 'registered') => void
 }
 
 export function RegistrationDetails({
-  values, ageToken, setValues, onBack, onExpired, onSuccess,
+  values, ageToken, testRegistration, setValues, onBack, onExpired, onSuccess,
 }: RegistrationDetailsProps) {
   const { t, locale } = useI18n()
   const [revision, setRevision] = useState(0)
@@ -58,11 +60,13 @@ export function RegistrationDetails({
   const documentsKey = locale + ':' + revision
   const loaded = documents?.key === documentsKey ? documents.items : undefined
   const [pdDocument, termsDocument, aiDocument] = loaded ?? []
+  const canRegister = testRegistration || (!!pdDocument && !!termsDocument)
   const username = values.username.trim().toLowerCase()
   const validUsername = !usernameError(values.username)
   const usernameState = validUsername ? (lookup?.username === username ? lookup.status : 'checking') : undefined
 
   useEffect(() => {
+    if (testRegistration) return
     const request = new AbortController()
     void Promise.all(consents.map(({ document }) =>
       getLegalDocument(document, locale, request.signal).catch(() => null),
@@ -70,7 +74,7 @@ export function RegistrationDetails({
       if (!request.signal.aborted) setDocuments({ key: documentsKey, items })
     })
     return () => request.abort()
-  }, [documentsKey, locale])
+  }, [documentsKey, locale, testRegistration])
 
   useEffect(() => {
     if (!validUsername) return
@@ -114,8 +118,8 @@ export function RegistrationDetails({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (submitting.current || remaining > 0 || !pdDocument || !termsDocument) return
-    const next = validateAccount(values)
+    if (submitting.current || remaining > 0 || !canRegister) return
+    const next = validateAccount(values, !testRegistration)
     if (usernameState === 'taken') next.username = 'auth.error.username_unavailable'
     setErrors(next)
     setError(undefined)
@@ -127,18 +131,21 @@ export function RegistrationDetails({
     submitting.current = true
     setLoading(true)
     try {
-      await registerAccount({
+      const status = await registerAccount({
         ...values,
         age_token: ageToken,
         email: values.email.normalize('NFKC').trim(),
         username,
         display_name: values.display_name.normalize('NFKC').trim(),
-        pd_document_version: pdDocument.version,
-        terms_document_version: termsDocument.version,
-        ai_provider_consent: values.ai_provider_consent && !!aiDocument,
-        ai_provider_document_version: values.ai_provider_consent ? aiDocument?.version ?? null : null,
+        ...(testRegistration ? { test_registration: true } : {}),
+        pd_consent: !testRegistration && values.pd_consent,
+        terms_accepted: !testRegistration && values.terms_accepted,
+        pd_document_version: testRegistration ? null : pdDocument?.version ?? null,
+        terms_document_version: testRegistration ? null : termsDocument?.version ?? null,
+        ai_provider_consent: !testRegistration && values.ai_provider_consent && !!aiDocument,
+        ai_provider_document_version: !testRegistration && values.ai_provider_consent ? aiDocument?.version ?? null : null,
       })
-      onSuccess()
+      onSuccess(status)
     } catch (failure) {
       if (!(failure instanceof ApiError)) {
         setError('auth.error.network')
@@ -213,7 +220,9 @@ export function RegistrationDetails({
           />
         </div>
 
-        <div className="mt-2 grid gap-2 border-t border-border-subtle pt-4">
+        {testRegistration ? (
+          <p role="status" className="type-body-sm text-ink-2">{t('auth.register.testMode')}</p>
+        ) : <div className="mt-2 grid gap-2 border-t border-border-subtle pt-4">
           {!loaded || !pdDocument || !termsDocument ? (
             <p role="status" className="type-body-sm text-ink-2">
               {t(loaded ? 'auth.register.documentsUnavailable' : 'common.states.loading')}
@@ -248,7 +257,7 @@ export function RegistrationDetails({
               </div>
             )
           })}
-        </div>
+        </div>}
       </fieldset>
       {error ? <p role="alert" className="type-body-sm text-error">{t(error)}</p> : null}
       {remaining > 0 ? (
@@ -256,7 +265,7 @@ export function RegistrationDetails({
       ) : null}
       <div className="mt-2 grid gap-2 sm:flex">
         <Button variant="secondary" disabled={loading} onClick={onBack}>{t('auth.register.back')}</Button>
-        <Button type="submit" size="lg" className="grow" loading={loading} disabled={!pdDocument || !termsDocument || remaining > 0}>
+        <Button type="submit" size="lg" className="grow" loading={loading} disabled={!canRegister || remaining > 0}>
           {t('auth.register.submit')}
         </Button>
       </div>
