@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pydantic import SecretStr
+from pydantic import PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +18,17 @@ class Settings(BaseSettings):
     auth_session_absolute_days: int = 30
     auth_admin_idle_min: int = 30
     auth_admin_absolute_hours: int = 8
+    auth_login_fail_window_min: PositiveInt = 15
+    auth_login_fail_threshold: PositiveInt = 5
+    auth_login_lock_min: PositiveInt = 15
+    auth_lock_multiplier: PositiveInt = 2
+    auth_lock_max_minutes: PositiveInt = 1440
+    rate_login_attempt: PositiveInt = 10
+    rate_register_ip_hour: PositiveInt = 5
+    rate_register_ip_day: PositiveInt = 20
+    rate_register_account_hour: PositiveInt = 8
+    rate_username_check: PositiveInt = 20
+    rate_username_account_minute: PositiveInt = 60
     auth_pd_document_version: str = "v0.1"
     auth_terms_document_version: str = "v0.1"
     auth_ai_provider_document_version: str | None = None
