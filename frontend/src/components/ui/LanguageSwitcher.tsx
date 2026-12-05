@@ -1,15 +1,6 @@
 import { useId } from 'react'
-import { supportedLocales, type Locale } from '../../i18n/catalog'
+import { supportedLocales, translate, type Locale } from '../../i18n/catalog'
 import { useI18n } from '../../i18n/useI18n'
-
-function getLanguageName(locale: Locale, target: Locale): string {
-  try {
-    const display = new Intl.DisplayNames([locale], { type: 'language' })
-    return display.of(target) ?? target
-  } catch {
-    return target
-  }
-}
 
 export function LanguageSwitcher() {
   const { locale, setLocale, t } = useI18n()
@@ -27,8 +18,8 @@ export function LanguageSwitcher() {
         className="focus-ring min-h-11 w-full rounded-sm border border-border bg-surface px-3 type-body-sm text-ink"
       >
         {supportedLocales.map((availableLocale) => (
-          <option key={availableLocale} value={availableLocale}>
-            {getLanguageName(locale, availableLocale)}
+          <option key={availableLocale} value={availableLocale} lang={availableLocale}>
+            {translate(availableLocale, 'common.labels.languageName')}
           </option>
         ))}
       </select>

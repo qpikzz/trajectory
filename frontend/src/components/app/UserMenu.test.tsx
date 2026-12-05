@@ -57,6 +57,9 @@ describe('UserMenu', () => {
       screen.getByRole('button', { name: 'User menu' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Русский' })).toHaveAttribute('lang', 'ru')
+    expect(screen.getByRole('option', { name: 'English' })).toHaveAttribute('lang', 'en')
+    expect(screen.getByRole('option', { name: '中文' })).toHaveAttribute('lang', 'zh')
   })
 
   it('logs out, clears session data and navigates to login', async () => {

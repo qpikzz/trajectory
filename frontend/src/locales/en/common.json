@@ -13,6 +13,7 @@
   "labels": {
     "theme": "Theme",
     "language": "Language",
+    "languageName": "English",
     "light": "Light",
     "dark": "Dark",
     "system": "System"
