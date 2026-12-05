@@ -35,7 +35,12 @@ async def age_check(
     await rate_limit(request, "age.ip.hour", subject_ip(request), 10, 3600)
     await require_eligible_age(request, payload.birth_date, settings)
     token = await accounts.create_age_token(session, settings)
-    return {"eligible": True, "age_token": token, "expires_in": accounts.AGE_TOKEN_TTL}
+    return {
+        "eligible": True,
+        "age_token": token,
+        "expires_in": accounts.AGE_TOKEN_TTL,
+        "test_registration_enabled": settings.allows_test_registration(subject_ip(request)),
+    }
 
 
 @router.post("/register", status_code=202, dependencies=[Depends(require_csrf)])
@@ -46,15 +51,19 @@ async def register(
     settings: Settings = Depends(get_settings),
 ) -> dict:
     ip = subject_ip(request)
-    await rate_limit(request, "register.ip.hour", ip, 5, 3600)
-    await rate_limit(request, "register.ip.day", ip, 20, 86400)
+    await rate_limit(request, "register.ip.hour", ip, settings.rate_register_ip_hour, 3600)
+    await rate_limit(request, "register.ip.day", ip, settings.rate_register_ip_day, 86400)
     if not payload.age_token:
         raise auth_error(403, "AGE_RESTRICTED")
+    if payload.test_registration and not settings.allows_test_registration(ip):
+        raise auth_error(403, "TEST_REGISTRATION_UNAVAILABLE")
     email = normalize_email(payload.email)
-    await rate_limit(request, "register.email.hour", email, 8, 3600)
+    await rate_limit(request, "register.email.hour", email, settings.rate_register_account_hour, 3600)
     challenge = await accounts.register_account(
         session, settings, request.app.state.password_hasher, payload, email,
     )
+    if payload.test_registration:
+        return {"status": "registered"}
     return {
         "status": "pending_verification",
         "challenge_id": challenge,
@@ -69,9 +78,9 @@ async def username_availability(
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> dict[str, bool]:
-    await rate_limit(request, "username.ip.minute", subject_ip(request), 20, 60)
+    await rate_limit(request, "username.ip.minute", subject_ip(request), settings.rate_username_check, 60)
     username = normalize_username(username)
-    await rate_limit(request, "username.target.minute", username, 60, 60)
+    await rate_limit(request, "username.target.minute", username, settings.rate_username_account_minute, 60)
     unavailable = username_reserved(username, settings) or await session.scalar(
         select(User.id).where(User.username == username)
     )
@@ -86,17 +95,9 @@ async def login(
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> dict:
-    await rate_limit(request, "login.ip.15min", subject_ip(request), 10, 900)
-    user = await accounts.find_login_user(session, payload.identifier)
+    await rate_limit(request, "login.ip.15min", subject_ip(request), settings.rate_login_attempt, 900)
+    user = await accounts.authenticate(request, session, settings, payload.identifier, payload.password)
     hasher = request.app.state.password_hasher
-    valid = await run_in_threadpool(
-        accounts.verify_password,
-        hasher,
-        request.app.state.dummy_password_hash if user is None else user.password_hash,
-        payload.password,
-    )
-    if user is None or not valid or user.status != "active":
-        raise auth_error(401, "INVALID_CREDENTIALS")
     if user.role == "admin" or settings.auth_2fa_enabled:
         raise auth_error(503, "AUTH_2FA_UNAVAILABLE")
     if hasher.check_needs_rehash(user.password_hash):

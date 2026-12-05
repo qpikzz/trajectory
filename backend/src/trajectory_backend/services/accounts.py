@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import logging
 import secrets
+import time
+import unicodedata
 from datetime import timedelta
 
 from argon2 import PasswordHasher, Type
 from argon2.exceptions import InvalidHashError, VerificationError
+from fastapi import Request
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
@@ -15,7 +19,7 @@ from ..config import Settings
 from ..db import insert_with_conflict_handling
 from ..errors import ApiError
 from ..models import new_id, utcnow
-from .auth_rate import auth_digest
+from .auth_rate import attempt_state, auth_digest, fail_attempt, subject_ip
 from .auth_validation import (
     auth_error,
     normalize_display_name,
@@ -27,6 +31,7 @@ from .auth_validation import (
 
 AGE_TOKEN_TTL = 15 * 60
 EMAIL_CHALLENGE_TTL = 10 * 60
+logger = logging.getLogger(__name__)
 
 
 def password_hasher(settings: Settings) -> PasswordHasher:
@@ -76,9 +81,9 @@ def consent_versions(payload: RegisterRequest, settings: Settings) -> dict[str, 
             raise auth_error(422, "CONSENT_REQUIRED")
         submitted["ai_provider_processing"] = payload.ai_provider_document_version
         current["ai_provider_processing"] = settings.auth_ai_provider_document_version
-    if submitted != current:
+    if submitted != current or not all(submitted.values()):
         raise auth_error(409, "CONSENT_VERSION_OUTDATED")
-    return submitted
+    return {kind: version for kind, version in submitted.items() if version is not None}
 
 
 async def register_account(
@@ -101,7 +106,7 @@ async def register_account(
     if payload.password != payload.password_confirm:
         raise auth_error(422, "PASSWORD_MISMATCH")
     validate_password(payload.password, username, email)
-    consents = consent_versions(payload, settings)
+    consents = {} if payload.test_registration else consent_versions(payload, settings)
 
     password_hash = await run_in_threadpool(hasher.hash, payload.password)
     now = utcnow()
@@ -122,6 +127,7 @@ async def register_account(
         username=username,
         display_name=display_name,
         password_hash=password_hash,
+        status="active" if payload.test_registration else "pending",
     )
     user_id = (await session.execute(
         statement.on_conflict_do_nothing().returning(User.id)
@@ -131,18 +137,21 @@ async def register_account(
             Consent(user_id=user_id, consent_type=kind, document_version=version)
             for kind, version in consents.items()
         )
-        session.add(EmailVerificationChallenge(
-            id_hmac=auth_digest(settings, "email.challenge", challenge),
-            user_id=user_id,
-            expires_at=now + timedelta(seconds=EMAIL_CHALLENGE_TTL),
-        ))
+        if not payload.test_registration:
+            session.add(EmailVerificationChallenge(
+                id_hmac=auth_digest(settings, "email.challenge", challenge),
+                user_id=user_id,
+                expires_at=now + timedelta(seconds=EMAIL_CHALLENGE_TTL),
+            ))
     elif await session.scalar(select(User.id).where(User.username == username)):
         raise auth_error(409, "USERNAME_UNAVAILABLE")
+    elif payload.test_registration:
+        raise auth_error(409, "EMAIL_UNAVAILABLE")
     await session.commit()
     return challenge
 
 
-async def find_login_user(session: AsyncSession, identifier: str) -> User | None:
+async def _find_login_user(session: AsyncSession, identifier: str) -> User | None:
     try:
         if "@" in identifier:
             condition = User.email_normalized == normalize_email(identifier)
@@ -151,6 +160,55 @@ async def find_login_user(session: AsyncSession, identifier: str) -> User | None
     except ApiError:
         return None
     return await session.scalar(select(User).where(condition))
+
+
+async def authenticate(
+    request: Request,
+    session: AsyncSession,
+    settings: Settings,
+    identifier: str,
+    password: str,
+) -> User:
+    ip = subject_ip(request)
+    ip_state = await attempt_state(session, settings, "login.ip.failures", ip)
+    user = await _find_login_user(session, identifier)
+    subject = user.id if user is not None else unicodedata.normalize("NFKC", identifier).strip().lower()
+    account_state = await attempt_state(session, settings, "login.account.failures", subject)
+    now = int(time.time())
+    retry_after = max(ip_state.locked_until, account_state.locked_until) - now
+    if retry_after > 0:
+        raise ApiError(
+            429,
+            "LOGIN_LOCKED",
+            "auth.error.login_locked",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    hasher = request.app.state.password_hasher
+    stored_hash = request.app.state.dummy_password_hash
+    if user is not None and user.password_hash.startswith("$argon2id$"):
+        stored_hash = user.password_hash
+    valid = await run_in_threadpool(verify_password, hasher, stored_hash, password)
+    if (
+        user is None or stored_hash != user.password_hash or not valid or user.status != "active"
+        or (user.email_verified_at is None and not settings.allows_test_registration(ip))
+    ):
+        for state in (ip_state, account_state):
+            fail_attempt(
+                state,
+                now,
+                threshold=settings.auth_login_fail_threshold,
+                window_seconds=settings.auth_login_fail_window_min * 60,
+                initial_lock=settings.auth_login_lock_min * 60,
+                lock_multiplier=settings.auth_lock_multiplier,
+                max_lock=settings.auth_lock_max_minutes * 60,
+            )
+        await session.commit()
+        logger.warning("auth.login_failed")
+        raise auth_error(401, "INVALID_CREDENTIALS")
+
+    account_state.failures = []
+    return user
 
 
 def public_user(user: User) -> dict:

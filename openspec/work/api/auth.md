@@ -36,7 +36,8 @@
 ## POST /api/v1/auth/register
 
 - Доступ: anonymous.
-- Лимит: `RATE_REGISTER_CREATE` (5/час и 20/сутки на IP).
+- Лимиты: 5/час и 20/сутки на IP, 8/час на нормализованный email
+  (`RATE_REGISTER_ACCOUNT_HOUR`).
 - Назначение: создание `pending`-аккаунта и отправка кода на email. Ответ не раскрывает занятость email.
 - Запрос:
 
@@ -62,6 +63,8 @@
 {"status": "pending_verification", "challenge_id": "opaque-token", "expires_in": 600}
 ```
 
+- Локальный тестовый режим. При `APP_ENV=dev` и `AUTH_ENABLE_TEST_REGISTRATION=true` запрос с loopback может передать `test_registration: true` и опустить поля согласий. Возрастной допуск, CSRF, валидация и лимиты действуют. Ответ `202 {"status":"registered"}` означает, что аккаунт сразу доступен для локального входа. У аккаунта отсутствуют записи согласий и подтверждение почты, доступ зависит от того же локального режима.
+
 - Одинаковый ответ для нового email, занятого email и pending email.
 - Если `ai_provider_consent=false`, аккаунт создаётся без AI-consent записи, и LLM-функции остаются заблокированы до отдельного согласия в `privacy-consent`.
 - Ошибки: `422 VALIDATION_ERROR`, `403 AGE_RESTRICTED` (нет/истёк/использован `age_token`), `422 EMAIL_INVALID`, `422 EMAIL_DOMAIN_NOT_ALLOWED`, `422 USERNAME_INVALID`, `409 USERNAME_UNAVAILABLE`, `409 USERNAME_RESERVED`, `422 DISPLAY_NAME_INVALID`, `422 PASSWORD_WEAK`, `422 PASSWORD_MISMATCH`, `422 CONSENT_REQUIRED`, `422 TERMS_REQUIRED`, `409 CONSENT_VERSION_OUTDATED`, `429 RATE_LIMITED`.
@@ -86,7 +89,8 @@
 ## GET /api/v1/auth/username-availability
 
 - Доступ: anonymous.
-- Лимит: `RATE_USERNAME_CHECK` (20/мин на IP).
+- Лимиты: `RATE_USERNAME_CHECK` (20/мин на IP) и
+  `RATE_USERNAME_ACCOUNT_MINUTE` (60/мин на запрашиваемый username).
 - Query: `username` string, `^[a-z][a-z0-9_]{2,19}$` (нижний регистр; сервер нормализует).
 - Ответ `200`: `{"available": true}`.
 - Ошибки: `422 USERNAME_INVALID`, `429 RATE_LIMITED`.
@@ -101,7 +105,9 @@
 ## POST /api/v1/auth/login
 
 - Доступ: anonymous.
-- Лимит: `RATE_LOGIN_ATTEMPT` (10/15 мин на IP) + прогрессивная блокировка после 5 неудач.
+- Лимит: `RATE_LOGIN_ATTEMPT` (10/15 мин на IP). Пять неудач за 15 минут
+  по IP или аккаунту блокируют следующие попытки на 15 минут. Вход по email
+  и username одного аккаунта учитывается вместе.
 - Назначение: шаг 1 входа по паролю.
 - Запрос: `identifier` string (email или username), `password` string.
 - Ответ `200` при неподтверждённом 2FA:

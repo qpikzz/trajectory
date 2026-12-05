@@ -36,6 +36,7 @@ uv run pytest -q
 | `DATABASE_URL` | SQLAlchemy URL; `postgresql://` автоматически превращается в `postgresql+asyncpg://` | `sqlite+aiosqlite:///./trajectory.db` |
 | `AUTH_HMAC_KEY` | Ключ хеширования возрастных допусков, идентификаторов подтверждения и субъектов лимитов | случайный при старте в dev |
 | `AUTH_2FA_ENABLED` | Требовать второй фактор при входе обычного пользователя | `false` до BE-08-04-006 |
+| `AUTH_ENABLE_TEST_REGISTRATION` | Тестовая регистрация с loopback при `APP_ENV=dev`. Профиль доступен для входа сразу, записи согласий и подтверждения почты отсутствуют | `false` |
 | `AUTH_PD_DOCUMENT_VERSION`, `AUTH_TERMS_DOCUMENT_VERSION`, `AUTH_AI_PROVIDER_DOCUMENT_VERSION` | Версии согласий, принимаемые при регистрации | `v0.1` / `v0.1` / отсутствует |
 | `AUTH_SESSION_IDLE_DAYS`, `AUTH_SESSION_ABSOLUTE_DAYS` | Срок неактивности и общий срок сессии | 7 / 30 суток |
 | `ALLOWED_ORIGINS` | JSON-массив разрешённых Origin для CORS/CSRF | пусто |
@@ -50,6 +51,17 @@ uv run pytest -q
 Перед запуском backend с PostgreSQL задайте `DATABASE_URL` и выполните
 `uv run alembic upgrade head`. В production задайте общий стабильный
 `AUTH_HMAC_KEY` для всех процессов и версии опубликованных документов.
+
+После миграции первый администратор создаётся командой
+`uv run create-admin --email EMAIL --username USERNAME --display-name "DISPLAY NAME"`.
+Команда запрашивает пароль в консоли. До BE-08-04-006 вход администратора
+недоступен, так как требует 2FA.
+
+Лимиты по цели: `RATE_REGISTER_ACCOUNT_HOUR` — 8 регистраций в час на
+нормализованный email, `RATE_USERNAME_ACCOUNT_MINUTE` — 60 проверок в минуту
+на запрашиваемый username. Пять неудачных входов за 15 минут блокируют IP
+или аккаунт на 15 минут. Последующие блокировки в течение суток удваиваются
+до 24 часов.
 
 ## Реализовано
 

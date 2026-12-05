@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pydantic import SecretStr
+from pydantic import PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,10 +14,22 @@ class Settings(BaseSettings):
 
     auth_hmac_key: SecretStr = SecretStr("")
     auth_2fa_enabled: bool = False
+    auth_enable_test_registration: bool = False
     auth_session_idle_days: int = 7
     auth_session_absolute_days: int = 30
     auth_admin_idle_min: int = 30
     auth_admin_absolute_hours: int = 8
+    auth_login_fail_window_min: PositiveInt = 15
+    auth_login_fail_threshold: PositiveInt = 5
+    auth_login_lock_min: PositiveInt = 15
+    auth_lock_multiplier: PositiveInt = 2
+    auth_lock_max_minutes: PositiveInt = 1440
+    rate_login_attempt: PositiveInt = 10
+    rate_register_ip_hour: PositiveInt = 5
+    rate_register_ip_day: PositiveInt = 20
+    rate_register_account_hour: PositiveInt = 8
+    rate_username_check: PositiveInt = 20
+    rate_username_account_minute: PositiveInt = 60
     auth_pd_document_version: str = "v0.1"
     auth_terms_document_version: str = "v0.1"
     auth_ai_provider_document_version: str | None = None
@@ -49,6 +61,13 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env.lower() in {"prod", "production"}
+
+    def allows_test_registration(self, client_ip: str) -> bool:
+        return (
+            self.auth_enable_test_registration
+            and self.app_env.lower() == "dev"
+            and client_ip in {"127.0.0.1", "::1"}
+        )
 
     @property
     def session_cookie_name(self) -> str:

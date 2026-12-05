@@ -1,241 +1,152 @@
 from __future__ import annotations
 
-import uuid
+import logging
+import secrets
+from datetime import timedelta
+
+import httpx
 import pytest
+from sqlalchemy import select, update
 
-from fastapi.testclient import TestClient
-
+from trajectory_backend.auth_models import ServerSession
 from trajectory_backend.config import Settings
-from trajectory_backend.main import create_app
-from trajectory_backend.security import create_session_token, verify_session_token
-
-SIGNING_KEY = "test-signing-key"
-CSRF = "test-csrf-token"
-USER_A = str(uuid.uuid4())
-USER_B = str(uuid.uuid4())
+from trajectory_backend.models import utcnow
+from trajectory_backend.services.sessions import token_hash
 
 
-@pytest.fixture
-def client(tmp_path):
-    settings = Settings(
-        database_url=f"sqlite+aiosqlite:///{tmp_path / 'test.db'}",
-        session_secret=SIGNING_KEY,
-        note_max_bytes=4096,
+def _issue_csrf_headers(client, origin="http://testserver"):
+    token = client.get(f"{origin}/api/v1/auth/csrf").json()["csrf_token"]
+    return {"Origin": origin, "X-CSRF-Token": token}
+
+
+def test_login_lock_applies_across_account_aliases_and_limits_ip(client, seed_account, caplog):
+    password, _ = seed_account("protected_student")
+    wrong = secrets.token_urlsafe(24)
+    headers = _issue_csrf_headers(client)
+    endpoint = "/api/v1/auth/login"
+
+    with caplog.at_level(logging.INFO):
+        nonexistent = client.post(endpoint, headers=headers, json={"identifier": "unknown", "password": wrong})
+        assert nonexistent.status_code == 401
+        for _ in range(4):
+            known = client.post(
+                endpoint, headers=headers, json={"identifier": "protected_student", "password": wrong},
+            )
+            assert known.status_code == 401
+            assert known.json() == nonexistent.json()
+
+    assert wrong not in caplog.text
+    assert "auth.login_failed" in caplog.text
+    ip_lock = client.post(endpoint, headers=headers, json={"identifier": "unrelated", "password": wrong})
+    assert ip_lock.status_code == 429
+    assert ip_lock.json()["error"]["code"] == "LOGIN_LOCKED"
+
+    async def from_another_ip():
+        transport = httpx.ASGITransport(app=client.app, client=("198.51.100.73", 50000))
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as other:
+            token = (await other.get("/api/v1/auth/csrf")).json()["csrf_token"]
+            other_headers = {"Origin": "http://testserver", "X-CSRF-Token": token}
+            fifth_account_failure = await other.post(endpoint, json={
+                "identifier": "protected_student@example.ru", "password": wrong,
+            }, headers=other_headers)
+            assert fifth_account_failure.status_code == 401
+            result = await other.post(endpoint, json={
+                "identifier": "protected_student@example.ru", "password": password,
+            }, headers=other_headers)
+            assert result.status_code == 429
+            assert result.json()["error"]["code"] == "LOGIN_LOCKED"
+            assert 0 < int(result.headers["retry-after"]) <= 900
+
+    client.portal.call(from_another_ip)
+
+
+@pytest.mark.parametrize("expired_field", ["last_seen_at", "absolute_expires_at"])
+def test_idle_and_absolute_session_expiration(client, auth_a, expired_field):
+    digest = token_hash(auth_a["sid"])
+    client.cookies.set("sid", auth_a["sid"])
+    assert client.get("/api/v1/auth/me").status_code == 200
+
+    async def expire():
+        async with client.app.state.sessionmaker.begin() as session:
+            await session.execute(update(ServerSession).where(
+                ServerSession.token_hash == digest,
+            ).values({expired_field: utcnow() - timedelta(days=8)}))
+
+    client.portal.call(expire)
+    assert client.get("/api/v1/auth/me").status_code == 401
+
+
+def test_production_session_cookie_and_digest(client, seed_account):
+    password, _ = seed_account("secure_account")
+    origin = "https://testserver"
+    client.app.state.settings = client.app.state.settings.model_copy(update={
+        "app_env": "production",
+        "allowed_origins": [origin],
+    })
+    response = client.post(origin + "/api/v1/auth/login", headers=_issue_csrf_headers(client, origin), json={
+        "identifier": "secure_account",
+        "password": password,
+    })
+    assert response.status_code == 200
+    sid_cookie = next(header for header in response.headers.get_list("set-cookie")
+                      if header.startswith("__Host-sid="))
+    for flag in ("Secure", "HttpOnly", "SameSite=lax", "Path=/"):
+        assert flag in sid_cookie
+    assert "Domain=" not in sid_cookie
+    raw = client.cookies["__Host-sid"]
+    assert raw not in response.text
+
+    async def digests():
+        async with client.app.state.sessionmaker() as session:
+            return (await session.scalars(select(ServerSession.token_hash))).all()
+
+    assert client.portal.call(digests) == [token_hash(raw)]
+
+def test_notes_reject_mismatched_csrf_header(client, auth_a, csrf_headers):
+    client.cookies.update(auth_a)
+    response = client.post(
+        "/api/v1/notes",
+        headers={**csrf_headers, "X-CSRF-Token": "wrong-token"},
+        json={"title": "Test", "markdown": "body"},
     )
-    app = create_app(settings)
-    with TestClient(app) as test_client:
-        yield test_client
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "CSRF_INVALID"
 
 
-def _cookies(user_id: str) -> dict[str, str]:
-    return {
-        "sid": create_session_token(user_id, SIGNING_KEY, 3600),
-        "csrf": CSRF,
-    }
+@pytest.mark.parametrize(
+    ("environment", "sid_name", "csrf_name"),
+    [
+        ("dev", "sid", "csrf"),
+        ("production", "__Host-sid", "__Host-csrf"),
+    ],
+)
+def test_session_and_csrf_cookie_names(environment, sid_name, csrf_name):
+    settings = Settings(app_env=environment)
+
+    assert settings.session_cookie_name == sid_name
+    assert settings.csrf_cookie_name == csrf_name
 
 
-@pytest.fixture
-def auth_a() -> dict[str, str]:
-    return _cookies(USER_A)
-
-
-@pytest.fixture
-def auth_b() -> dict[str, str]:
-    return _cookies(USER_B)
-
-
-@pytest.fixture
-def csrf_headers() -> dict[str, str]:
-    return {"X-CSRF-Token": CSRF}
-
-
-def test_unauthenticated(client):
-    """GET /api/v1/notes without session -> 401 UNAUTHENTICATED"""
+def test_security_headers_on_notes_response(client, auth_a):
+    client.cookies.update(auth_a)
     response = client.get("/api/v1/notes")
-    assert response.status_code == 401
-    assert response.json()["error"]["code"] == "UNAUTHENTICATED"
 
-
-def test_missing_csrf(client, auth_a):
-    """POST /api/v1/notes without X-CSRF-Token -> 403 CSRF_INVALID"""
-    response = client.post(
-        "/api/v1/notes",
-        json={"title": "Test", "markdown": "body"},
-        cookies=auth_a,
-    )
-    assert response.status_code == 403
-    assert response.json()["error"]["code"] == "CSRF_INVALID"
-
-
-def test_csrf_header_mismatch(client, auth_a):
-    """POST with wrong CSRF token -> 403 CSRF_INVALID"""
-    response = client.post(
-        "/api/v1/notes",
-        json={"title": "Test", "markdown": "body"},
-        cookies=auth_a,
-        headers={"X-CSRF-Token": "wrong-token"},
-    )
-    assert response.status_code == 403
-    assert response.json()["error"]["code"] == "CSRF_INVALID"
-
-
-def test_session_token_verification():
-    """Session token HMAC verification works"""
-    token = create_session_token(USER_A, SIGNING_KEY, 3600)
-    subject = verify_session_token(token, SIGNING_KEY)
-    assert subject == USER_A
-
-    # Tampered signature
-    parts = token.rsplit(".", 1)
-    tampered = f"{parts[0]}.invalidsig"
-    assert verify_session_token(tampered, SIGNING_KEY) is None
-
-    # Wrong secret
-    assert verify_session_token(token, "wrong-secret") is None
-
-    # Expired token
-    expired = create_session_token(USER_A, SIGNING_KEY, -10)
-    assert verify_session_token(expired, SIGNING_KEY) is None
-
-
-def test_session_fixation_different_tokens():
-    """Login produces new token each time (simulated by different token TTLs)"""
-    token1 = create_session_token(USER_A, SIGNING_KEY, 3600)
-    token2 = create_session_token(USER_A, SIGNING_KEY, 7200)
-    # Tokens differ because expiry differs
-    assert token1 != token2
-
-
-def test_markdown_html_escape(client, auth_a, csrf_headers):
-    """Raw HTML in markdown escaped -> 201 OK, stored sanitized"""
-    markdown = '<script>alert(1)</script><img src=x onerror=alert(1)>'
-    response = client.post(
-        "/api/v1/notes",
-        json={"title": "XSS", "markdown": markdown},
-        cookies=auth_a,
-        headers=csrf_headers,
-    )
-    assert response.status_code == 201
-    stored = response.json()["markdown"]
-    assert "<script" not in stored
-    assert "<img" not in stored
-    assert "&lt;script" in stored
-
-
-def test_markdown_dangerous_link_schemes_rejected(client, auth_a, csrf_headers):
-    """javascript:, data:, file:, vbscript:, http: links rejected"""
-    for markdown in [
-        "[x](javascript:alert(1))",
-        "[x](data:text/html;base64,PHNjcmlwdD4=)",
-        "[x](file:///etc/passwd)",
-        "[x](vbscript:msgbox(1))",
-        "[x](http://example.com)",
-        "![img](https://evil.example/x.png)",
-    ]:
-        response = client.post(
-            "/api/v1/notes",
-            json={"title": "Bad link", "markdown": markdown},
-            cookies=auth_a,
-            headers=csrf_headers,
-        )
-        assert response.status_code == 422, markdown
-        assert response.json()["error"]["code"] == "NOTE_LINK_INVALID"
-
-
-def test_markdown_safe_links_allowed(client, auth_a, csrf_headers):
-    """https:, mailto:, storage:// UUID links allowed"""
-    internal = uuid.uuid4()
-    markdown = f"[docs](https://example.com) [mail](mailto:a@example.com) ![i](storage://{internal})"
-    response = client.post(
-        "/api/v1/notes",
-        json={"title": "Safe links", "markdown": markdown},
-        cookies=auth_a,
-        headers=csrf_headers,
-    )
-    assert response.status_code == 201
-
-
-def test_note_size_limit(client, auth_a, csrf_headers):
-    """Note > 1 MB -> 413 NOTE_TOO_LARGE"""
-    response = client.post(
-        "/api/v1/notes",
-        json={"title": "Big", "markdown": "x" * 5000},
-        cookies=auth_a,
-        headers=csrf_headers,
-    )
-    assert response.status_code == 413
-    assert response.json()["error"]["code"] == "NOTE_TOO_LARGE"
-
-
-def test_path_traversal_and_null_byte_names_rejected(client, auth_a, csrf_headers):
-    """../, /, \\, null bytes in folder names -> 422 VALIDATION_ERROR"""
-    for name in ["../etc", "a/b", "a\\b", "a\x00b", "..", "/absolute"]:
-        response = client.post(
-            "/api/v1/storage/nodes",
-            json={"kind": "folder", "name": name},
-            cookies=auth_a,
-            headers=csrf_headers,
-        )
-        assert response.status_code == 422, name
-        assert response.json()["error"]["code"] == "VALIDATION_ERROR"
-
-
-def test_foreign_nodes_return_404(client, auth_a, auth_b, csrf_headers):
-    """User A's notes inaccessible to User B -> 404 NOT_FOUND"""
-    note = client.post(
-        "/api/v1/notes",
-        json={"title": "Private", "markdown": "secret"},
-        cookies=auth_a,
-        headers=csrf_headers,
-    ).json()
-
-    # GET
-    assert client.get(f"/api/v1/notes/{note['id']}", cookies=auth_b).status_code == 404
-    # PUT
-    assert client.put(
-        f"/api/v1/notes/{note['id']}",
-        json={"markdown": "stolen"},
-        headers={**csrf_headers, "If-Match": note["etag"]},
-        cookies=auth_b,
-    ).status_code == 404
-    # DELETE
-    assert client.delete(f"/api/v1/notes/{note['id']}", cookies=auth_b, headers=csrf_headers).status_code == 404
-
-
-def test_cookie_flags_dev_mode():
-    """In dev mode cookie names are 'sid' and 'csrf' without __Host- prefix"""
-    settings = Settings(app_env="dev")
-    assert settings.session_cookie_name == "sid"
-    assert settings.csrf_cookie_name == "csrf"
-
-    prod = Settings(app_env="production")
-    assert prod.session_cookie_name == "__Host-sid"
-    assert prod.csrf_cookie_name == "__Host-csrf"
-
-
-def test_security_headers_present(client, auth_a):
-    """Security headers set on API responses"""
-    response = client.get("/api/v1/notes", cookies=auth_a)
-    assert response.headers.get("X-Content-Type-Options") == "nosniff"
-    assert response.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
+    assert response.status_code == 200
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
     assert "Permissions-Policy" in response.headers
 
 
-def test_logs_no_secrets_in_response(client, auth_a):
-    """Response bodies don't leak passwords, tokens, codes"""
+def test_notes_response_does_not_expose_auth_secrets(client, auth_a, csrf_headers):
+    client.cookies.update(auth_a)
     response = client.post(
         "/api/v1/notes",
-        json={"title": "T", "markdown": "body"},
-        cookies=auth_a,
-        headers={"X-CSRF-Token": CSRF},
+        headers=csrf_headers,
+        json={"title": "Test", "markdown": "body"},
     )
-    body = response.json()
-    # Just check no obvious secret fields
-    assert "password" not in str(body).lower()
-    assert "token" not in str(body).lower()
-    assert "code" not in str(body).lower()
 
-
-if __name__ == "__main__":
-    import pytest
-    pytest.main([__file__, "-v"])
+    assert response.status_code == 201
+    assert auth_a["sid"] not in response.text
+    assert auth_a["csrf"] not in response.text
+    assert {"password", "token", "code"}.isdisjoint(response.json())

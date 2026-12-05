@@ -61,12 +61,14 @@
 
 | Ключ конфигурации | Значение по умолчанию | Область |
 |---|---|---|
-| `RATE_REGISTER_CREATE` | 5 в час и 20 в сутки на IP | создание аккаунта |
+| `RATE_REGISTER_IP_HOUR`, `RATE_REGISTER_IP_DAY` | 5 в час и 20 в сутки на IP | создание аккаунта |
+| `RATE_REGISTER_ACCOUNT_HOUR` | 8 в час на нормализованный email | регистрация с нескольких IP |
 | `RATE_AGE_CHECK` | 10 в час на IP | возрастная проверка |
 | `RATE_LOGIN_ATTEMPT` | 10 за 15 минут на IP | шаг 1 входа |
 | `RATE_CODE_VERIFY` | 20 в час на IP | проверка любого 6-значного кода |
 | `RATE_CODE_SEND` | 5 в час на адрес, повтор не чаще 60 с | отправка кодов |
 | `RATE_USERNAME_CHECK` | 20 в минуту на IP | доступность username |
+| `RATE_USERNAME_ACCOUNT_MINUTE` | 60 в минуту на запрашиваемый username | запросы о том же имени с нескольких IP |
 | `RATE_PASSWORD_FORGOT` | 5 в час на IP и 3 в час на адрес | запрос восстановления |
 | `RATE_PUBLIC_PROFILE` | 60 в минуту на IP | публичный профиль |
 | `RATE_PROFILE_PATCH` | 30 в минуту на пользователя | изменение профиля |

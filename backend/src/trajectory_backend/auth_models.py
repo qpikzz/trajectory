@@ -94,3 +94,10 @@ class AuthAttemptState(Base):
     locked_until: Mapped[int] = mapped_column(BigInteger, default=0)
     last_lock_at: Mapped[int] = mapped_column(BigInteger, default=0)
     last_lock_duration: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class AdminBootstrapMarker(Base):
+    __tablename__ = "bootstrap_marker"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    used_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

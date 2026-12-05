@@ -3,9 +3,12 @@ from __future__ import annotations
 import secrets
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from trajectory_backend.auth_models import Consent, User
+from trajectory_backend.config import Settings
+from trajectory_backend.main import create_app
 
 
 @pytest.fixture
@@ -58,6 +61,61 @@ def test_register_persists_pending_account_and_consumes_age_token(client, auth_h
 
     available = client.get("/api/v1/auth/username-availability", params={"username": user.username})
     assert available.json() == {"available": False}
+
+
+def test_test_registration_creates_a_local_account_without_consent_records(tmp_path):
+    settings = Settings(
+        database_url=f"sqlite+aiosqlite:///{tmp_path / 'registration.db'}",
+        auth_enable_test_registration=True,
+        argon2_memory_kib=1024,
+    )
+    with TestClient(create_app(settings), client=("127.0.0.1", 50000)) as client:
+        headers = {"Origin": "http://testserver", "X-CSRF-Token": client.get("/api/v1/auth/csrf").json()["csrf_token"]}
+        age = client.post("/api/v1/auth/age-check", headers=headers, json={"birth_date": "2003-10-19"}).json()
+        assert age["test_registration_enabled"] is True
+        password = secrets.token_urlsafe(24)
+        response = client.post("/api/v1/auth/register", headers=headers, json={
+            "age_token": age["age_token"],
+            "test_registration": True,
+            "email": "preview@example.ru",
+            "username": "preview_user",
+            "display_name": "Preview User",
+            "password": password,
+            "password_confirm": password,
+        })
+        assert response.status_code == 202
+        assert response.json() == {"status": "registered"}
+
+        payload = {"identifier": "preview_user", "password": password}
+        first = client.post("/api/v1/auth/login", headers=headers, json=payload)
+        user = first.json()["user"]
+        assert user["display_name"] == "Preview User"
+        headers["X-CSRF-Token"] = client.cookies["csrf"]
+        assert client.post("/api/v1/auth/logout", headers=headers).status_code == 204
+        assert client.get("/api/v1/auth/me").status_code == 401
+        headers["X-CSRF-Token"] = client.get("/api/v1/auth/csrf").json()["csrf_token"]
+        assert client.post("/api/v1/auth/login", headers=headers, json=payload).json()["user"] == user
+
+        async def inspect():
+            async with client.app.state.sessionmaker() as session:
+                record = await session.get(User, user["id"])
+                assert record.email_verified_at is None
+                assert record.password_hash.startswith("$argon2id$")
+                assert not (await session.scalars(select(Consent))).all()
+
+        client.portal.call(inspect)
+        client.app.state.settings = client.app.state.settings.model_copy(update={"auth_enable_test_registration": False})
+        assert client.get("/api/v1/auth/me").status_code == 401
+        headers["X-CSRF-Token"] = client.cookies["csrf"]
+        assert client.post("/api/v1/auth/login", headers=headers, json=payload).status_code == 401
+
+
+def test_test_registration_is_rejected_when_disabled(client, auth_headers, registration):
+    response = client.post("/api/v1/auth/register", headers=auth_headers, json=registration | {
+        "test_registration": True,
+    })
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "TEST_REGISTRATION_UNAVAILABLE"
 
 
 @pytest.mark.parametrize(("fields", "code"), [

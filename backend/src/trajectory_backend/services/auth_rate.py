@@ -97,8 +97,8 @@ def fail_attempt(
     state.failures = [when for when in state.failures if when > now - window_seconds] + [now]
     if len(state.failures) < threshold:
         return
-    lock = initial_lock
-    if max_lock is not None and state.last_lock_at > now - 86400:
+    lock = initial_lock if max_lock is None else min(initial_lock, max_lock)
+    if max_lock is not None and state.last_lock_at and state.last_lock_at > now - 86400:
         lock = min(state.last_lock_duration * lock_multiplier, max_lock)
     state.locked_until = now + lock
     state.last_lock_at = now
