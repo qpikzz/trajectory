@@ -6,6 +6,7 @@ from alembic import context
 
 from trajectory_backend.auth_models import (
     AgeVerificationToken,
+    AdminBootstrapMarker,
     AuthAttemptState,
     AuthRateCounter,
     Consent,
@@ -20,7 +21,7 @@ AUTH_TABLES = {
     model.__tablename__
     for model in (
         User, Consent, AgeVerificationToken, EmailVerificationChallenge,
-        AuthAttemptState, AuthRateCounter, ServerSession,
+        AuthAttemptState, AuthRateCounter, ServerSession, AdminBootstrapMarker,
     )
 }
 
