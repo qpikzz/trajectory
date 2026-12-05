@@ -13,13 +13,17 @@ const brandCatalog = JSON.parse(
 ) as { brand: { name: string } }
 
 const brandName = brandCatalog.brand.name
+const apiProxy = { '/api': { target: 'http://127.0.0.1:8000', changeOrigin: false } }
 
 export default defineConfig({
+  server: { proxy: apiProxy },
+  preview: { proxy: apiProxy },
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
+      workbox: { navigateFallbackDenylist: [/^\/api(?:\/|$)/] },
       manifest: {
         name: brandName,
         short_name: brandName,

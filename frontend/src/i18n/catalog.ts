@@ -1,3 +1,4 @@
+import { authEntryCatalogs } from './auth-entry-catalogs'
 import appEn from '../locales/en/app.json'
 import commonEn from '../locales/en/common.json'
 import dashboardEn from '../locales/en/dashboard.json'
@@ -80,7 +81,9 @@ export function translate(
 ): string {
   const segments = key.split('.')
   const localMessage = readPath(catalogs[locale], segments)
+    ?? readPath(authEntryCatalogs[locale], segments)
   const fallbackMessage = readPath(catalogs.ru, segments)
+    ?? readPath(authEntryCatalogs.ru, segments)
   const message =
     typeof localMessage === 'string'
       ? localMessage
