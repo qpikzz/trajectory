@@ -117,6 +117,9 @@
 ```
 
 - Ошибки: `401 INVALID_CREDENTIALS` (всегда один текст), `429 LOGIN_LOCKED`, `429 RATE_LIMITED`, `422 VALIDATION_ERROR`.
+- До BE-08-04-006 обычный активный пользователь при `AUTH_2FA_ENABLED=false`
+  получает ответ `authenticated` после проверки пароля. Если требуется 2FA,
+  ответ `503 AUTH_2FA_UNAVAILABLE` и сессия не создаётся.
 
 ## POST /api/v1/auth/login/verify
 
@@ -140,6 +143,12 @@
 - Запрос: `challenge_id` string.
 - Ответ `202`: `{"status": "accepted"}`.
 - Ошибки: `429 RESEND_TOO_SOON`, `429 RATE_LIMITED`, `400 CHALLENGE_INVALID`, `422 VALIDATION_ERROR`.
+
+## GET /api/v1/auth/me
+
+- Доступ: `user`, `admin`.
+- Ответ `200`: `{"user": {...}}` с теми же публичными полями пользователя, что и при входе.
+- Ошибка: `401 UNAUTHENTICATED`.
 
 ## POST /api/v1/auth/logout
 

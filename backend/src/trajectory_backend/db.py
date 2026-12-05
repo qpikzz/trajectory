@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.pool import StaticPool
@@ -30,16 +32,24 @@ def create_engine(settings: Settings) -> AsyncEngine:
                 url,
                 connect_args=connect_args,
                 poolclass=StaticPool,
+                hide_parameters=True,
             )
-        return create_async_engine(url, connect_args=connect_args)
-    return create_async_engine(url, pool_pre_ping=True)
+        return create_async_engine(url, connect_args=connect_args, hide_parameters=True)
+    return create_async_engine(url, pool_pre_ping=True, hide_parameters=True)
 
 
 def create_sessionmaker(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
     return async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 
 
+def insert_with_conflict_handling(session: AsyncSession, model):
+    if session.get_bind().dialect.name == "sqlite":
+        return sqlite_insert(model)
+    return postgres_insert(model)
+
+
 async def init_models(engine: AsyncEngine) -> None:
+    from . import auth_models  # noqa: F401
     from . import models  # noqa: F401
 
     async with engine.begin() as connection:
