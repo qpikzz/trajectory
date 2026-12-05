@@ -29,21 +29,24 @@ def upgrade() -> None:
         sa.Column('last_lock_at', sa.BigInteger(), nullable=False),
         sa.Column('last_lock_duration', sa.Integer(), nullable=False),
         sa.PrimaryKeyConstraint('bucket', 'subject_hash'),
+        if_not_exists=True,
     )
     op.create_table(
         'age_verification_token',
         sa.Column('token_hmac', sa.String(length=64), nullable=False),
         sa.Column('expires_at', sa.DateTime(timezone=True), nullable=False),
-        sa.PrimaryKeyConstraint('token_hmac')
+        sa.PrimaryKeyConstraint('token_hmac'),
+        if_not_exists=True,
     )
-    op.create_index(op.f('ix_age_verification_token_expires_at'), 'age_verification_token', ['expires_at'], unique=False)
+    op.create_index(op.f('ix_age_verification_token_expires_at'), 'age_verification_token', ['expires_at'], unique=False, if_not_exists=True)
     op.create_table(
         'auth_rate_counter',
         sa.Column('bucket', sa.String(length=48), nullable=False),
         sa.Column('subject_hash', sa.String(length=64), nullable=False),
         sa.Column('window_start', sa.BigInteger(), nullable=False),
         sa.Column('count', sa.Integer(), nullable=False),
-        sa.PrimaryKeyConstraint('bucket', 'subject_hash', 'window_start')
+        sa.PrimaryKeyConstraint('bucket', 'subject_hash', 'window_start'),
+        if_not_exists=True,
     )
     op.create_table(
         'users',
@@ -64,7 +67,8 @@ def upgrade() -> None:
         sa.CheckConstraint("status IN ('pending', 'active', 'disabled')", name='user_status'),
         sa.PrimaryKeyConstraint('id'),
         sa.UniqueConstraint('email_normalized'),
-        sa.UniqueConstraint('username')
+        sa.UniqueConstraint('username'),
+        if_not_exists=True,
     )
     op.create_table(
         'consent_record',
@@ -76,7 +80,8 @@ def upgrade() -> None:
         sa.Column('source', sa.String(length=32), nullable=False),
         sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
         sa.PrimaryKeyConstraint('id'),
-        sa.UniqueConstraint('user_id', 'consent_type', 'document_version')
+        sa.UniqueConstraint('user_id', 'consent_type', 'document_version'),
+        if_not_exists=True,
     )
     op.create_table(
         'email_verification_challenge',
@@ -84,10 +89,11 @@ def upgrade() -> None:
         sa.Column('user_id', sa.String(length=36), nullable=False),
         sa.Column('expires_at', sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
-        sa.PrimaryKeyConstraint('id_hmac')
+        sa.PrimaryKeyConstraint('id_hmac'),
+        if_not_exists=True,
     )
-    op.create_index(op.f('ix_email_verification_challenge_expires_at'), 'email_verification_challenge', ['expires_at'], unique=False)
-    op.create_index(op.f('ix_email_verification_challenge_user_id'), 'email_verification_challenge', ['user_id'], unique=False)
+    op.create_index(op.f('ix_email_verification_challenge_expires_at'), 'email_verification_challenge', ['expires_at'], unique=False, if_not_exists=True)
+    op.create_index(op.f('ix_email_verification_challenge_user_id'), 'email_verification_challenge', ['user_id'], unique=False, if_not_exists=True)
     op.create_table(
         'sessions',
         sa.Column('id', sa.String(length=36), nullable=False),
@@ -102,9 +108,10 @@ def upgrade() -> None:
         sa.Column('revoked_at', sa.DateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
         sa.PrimaryKeyConstraint('id'),
-        sa.UniqueConstraint('token_hash')
+        sa.UniqueConstraint('token_hash'),
+        if_not_exists=True,
     )
-    op.create_index('ix_sessions_user_revoked', 'sessions', ['user_id', 'revoked_at'], unique=False)
+    op.create_index('ix_sessions_user_revoked', 'sessions', ['user_id', 'revoked_at'], unique=False, if_not_exists=True)
 
 
 def downgrade() -> None:
