@@ -7,6 +7,7 @@ export interface EmptyStateProps {
   description?: string
   action?: ReactNode
   className?: string
+  titleLevel?: 'h1' | 'h2' | 'h3'
 }
 
 export function EmptyState({
@@ -15,7 +16,10 @@ export function EmptyState({
   description,
   action,
   className,
+  titleLevel = 'h3',
 }: EmptyStateProps) {
+  const Heading = titleLevel
+
   return (
     <div
       className={cn(
@@ -29,7 +33,7 @@ export function EmptyState({
         </div>
       ) : null}
       <div className="flex flex-col gap-2">
-        <h3 className="type-title text-ink">{title}</h3>
+        <Heading className="type-title text-ink">{title}</Heading>
         {description ? (
           <p className="type-body-sm text-ink-2">{description}</p>
         ) : null}

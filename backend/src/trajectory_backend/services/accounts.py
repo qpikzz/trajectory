@@ -1,0 +1,164 @@
+from __future__ import annotations
+
+import secrets
+from datetime import timedelta
+
+from argon2 import PasswordHasher, Type
+from argon2.exceptions import InvalidHashError, VerificationError
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
+
+from ..auth_models import AgeVerificationToken, Consent, EmailVerificationChallenge, User
+from ..auth_schemas import RegisterRequest
+from ..config import Settings
+from ..db import insert_with_conflict_handling
+from ..errors import ApiError
+from ..models import new_id, utcnow
+from .auth_rate import auth_digest
+from .auth_validation import (
+    auth_error,
+    normalize_display_name,
+    normalize_email,
+    normalize_username,
+    username_reserved,
+    validate_password,
+)
+
+AGE_TOKEN_TTL = 15 * 60
+EMAIL_CHALLENGE_TTL = 10 * 60
+
+
+def password_hasher(settings: Settings) -> PasswordHasher:
+    return PasswordHasher(
+        time_cost=settings.argon2_time_cost,
+        memory_cost=settings.argon2_memory_kib,
+        parallelism=settings.argon2_parallelism,
+        hash_len=settings.argon2_hash_len,
+        salt_len=settings.argon2_salt_len,
+        type=Type.ID,
+    )
+
+
+def verify_password(hasher: PasswordHasher, password_hash: str, supplied: str) -> bool:
+    try:
+        return hasher.verify(password_hash, supplied)
+    except (InvalidHashError, VerificationError):
+        return False
+
+
+async def create_age_token(session: AsyncSession, settings: Settings) -> str:
+    token = secrets.token_urlsafe(32)
+    session.add(AgeVerificationToken(
+        token_hmac=auth_digest(settings, "age.token", token),
+        expires_at=utcnow() + timedelta(seconds=AGE_TOKEN_TTL),
+    ))
+    await session.commit()
+    return token
+
+
+def consent_versions(payload: RegisterRequest, settings: Settings) -> dict[str, str]:
+    if not payload.pd_consent:
+        raise auth_error(422, "CONSENT_REQUIRED")
+    if not payload.terms_accepted:
+        raise auth_error(422, "TERMS_REQUIRED")
+
+    submitted = {
+        "pd_processing": payload.pd_document_version,
+        "terms_acceptance": payload.terms_document_version,
+    }
+    current = {
+        "pd_processing": settings.auth_pd_document_version,
+        "terms_acceptance": settings.auth_terms_document_version,
+    }
+    if payload.ai_provider_consent:
+        if not payload.ai_provider_document_version:
+            raise auth_error(422, "CONSENT_REQUIRED")
+        submitted["ai_provider_processing"] = payload.ai_provider_document_version
+        current["ai_provider_processing"] = settings.auth_ai_provider_document_version
+    if submitted != current:
+        raise auth_error(409, "CONSENT_VERSION_OUTDATED")
+    return submitted
+
+
+async def register_account(
+    session: AsyncSession,
+    settings: Settings,
+    hasher: PasswordHasher,
+    payload: RegisterRequest,
+    email: str,
+) -> str:
+    if not payload.age_token:
+        raise auth_error(403, "AGE_RESTRICTED")
+    challenge = secrets.token_urlsafe(32)
+    if payload.honeypot:
+        return challenge
+
+    username = normalize_username(payload.username)
+    if username_reserved(username, settings):
+        raise auth_error(409, "USERNAME_RESERVED")
+    display_name = normalize_display_name(payload.display_name, settings)
+    if payload.password != payload.password_confirm:
+        raise auth_error(422, "PASSWORD_MISMATCH")
+    validate_password(payload.password, username, email)
+    consents = consent_versions(payload, settings)
+
+    password_hash = await run_in_threadpool(hasher.hash, payload.password)
+    now = utcnow()
+    claim = await session.execute(
+        delete(AgeVerificationToken).where(
+            AgeVerificationToken.token_hmac == auth_digest(settings, "age.token", payload.age_token),
+            AgeVerificationToken.expires_at > now,
+        ).returning(AgeVerificationToken.token_hmac)
+    )
+    if claim.scalar_one_or_none() is None:
+        raise auth_error(403, "AGE_RESTRICTED")
+    if await session.scalar(select(User.id).where(User.username == username)):
+        raise auth_error(409, "USERNAME_UNAVAILABLE")
+
+    statement = insert_with_conflict_handling(session, User).values(
+        id=new_id(),
+        email_normalized=email,
+        username=username,
+        display_name=display_name,
+        password_hash=password_hash,
+    )
+    user_id = (await session.execute(
+        statement.on_conflict_do_nothing().returning(User.id)
+    )).scalar_one_or_none()
+    if user_id is not None:
+        session.add_all(
+            Consent(user_id=user_id, consent_type=kind, document_version=version)
+            for kind, version in consents.items()
+        )
+        session.add(EmailVerificationChallenge(
+            id_hmac=auth_digest(settings, "email.challenge", challenge),
+            user_id=user_id,
+            expires_at=now + timedelta(seconds=EMAIL_CHALLENGE_TTL),
+        ))
+    elif await session.scalar(select(User.id).where(User.username == username)):
+        raise auth_error(409, "USERNAME_UNAVAILABLE")
+    await session.commit()
+    return challenge
+
+
+async def find_login_user(session: AsyncSession, identifier: str) -> User | None:
+    try:
+        if "@" in identifier:
+            condition = User.email_normalized == normalize_email(identifier)
+        else:
+            condition = User.username == normalize_username(identifier)
+    except ApiError:
+        return None
+    return await session.scalar(select(User).where(condition))
+
+
+def public_user(user: User) -> dict:
+    return {
+        "id": user.id,
+        "username": user.username,
+        "display_name": user.display_name,
+        "role": user.role,
+        "plan": user.plan,
+        "onboarding_completed": False,
+    }

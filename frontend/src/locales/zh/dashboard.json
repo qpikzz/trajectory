@@ -1,0 +1,19 @@
+{
+  "greeting": "欢迎回来，{name}",
+  "greetingGuest": "欢迎回来",
+  "coins": "金币",
+  "tokens": "令牌余额",
+  "tokensHint": "令牌统计将在后续模块中添加。",
+  "plan": "计划",
+  "balance": "平衡",
+  "skills": "技能",
+  "planDescription": "连接学习计划后将显示每周图表和近期任务。",
+  "balanceDescription": "连接进度统计后将显示学习与休息的比例。",
+  "skillsDescription": "连接知识检查后将显示科目掌握度。",
+  "openPlan": "打开计划",
+  "openProgress": "打开进度",
+  "openSubjects": "打开科目",
+  "skeletonTitle": "正在加载卡片",
+  "errorTitle": "加载失败",
+  "errorDescription": "请稍后重试。"
+}

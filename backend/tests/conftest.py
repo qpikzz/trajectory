@@ -1,15 +1,18 @@
 from __future__ import annotations
 
+import secrets
 import uuid
+from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 
+from trajectory_backend.auth_models import ServerSession, User
 from trajectory_backend.config import Settings
 from trajectory_backend.main import create_app
-from trajectory_backend.security import create_session_token
+from trajectory_backend.models import utcnow
+from trajectory_backend.services.sessions import token_hash
 
-SIGNING_KEY = "test-signing-key"
 CSRF = "test-csrf-token"
 USER_A = str(uuid.uuid4())
 USER_B = str(uuid.uuid4())
@@ -19,7 +22,7 @@ USER_B = str(uuid.uuid4())
 def client(tmp_path):
     settings = Settings(
         database_url=f"sqlite+aiosqlite:///{tmp_path / 'test.db'}",
-        session_secret=SIGNING_KEY,
+        argon2_memory_kib=1024,
         note_max_bytes=4096,
     )
     app = create_app(settings)
@@ -27,23 +30,53 @@ def client(tmp_path):
         yield test_client
 
 
-def _cookies(user_id: str) -> dict[str, str]:
-    return {
-        "sid": create_session_token(user_id, SIGNING_KEY, 3600),
-        "csrf": CSRF,
-    }
+@pytest.fixture
+def seed_account(client):
+    async def create_account(username, user_id, password, token):
+        state = client.app.state
+        now = utcnow()
+        async with state.sessionmaker.begin() as session:
+            session.add(User(
+                id=user_id,
+                email_normalized=f"{username}@example.ru",
+                username=username,
+                display_name="Test Account",
+                password_hash=state.password_hasher.hash(password),
+                status="active",
+                email_verified_at=now,
+            ))
+            await session.flush()
+            if token:
+                session.add(ServerSession(
+                    user_id=user_id,
+                    token_hash=token_hash(token),
+                    created_at=now,
+                    last_seen_at=now,
+                    absolute_expires_at=now + timedelta(hours=1),
+                ))
+
+    def seed(username, user_id=None, *, with_session=False):
+        user_id = user_id or str(uuid.uuid4())
+        password = secrets.token_urlsafe(24)
+        token = secrets.token_urlsafe(32) if with_session else None
+        client.portal.call(create_account, username, user_id, password, token)
+        return password, token
+
+    return seed
 
 
 @pytest.fixture
-def auth_a() -> dict[str, str]:
-    return _cookies(USER_A)
+def auth_a(seed_account) -> dict[str, str]:
+    _, token = seed_account("owner_a", USER_A, with_session=True)
+    return {"sid": token, "csrf": CSRF}
 
 
 @pytest.fixture
-def auth_b() -> dict[str, str]:
-    return _cookies(USER_B)
+def auth_b(seed_account) -> dict[str, str]:
+    _, token = seed_account("owner_b", USER_B, with_session=True)
+    return {"sid": token, "csrf": CSRF}
 
 
 @pytest.fixture
 def csrf_headers() -> dict[str, str]:
-    return {"X-CSRF-Token": CSRF}
+    return {"X-CSRF-Token": CSRF, "Origin": "http://testserver"}

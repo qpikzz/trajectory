@@ -1,0 +1,119 @@
+import { useRef, type KeyboardEvent } from 'react'
+import { getTabDomId, type AppTab } from '../../app/tabs'
+import { useI18n } from '../../i18n/useI18n'
+import { cn } from '../../lib/cn'
+import { Icon } from '../ui/Icon'
+
+export interface TabBarProps {
+  tabs: AppTab[]
+  activePath: string | null
+  onActivate: (path: string) => void
+  onClose: (path: string) => void
+}
+
+export function TabBar({ tabs, activePath, onActivate, onClose }: TabBarProps) {
+  const { t } = useI18n()
+  const listRef = useRef<HTMLDivElement>(null)
+
+  const focusTab = (index: number) => {
+    const tab = tabs[index]
+    if (!tab) {
+      return
+    }
+    onActivate(tab.path)
+    requestAnimationFrame(() => {
+      document.getElementById(getTabDomId(tab.routeKey))?.focus()
+    })
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target
+    if (!(target instanceof HTMLElement)) {
+      return
+    }
+
+    const tabButton = target.closest<HTMLButtonElement>('[role="tab"]')
+    if (!tabButton) {
+      return
+    }
+
+    const index = tabs.findIndex(
+      (tab) => getTabDomId(tab.routeKey) === tabButton.id,
+    )
+    if (index < 0) {
+      return
+    }
+
+    switch (event.key) {
+      case 'ArrowRight':
+        event.preventDefault()
+        focusTab((index + 1) % tabs.length)
+        break
+      case 'ArrowLeft':
+        event.preventDefault()
+        focusTab((index - 1 + tabs.length) % tabs.length)
+        break
+      case 'Home':
+        event.preventDefault()
+        focusTab(0)
+        break
+      case 'End':
+        event.preventDefault()
+        focusTab(tabs.length - 1)
+        break
+      case 'Delete':
+      case 'Backspace':
+        event.preventDefault()
+        onClose(tabButton.dataset.path ?? '')
+        break
+    }
+  }
+
+  return (
+    <div
+      ref={listRef}
+      role="tablist"
+      aria-label={t('app.shell.tabs')}
+      onKeyDown={handleKeyDown}
+      className="flex h-10 min-w-0 flex-1 items-end gap-1 overflow-x-auto px-2"
+    >
+      {tabs.map((tab) => {
+        const active = tab.path === activePath
+        return (
+          <div
+            key={tab.path}
+            className={cn(
+              'flex h-10 shrink-0 items-center rounded-t-sm border-b-2',
+              active
+                ? 'border-teal-500 bg-surface text-ink'
+                : 'border-transparent text-ink-2 hover:bg-bg-raised',
+            )}
+          >
+            <button
+              type="button"
+              role="tab"
+              id={getTabDomId(tab.routeKey)}
+              data-path={tab.path}
+              aria-selected={active}
+              aria-controls="main-content"
+              tabIndex={active ? 0 : -1}
+              onClick={() => onActivate(tab.path)}
+              className="focus-ring flex h-10 min-w-0 items-center rounded-t-sm px-3 type-button"
+            >
+              <span className="max-w-40 truncate">{t(tab.labelKey)}</span>
+            </button>
+            <button
+              type="button"
+              aria-label={t('app.tabs.close', { name: t(tab.labelKey) })}
+              title={t('common.actions.close')}
+              onClick={() => onClose(tab.path)}
+              className="focus-ring flex h-10 w-8 items-center justify-center rounded-sm text-ink-muted hover:text-ink"
+            >
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+        )
+      })}
+    </div>
+  )
+}

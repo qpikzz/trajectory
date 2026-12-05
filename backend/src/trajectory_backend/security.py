@@ -1,11 +1,6 @@
 from __future__ import annotations
 
-import base64
-import hashlib
-import hmac
-import json
 import re
-import time
 import unicodedata
 import uuid
 from dataclasses import dataclass
@@ -22,44 +17,6 @@ ALLOWED_SCHEMES = {"https", "mailto"}
 BIDI_RANGES = ((0x202A, 0x202E), (0x2066, 0x2069))
 LINE_SEPARATORS = {"\u2028", "\u2029"}
 INTERNAL_PREFIXES = ("/api/v1/storage/",)
-
-
-def _b64encode(raw: bytes) -> str:
-    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
-
-
-def _b64decode(value: str) -> bytes:
-    padding = "=" * (-len(value) % 4)
-    return base64.urlsafe_b64decode(value + padding)
-
-
-def create_session_token(user_id: str, secret: str, ttl_seconds: int) -> str:
-    payload = {"sub": user_id, "exp": int(time.time()) + ttl_seconds}
-    body = _b64encode(json.dumps(payload, separators=(",", ":")).encode("utf-8"))
-    signature = hmac.new(secret.encode("utf-8"), body.encode("ascii"), hashlib.sha256).hexdigest()
-    return f"{body}.{signature}"
-
-
-def verify_session_token(token: str | None, secret: str) -> str | None:
-    if not token or "." not in token:
-        return None
-    body, signature = token.rsplit(".", 1)
-    expected = hmac.new(secret.encode("utf-8"), body.encode("ascii"), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(signature, expected):
-        return None
-    try:
-        payload = json.loads(_b64decode(body))
-    except (ValueError, json.JSONDecodeError):
-        return None
-    if not isinstance(payload, dict):
-        return None
-    subject = payload.get("sub")
-    expires = payload.get("exp")
-    if not isinstance(subject, str) or not isinstance(expires, int):
-        return None
-    if expires < int(time.time()):
-        return None
-    return subject
 
 
 def _has_forbidden_character(value: str) -> bool:
