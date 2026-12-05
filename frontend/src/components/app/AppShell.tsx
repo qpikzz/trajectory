@@ -5,6 +5,7 @@ import { useI18n } from '../../i18n/useI18n'
 import { useRouter } from '../../router/useRouter'
 import { normalizePath } from '../../router/location'
 import { Icon } from '../ui/Icon'
+import { LanguageSwitcher } from '../ui/LanguageSwitcher'
 import { MobileNavDrawer } from './MobileNavDrawer'
 import { Sidebar } from './Sidebar'
 import { TabBar } from './TabBar'
@@ -91,13 +92,13 @@ export function AppShell({ children }: AppShellProps) {
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex h-10 items-stretch border-b border-border-subtle bg-bg-base">
+          <div className="flex min-h-12 items-end border-b border-border-subtle bg-bg-base">
             <button
               type="button"
               aria-label={t('app.nav.openMenu')}
               title={t('app.nav.openMenu')}
               onClick={() => setMobileOpen(true)}
-              className="focus-ring flex h-10 w-10 shrink-0 items-center justify-center text-ink-2 hover:text-ink md:hidden"
+              className="focus-ring flex h-10 w-10 shrink-0 items-center justify-center self-center text-ink-2 hover:text-ink md:hidden"
             >
               <Icon name="menu" size={20} />
             </button>
@@ -107,6 +108,9 @@ export function AppShell({ children }: AppShellProps) {
               onActivate={tabs.activateTab}
               onClose={tabs.closeTab}
             />
+            <div className="shrink-0 self-center px-2">
+              <LanguageSwitcher />
+            </div>
           </div>
 
           <main

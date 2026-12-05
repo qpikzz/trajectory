@@ -7,7 +7,6 @@ import { useI18n } from '../../i18n/useI18n'
 import { useRouter } from '../../router/useRouter'
 import { cn } from '../../lib/cn'
 import { Icon } from '../ui/Icon'
-import { LanguageSwitcher } from '../ui/LanguageSwitcher'
 import { ThemeToggle } from '../ui/ThemeToggle'
 import { useToast } from '../ui/useToast'
 
@@ -187,7 +186,6 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
           </div>
 
           <ThemeToggle />
-          <LanguageSwitcher />
 
           <button
             type="button"

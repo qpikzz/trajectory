@@ -40,28 +40,6 @@ describe('UserMenu', () => {
     expect(button).toHaveFocus()
   })
 
-  it('changes the interface language from the menu', async () => {
-    renderWithProviders(<UserMenu />)
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Меню пользователя' }),
-    )
-    fireEvent.change(screen.getByLabelText('Язык'), {
-      target: { value: 'en' },
-    })
-
-    await waitFor(() => {
-      expect(document.documentElement.lang).toBe('en')
-    })
-    expect(
-      screen.getByRole('button', { name: 'User menu' }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Русский' })).toHaveAttribute('lang', 'ru')
-    expect(screen.getByRole('option', { name: 'English' })).toHaveAttribute('lang', 'en')
-    expect(screen.getByRole('option', { name: '中文' })).toHaveAttribute('lang', 'zh')
-  })
-
   it('logs out, clears session data and navigates to login', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(Response.json({ csrf_token: 'csrf-fixture' }))

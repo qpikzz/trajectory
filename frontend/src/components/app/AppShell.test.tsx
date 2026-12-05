@@ -28,6 +28,19 @@ function seed(tabs: AppTab[]) {
 }
 
 describe('AppShell', () => {
+  it('changes the interface language without opening the user menu', async () => {
+    renderWithProviders(<RouteView />, { initialPath: '/chat', locale: 'zh' })
+
+    const language = screen.getByRole('combobox', { name: '语言' })
+    expect(within(language).getByRole('option', { name: 'Русский' })).toHaveAttribute('lang', 'ru')
+    expect(within(language).getByRole('option', { name: 'English' })).toHaveAttribute('lang', 'en')
+    expect(within(language).getByRole('option', { name: '中文' })).toHaveAttribute('lang', 'zh')
+
+    fireEvent.change(language, { target: { value: 'ru' } })
+    expect(await screen.findByRole('heading', { name: 'Чаты' })).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('ru')
+  })
+
   it('restores tabs from session storage and marks the current one active', async () => {
     seed([tab('home', '/'), tab('chat')])
 
