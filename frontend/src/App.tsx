@@ -1,4 +1,5 @@
-import { ThemeToggle } from './components/ui'
+import { useEffect } from 'react'
+import { BrandLogo, ThemeToggle } from './components/ui'
 import { useI18n } from './i18n/useI18n'
 import { UiKitPage } from './pages/dev/UiKitPage'
 
@@ -6,6 +7,10 @@ function App() {
   const { t } = useI18n()
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
   const showUiKit = import.meta.env.DEV && path === '/dev/ui-kit'
+
+  useEffect(() => {
+    document.title = t('common.brand.name')
+  }, [t])
 
   if (showUiKit) {
     return <UiKitPage />
@@ -31,7 +36,9 @@ function App() {
           <p className="type-caption text-ink-muted">
             {t('common.home.tagline')}
           </p>
-          <h1 className="type-display">{t('common.brand.name')}</h1>
+          <h1 className="type-display">
+            <BrandLogo size="lg" />
+          </h1>
           <p className="type-body text-ink-2">{t('common.home.description')}</p>
 
           {import.meta.env.DEV ? (

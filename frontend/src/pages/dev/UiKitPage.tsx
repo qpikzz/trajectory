@@ -119,6 +119,46 @@ export function UiKitPage() {
           </div>
         </Section>
 
+        <Section title={t('common.uiKit.sections.brand')}>
+          <div className="grid gap-6 rounded-md bg-surface p-6 shadow-1 md:grid-cols-3">
+            <figure className="flex flex-col gap-3">
+              <img
+                src="/brand/logo-full.svg"
+                alt={t('common.brand.name')}
+                className="h-10 w-auto self-start"
+              />
+              <figcaption className="type-caption text-ink-muted">
+                {t('common.uiKit.brand.fullLogo')}
+              </figcaption>
+            </figure>
+            <figure className="flex flex-col gap-3">
+              <img
+                src="/brand/logo-icon.svg"
+                alt=""
+                aria-hidden="true"
+                className="h-12 w-12 self-start"
+              />
+              <figcaption className="type-caption text-ink-muted">
+                {t('common.uiKit.brand.icon')}
+              </figcaption>
+            </figure>
+            <figure className="flex flex-col gap-3">
+              <img
+                src="/brand/logo-mono-light.svg"
+                alt=""
+                aria-hidden="true"
+                className="h-12 w-12 self-start rounded-sm bg-teal-700 p-1"
+              />
+              <figcaption className="type-caption text-ink-muted">
+                {t('common.uiKit.brand.darkIcon')}
+              </figcaption>
+            </figure>
+            <p className="type-body-sm text-ink-2 md:col-span-3">
+              {t('common.uiKit.brand.placeholderNote')}
+            </p>
+          </div>
+        </Section>
+
         <Section title={t('common.uiKit.sections.buttons')}>
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="primary">

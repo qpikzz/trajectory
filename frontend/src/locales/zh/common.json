@@ -31,6 +31,7 @@
     "sections": {
       "typography": "排版",
       "colors": "颜色",
+      "brand": "品牌",
       "buttons": "按钮",
       "forms": "输入与控件",
       "cards": "卡片",
@@ -80,6 +81,12 @@
       "emptyBody": "创建第一项以开始。",
       "emptyAction": "创建",
       "skeleton": "正在加载内容"
+    },
+    "brand": {
+      "fullLogo": "完整标志",
+      "icon": "图标",
+      "darkIcon": "深色主题图标",
+      "placeholderNote": "在设计文件提供前的临时占位符。"
     }
   }
 }
