@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="trajectory-icon-title trajectory-icon-desc" data-placeholder="UX-05-03-003">
+  <title id="trajectory-icon-title">trajectory</title>
+  <desc id="trajectory-icon-desc">Temporary brand placeholder. Replace with the designer asset when it is provided.</desc>
+  <path d="M51.1 21A22 22 0 1 0 51.1 43" stroke="#1B5E6B" stroke-width="4" stroke-linecap="round"/>
+  <path d="M22 42L41 23" stroke="#1B5E6B" stroke-width="4" stroke-linecap="round"/>
+  <path d="M31 23H41V33" stroke="#1B5E6B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

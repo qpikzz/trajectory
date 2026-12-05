@@ -1,0 +1,72 @@
+{
+  "sections": {
+    "home": "首页",
+    "chat": "聊天",
+    "storage": "存储",
+    "notes": "笔记",
+    "plan": "计划",
+    "schedule": "日程",
+    "import": "导入课程",
+    "subjects": "科目",
+    "knowledgeCheck": "知识检查",
+    "progress": "进度",
+    "achievements": "成就",
+    "shop": "商店",
+    "profile": "个人资料",
+    "settings": "设置",
+    "plans": "套餐",
+    "admin": "管理",
+    "onboarding": "问卷",
+    "login": "登录"
+  },
+  "placeholder": {
+    "description": "该部分正在开发中。内容将在后续模块中添加。"
+  },
+  "shell": {
+    "skipToContent": "跳到内容",
+    "navigation": "侧边导航",
+    "tabs": "已打开的标签页",
+    "content": "区块内容"
+  },
+  "nav": {
+    "collapse": "收起导航",
+    "expand": "展开导航",
+    "openMenu": "打开导航",
+    "closeMenu": "关闭导航",
+    "quickActions": "快捷操作"
+  },
+  "quickActions": {
+    "title": "快捷操作",
+    "newNote": "新建笔记",
+    "newChat": "新建聊天"
+  },
+  "tabs": {
+    "limit_reached": "已达到最多 12 个标签页。请关闭一个标签页。",
+    "close": "关闭标签页 {name}"
+  },
+  "user": {
+    "menu": "用户菜单",
+    "avatar": "用户头像",
+    "logout": "退出"
+  },
+  "offline": {
+    "unavailable": "该操作需要网络连接。"
+  },
+  "errors": {
+    "notFound": {
+      "description": "页面未找到或不可用。"
+    },
+    "forbidden": {
+      "description": "此账户无权访问该部分。"
+    },
+    "server": {
+      "description": "应用加载失败。请重试。"
+    }
+  },
+  "login": {
+    "description": "登录表单将在身份验证模块中添加。"
+  },
+  "onboarding": {
+    "description": "问卷将在引导模块中添加。"
+  }
+}

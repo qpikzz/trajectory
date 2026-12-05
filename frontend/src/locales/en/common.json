@@ -6,7 +6,9 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "close": "Close",
-    "dismiss": "Dismiss notification"
+    "dismiss": "Dismiss notification",
+    "retry": "Retry",
+    "backHome": "Back to home"
   },
   "labels": {
     "theme": "Theme",
@@ -20,6 +22,13 @@
     "required": "Required field",
     "error": "Error"
   },
+  "error": {
+    "unauthenticated": "Sign-in required",
+    "forbidden": "Access denied",
+    "not_found": "Not found",
+    "internal": "Something went wrong. Please try again later",
+    "validation": "Check the fields and try again"
+  },
   "home": {
     "tagline": "Personal AI mentor",
     "description": "Application skeleton. Screens and product logic will be added according to the project specifications.",
@@ -31,6 +40,7 @@
     "sections": {
       "typography": "Typography",
       "colors": "Colors",
+      "brand": "Brand",
       "buttons": "Buttons",
       "forms": "Fields and controls",
       "cards": "Cards",
@@ -80,6 +90,12 @@
       "emptyBody": "Create the first item to get started.",
       "emptyAction": "Create",
       "skeleton": "Loading content"
+    },
+    "brand": {
+      "fullLogo": "Full logo",
+      "icon": "Icon",
+      "darkIcon": "Dark theme icon",
+      "placeholderNote": "Temporary placeholders until the designer files are provided."
     }
   }
 }

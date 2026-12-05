@@ -1,16 +1,24 @@
+import appEn from '../locales/en/app.json'
 import commonEn from '../locales/en/common.json'
+import dashboardEn from '../locales/en/dashboard.json'
+import appRu from '../locales/ru/app.json'
 import commonRu from '../locales/ru/common.json'
+import dashboardRu from '../locales/ru/dashboard.json'
+import appZh from '../locales/zh/app.json'
 import commonZh from '../locales/zh/common.json'
+import dashboardZh from '../locales/zh/dashboard.json'
 
 export const LOCALE_STORAGE_KEY = 'trajectory.locale'
 
 export const catalogs = {
-  ru: { common: commonRu },
-  en: { common: commonEn },
-  zh: { common: commonZh },
+  ru: { common: commonRu, app: appRu, dashboard: dashboardRu },
+  en: { common: commonEn, app: appEn, dashboard: dashboardEn },
+  zh: { common: commonZh, app: appZh, dashboard: dashboardZh },
 } as const
 
 export type Locale = keyof typeof catalogs
+
+export const supportedLocales = Object.keys(catalogs) as Locale[]
 
 export type TranslationParams = Record<string, string | number>
 
