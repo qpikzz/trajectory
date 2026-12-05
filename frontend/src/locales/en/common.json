@@ -15,7 +15,13 @@
     "language": "Language",
     "light": "Light",
     "dark": "Dark",
-    "system": "System"
+    "system": "System",
+    "userMenu": "User Menu",
+    "name": "Name",
+    "avatar": "Avatar",
+    "ru": "Русский",
+    "en": "English",
+    "zh": "中文"
   },
   "states": {
     "loading": "Loading",
