@@ -5,6 +5,7 @@ import { AppLoading } from '../components/app/AppLoading'
 import { useI18n } from '../i18n/useI18n'
 import { AdminPlaceholderPage } from '../pages/app/AdminPlaceholderPage'
 import { HomePage } from '../pages/app/HomePage'
+import { noteIdFromPath } from '../pages/app/note-path'
 import { SectionPlaceholderPage } from '../pages/app/SectionPlaceholderPage'
 import { LoginPage } from '../pages/auth/LoginPage'
 import { RegisterPage } from '../pages/auth/RegisterPage'
@@ -24,15 +25,18 @@ import {
 const LegalDocumentPage = lazy(() => import('../pages/auth/LegalDocumentPage'))
 
 function RouteContent({ route }: { route: RouteDefinition }) {
+  const { location } = useRouter()
   if (route.access === 'auth' && route.id !== 'onboarding') {
     return (
       <AppShell>
-        {route.id === 'home' ? (
+        {({ openTab, refreshNotes }) => route.id === 'home' ? (
           <HomePage />
         ) : route.id === 'profile' ? (
           <ProfilePage />
-        ) : route.id === 'storage' ? (
-          <StoragePage />
+        ) : route.id === 'storage' || (route.id === 'notes' && !noteIdFromPath(location.pathname)) ? (
+          <StoragePage key={route.id} notesOnly={route.id === 'notes'} openTab={openTab} onChange={refreshNotes} />
+        ) : route.id === 'notes' ? (
+          null
         ) : (
           <SectionPlaceholderPage titleKey={route.labelKey} />
         )}

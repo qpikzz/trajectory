@@ -9,7 +9,8 @@
   "download": "下载",
   "downloadFile": "下载 {name}",
   "system": {
-    "name": "系统文件"
+    "name": "系统文件",
+    "my_data": "我的数据"
   },
   "status": {
     "uploaded": "已上传",
@@ -25,5 +26,32 @@
     "type": "请选择 PDF、DOCX 或 Markdown 文件。",
     "load": "无法加载存储空间。",
     "upload": "无法上传文件，请重试。"
-  }
+  },
+  "newFolder": "新建文件夹",
+  "newNote": "新建笔记",
+  "rename": "重命名",
+  "remove": "删除",
+  "folderPath": "文件夹路径",
+  "name": "名称",
+  "confirm": "保存",
+  "confirmRemove": "删除“{name}”？删除文件夹时也会删除其中的内容。",
+  "kind": {
+    "folder": "文件夹",
+    "note": "笔记",
+    "document": "文档"
+  },
+  "dialog": {
+    "new-folder": "新建文件夹",
+    "new-note": "新建笔记",
+    "rename": "重命名",
+    "remove": "删除"
+  },
+  "errors": {
+    "request": "请求失败。",
+    "missing": "找不到此项目。",
+    "session": "请登录以访问个人存储。",
+    "rate": "请求过多，请稍后重试。",
+    "name": "请检查名称。"
+  },
+  "open": "打开"
 }

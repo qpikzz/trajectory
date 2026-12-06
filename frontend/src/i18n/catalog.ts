@@ -22,6 +22,9 @@ import commonZh from '../locales/zh/common.json'
 import dashboardZh from '../locales/zh/dashboard.json'
 import onboardingZh from '../locales/zh/onboarding.json'
 import profileZh from '../locales/zh/profile.json'
+import notesEn from '../locales/en/notes.json'
+import notesRu from '../locales/ru/notes.json'
+import notesZh from '../locales/zh/notes.json'
 import storageZh from '../locales/zh/storage.json'
 
 export const LOCALE_STORAGE_KEY = 'trajectory.locale'
@@ -35,6 +38,7 @@ export const catalogs = {
     catalog: catalogRu,
     onboarding: onboardingRu,
     profile: profileRu,
+    notes: notesRu,
     storage: storageRu,
   },
   en: {
@@ -45,6 +49,7 @@ export const catalogs = {
     catalog: catalogEn,
     onboarding: onboardingEn,
     profile: profileEn,
+    notes: notesEn,
     storage: storageEn,
   },
   zh: {
@@ -55,6 +60,7 @@ export const catalogs = {
     catalog: catalogZh,
     onboarding: onboardingZh,
     profile: profileZh,
+    notes: notesZh,
     storage: storageZh,
   },
 } as const

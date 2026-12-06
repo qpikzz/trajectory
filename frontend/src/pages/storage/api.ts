@@ -10,6 +10,7 @@ export interface StorageNode {
   name_key: string | null
   status: DocumentStatus | null
   size_bytes: number
+  version: number
   is_system: boolean
   document_id?: string
 }
@@ -21,10 +22,14 @@ export interface Quota {
   upload_allowed: boolean
 }
 
-export async function getStorage(parentId: string | undefined, signal: AbortSignal) {
+export function getStorageNodes(parentId: string | undefined, signal: AbortSignal) {
   const query = parentId ? '?' + new URLSearchParams({ parent_id: parentId }) : ''
+  return apiRequest('/storage/tree' + query, { signal }).then(readJson<{ nodes: StorageNode[] }>)
+}
+
+export async function getStorage(parentId: string | undefined, signal: AbortSignal) {
   const [tree, quota] = await Promise.all([
-    apiRequest('/storage/tree' + query, { signal }).then(readJson<{ nodes: StorageNode[] }>),
+    getStorageNodes(parentId, signal),
     apiRequest('/storage/quota', { signal }).then(readJson<Quota>),
   ])
   return { nodes: tree.nodes, quota }

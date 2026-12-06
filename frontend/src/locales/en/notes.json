@@ -1,0 +1,21 @@
+{
+  "editor": "Note content",
+  "format": "Formatting",
+  "heading": "Heading",
+  "bold": "Bold",
+  "italic": "Italic",
+  "list": "List",
+  "saving": "Saving…",
+  "saved": "Saved",
+  "pending": "Waiting to save",
+  "copy": "Copy draft",
+  "reload": "Discard draft and load server version",
+  "waitToClose": "Wait for the save or resolve the conflict before closing this tab.",
+  "errors": {
+    "size": "This note is too large.",
+    "link": "Check the links and images in this note.",
+    "conflict": "The server version changed. Copy your draft before loading the new version.",
+    "editor": "Could not open the editor.",
+    "copy": "Automatic copy is unavailable. Copy the text from the editor."
+  }
+}

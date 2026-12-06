@@ -1,5 +1,6 @@
 import type { AuthSnapshot } from '../auth/types'
 import { normalizePath } from '../router/location'
+import { noteIdFromPath } from '../pages/app/note-path'
 
 export type RouteAccess = 'public' | 'guest' | 'auth' | 'admin'
 
@@ -220,6 +221,9 @@ export const onboardingExemptPaths = [
 export function matchRoute(pathname: string): RouteDefinition | null {
   const normalized = normalizePath(pathname)
   for (const route of routeDefinitions) {
+    if (route.id === 'notes' && noteIdFromPath(normalized)) {
+      return route
+    }
     if (route.prefix) {
       if (normalized === route.path || normalized.startsWith(`${route.path}/`)) {
         return route

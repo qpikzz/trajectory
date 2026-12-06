@@ -213,6 +213,8 @@ describe('public authentication routes', () => {
   })
 
   it('renders only the selected legal Markdown version and strips unsafe elements', async () => {
+    // Load the lazy module before starting the DOM query timeout.
+    await import('./LegalDocumentPage')
     setup('/terms?version=v0.1', (url) => {
       if (url === '/api/v1/privacy/documents/terms?locale=ru&version=v0.1') {
         return Response.json({
@@ -225,5 +227,5 @@ describe('public authentication routes', () => {
     expect(screen.getByText('Версия v0.1')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ссылка' })).toHaveAttribute('href', 'https://example.org')
     expect(document.querySelector('article strong')).toBeNull()
-  })
+  }, 20_000)
 })

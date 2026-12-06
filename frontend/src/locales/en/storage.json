@@ -9,7 +9,8 @@
   "download": "Download",
   "downloadFile": "Download {name}",
   "system": {
-    "name": "System files"
+    "name": "System files",
+    "my_data": "My data"
   },
   "status": {
     "uploaded": "Uploaded",
@@ -25,5 +26,32 @@
     "type": "Choose a PDF, DOCX, or Markdown file.",
     "load": "Couldn’t load your storage.",
     "upload": "Couldn’t upload the file. Try again."
-  }
+  },
+  "newFolder": "New folder",
+  "newNote": "New note",
+  "rename": "Rename",
+  "remove": "Delete",
+  "folderPath": "Folder path",
+  "name": "Name",
+  "confirm": "Save",
+  "confirmRemove": "Delete “{name}”? Deleting a folder also deletes its contents.",
+  "kind": {
+    "folder": "Folder",
+    "note": "Note",
+    "document": "Document"
+  },
+  "dialog": {
+    "new-folder": "New folder",
+    "new-note": "New note",
+    "rename": "Rename",
+    "remove": "Delete"
+  },
+  "errors": {
+    "request": "The request failed.",
+    "missing": "Item not found.",
+    "session": "Sign in to open your private storage.",
+    "rate": "Too many requests. Try again later.",
+    "name": "Check the name."
+  },
+  "open": "Open"
 }

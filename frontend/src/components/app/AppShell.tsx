@@ -4,8 +4,11 @@ import { getTabDomId } from '../../app/tabs'
 import { useI18n } from '../../i18n/useI18n'
 import { useRouter } from '../../router/useRouter'
 import { normalizePath } from '../../router/location'
+import { noteIdFromPath } from '../../pages/app/note-path'
+import { NotePage } from '../../pages/app/NotePage'
 import { Icon } from '../ui/Icon'
 import { LanguageSwitcher } from '../ui/LanguageSwitcher'
+import { useToast } from '../ui/useToast'
 import { MobileNavDrawer } from './MobileNavDrawer'
 import { Sidebar } from './Sidebar'
 import { TabBar } from './TabBar'
@@ -13,7 +16,7 @@ import { TabBar } from './TabBar'
 export const NAV_COLLAPSED_STORAGE_KEY = 'trajectory.nav-collapsed'
 
 interface AppShellProps {
-  children: ReactNode
+  children: ReactNode | ((actions: { openTab: (path: string) => boolean; refreshNotes: () => void }) => ReactNode)
 }
 
 function readCollapsedPreference(): boolean {
@@ -33,8 +36,49 @@ export function AppShell({ children }: AppShellProps) {
   const { location, navigate } = useRouter()
   const pathname = normalizePath(location.pathname)
   const tabs = useTabs(pathname)
+  const { showToast } = useToast()
+  const [dirtyNotes, setDirtyNotes] = useState<Set<string>>(() => new Set())
+  const [notesRevision, setNotesRevision] = useState(0)
+  const [noteTitles, setNoteTitles] = useState<Record<string, string>>({})
+  const reportTitle = useCallback((id: string, title: string) => {
+    setNoteTitles((previous) => previous[id] === title ? previous : { ...previous, [id]: title })
+  }, [])
   const [collapsed, setCollapsed] = useState(readCollapsedPreference)
   const [mobileOpen, setMobileOpen] = useState(false)
+
+  const refreshNotes = () => setNotesRevision((value) => value + 1)
+  const onDirty = useCallback((id: string, dirty: boolean) => {
+    setDirtyNotes((previous) => {
+      if (previous.has(id) === dirty) return previous
+      const next = new Set(previous)
+      if (dirty) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!dirtyNotes.size) return
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault() }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirtyNotes])
+
+  const closeTab = (path: string) => {
+    const id = noteIdFromPath(path)
+    if (id && dirtyNotes.has(id)) {
+      showToast(t('notes.waitToClose'), { variant: 'warning' })
+      return
+    }
+    if (id) {
+      setNoteTitles((previous) => {
+        const next = { ...previous }
+        delete next[id]
+        return next
+      })
+    }
+    tabs.closeTab(path)
+  }
 
   useEffect(() => {
     try {
@@ -103,10 +147,13 @@ export function AppShell({ children }: AppShellProps) {
               <Icon name="menu" size={20} />
             </button>
             <TabBar
-              tabs={tabs.tabs}
+              tabs={tabs.tabs.map((tab) => {
+                const id = noteIdFromPath(tab.path)
+                return id ? { ...tab, title: noteTitles[id] } : tab
+              })}
               activePath={tabs.activeTab?.path ?? null}
               onActivate={tabs.activateTab}
-              onClose={tabs.closeTab}
+              onClose={closeTab}
             />
             <div className="shrink-0 self-center ps-2 pe-4 md:pe-8">
               <LanguageSwitcher />
@@ -125,7 +172,17 @@ export function AppShell({ children }: AppShellProps) {
             tabIndex={-1}
             className="min-w-0 flex-1 p-4 md:p-8"
           >
-            <div className="mx-auto max-w-dashboard">{children}</div>
+            <div className="mx-auto max-w-dashboard">
+              {typeof children === 'function' ? children({ openTab: tabs.openTab, refreshNotes }) : children}
+              {tabs.tabs.map((tab) => {
+                const noteId = noteIdFromPath(tab.path)
+                return noteId ? (
+                  <div key={tab.path} hidden={tab.path !== pathname}>
+                    <NotePage noteId={noteId} onDirty={onDirty} onTitle={reportTitle} revision={notesRevision} />
+                  </div>
+                ) : null
+              })}
+            </div>
           </main>
         </div>
       </div>
