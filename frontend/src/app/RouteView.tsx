@@ -10,6 +10,7 @@ import { LoginPage } from '../pages/auth/LoginPage'
 import { RegisterPage } from '../pages/auth/RegisterPage'
 import { OnboardingPage } from '../pages/onboarding/OnboardingPage'
 import { ProfilePage } from '../pages/profile/ProfilePage'
+import { StoragePage } from '../pages/storage/StoragePage'
 import { UiKitPage } from '../pages/dev/UiKitPage'
 import { ForbiddenPage, NotFoundPage } from '../pages/errors/ErrorPages'
 import { Navigate } from '../router/Navigate'
@@ -30,6 +31,8 @@ function RouteContent({ route }: { route: RouteDefinition }) {
           <HomePage />
         ) : route.id === 'profile' ? (
           <ProfilePage />
+        ) : route.id === 'storage' ? (
+          <StoragePage />
         ) : (
           <SectionPlaceholderPage titleKey={route.labelKey} />
         )}

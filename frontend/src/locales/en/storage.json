@@ -1,0 +1,29 @@
+{
+  "upload": "Upload file",
+  "quota": "Storage space",
+  "used": "{used} of {total}",
+  "path": "Folder path",
+  "root": "All files",
+  "retry": "Try again",
+  "empty": "This folder is empty",
+  "download": "Download",
+  "downloadFile": "Download {name}",
+  "system": {
+    "name": "System files"
+  },
+  "status": {
+    "uploaded": "Uploaded",
+    "scanning": "Scanning",
+    "parsing": "Extracting text",
+    "ready": "Ready",
+    "failed": "Processing failed",
+    "quarantined": "Quarantined"
+  },
+  "error": {
+    "quota": "There is not enough storage space.",
+    "size": "The file exceeds the size limit.",
+    "type": "Choose a PDF, DOCX, or Markdown file.",
+    "load": "Couldn’t load your storage.",
+    "upload": "Couldn’t upload the file. Try again."
+  }
+}
