@@ -50,6 +50,7 @@ def insert_with_conflict_handling(session: AsyncSession, model):
 
 async def init_models(engine: AsyncEngine) -> None:
     from . import auth_models  # noqa: F401
+    from . import chat_models  # noqa: F401
     from . import models  # noqa: F401
     from . import onboarding_models  # noqa: F401
 

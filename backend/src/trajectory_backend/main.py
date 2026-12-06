@@ -14,6 +14,7 @@ from .config import Settings
 from .db import create_engine, create_sessionmaker, init_models
 from .errors import ApiError
 from .routers import auth as auth_router
+from .routers import chats as chats_router
 from .routers import notes as notes_router
 from .routers import onboarding as onboarding_router
 from .routers import storage as storage_router
@@ -110,6 +111,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router.router)
     app.include_router(storage_router.router)
     app.include_router(notes_router.router)
+    app.include_router(chats_router.router)
     app.include_router(onboarding_router.router)
     return app
 

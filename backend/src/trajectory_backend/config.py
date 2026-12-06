@@ -85,6 +85,9 @@ class Settings(BaseSettings):
     rate_llm_onboarding: PositiveInt = 20
     llm_cache_ttl_days: PositiveInt = 30
 
+    chat_message_max_chars: PositiveInt = 4000
+    chat_context_window: PositiveInt = 12
+
     storage_node_name_max: int = 255
     storage_max_depth: int = 32
     storage_node_count_max: int = 10_000
