@@ -10,6 +10,12 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+class DocumentUpload(StrictModel):
+    document_type: Literal["plan", "rpd", "textbook", "other"] = "other"
+    parent_id: UUID | None = None
+    indexed: Literal["false"] = "false"
+
+
 class NodeCreate(StrictModel):
     kind: Literal["folder"]
     name: str = Field(min_length=1, max_length=255)

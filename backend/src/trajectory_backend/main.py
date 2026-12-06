@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import secrets
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -15,11 +16,13 @@ from .db import create_engine, create_sessionmaker, init_models
 from .errors import ApiError
 from .routers import auth as auth_router
 from .routers import chats as chats_router
+from .routers import documents as documents_router
 from .routers import notes as notes_router
 from .routers import onboarding as onboarding_router
 from .routers import profile as profile_router
 from .routers import storage as storage_router
 from .services.accounts import password_hasher
+from .services.documents import maintain_documents
 from .services.onboarding_seed import seed_onboarding
 
 
@@ -36,9 +39,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await init_models(engine)
         async with sessionmaker.begin() as session:
             await seed_onboarding(session)
+        maintenance = asyncio.create_task(maintain_documents(sessionmaker, settings.storage_document_root))
         try:
             yield
         finally:
+            maintenance.cancel()
+            with suppress(asyncio.CancelledError):
+                await maintenance
             await engine.dispose()
 
     app = FastAPI(title="trajectory API", lifespan=lifespan)
@@ -54,7 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_origins=settings.allowed_origins,
             allow_credentials=True,
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-            allow_headers=["Content-Type", "X-CSRF-Token", "If-Match"],
+            allow_headers=["Content-Type", "X-CSRF-Token", "If-Match", "X-Document-Size"],
         )
 
     @app.middleware("http")
@@ -111,6 +118,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(auth_router.router)
     app.include_router(storage_router.router)
+    app.include_router(documents_router.router)
     app.include_router(notes_router.router)
     app.include_router(chats_router.router)
     app.include_router(onboarding_router.router)

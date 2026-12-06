@@ -7,6 +7,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import Settings
+from ..document_models import StoredDocument
 from ..errors import ApiError, not_found, validation_error
 from ..models import Note, NoteLink, NoteVersion, StorageNode
 from ..security import normalize_display_name
@@ -22,16 +23,17 @@ def system_node_id(user_id: str) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"trajectory:system:{user_id}"))
 
 
-def node_summary(node: StorageNode) -> dict:
+def node_summary(node: StorageNode, document: StoredDocument | None = None) -> dict:
     return {
         "id": node.id,
         "parent_id": node.parent_id,
         "kind": node.kind,
         "name": node.display_name,
         "name_key": None,
-        "status": None,
-        "size_bytes": 0,
+        "status": document.status if document else None,
+        "size_bytes": document.size_bytes if document else 0,
         "is_system": False,
+        **({"document_id": document.id} if document else {}),
         "version": node.version,
     }
 
@@ -173,7 +175,8 @@ async def list_tree(
         StorageNode.parent_id.is_(None) if parent_id is None else StorageNode.parent_id == parent_id
     )
     result = await session.execute(
-        select(StorageNode)
+        select(StorageNode, StoredDocument)
+        .outerjoin(StoredDocument, (StoredDocument.node_id == StorageNode.id) & (StoredDocument.user_id == user_id))
         .where(
             StorageNode.user_id == user_id,
             StorageNode.deleted_at.is_(None),
@@ -181,7 +184,7 @@ async def list_tree(
         )
         .order_by(ordering, StorageNode.display_name, StorageNode.created_at)
     )
-    nodes = [node_summary(node) for node in result.scalars().all()]
+    nodes = [node_summary(node, document) for node, document in result.all()]
     if parent_id is None and include_system:
         nodes.insert(0, system_summary(user_id))
     return {"nodes": nodes, "next_cursor": None}

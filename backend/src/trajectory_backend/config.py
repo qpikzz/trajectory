@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from pydantic import PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -88,6 +90,13 @@ class Settings(BaseSettings):
 
     chat_message_max_chars: PositiveInt = 4000
     chat_context_window: PositiveInt = 12
+
+    storage_document_root: Path = Path("storage-documents")
+    storage_max_file_bytes: PositiveInt = 25 * 1024 * 1024
+    storage_quota_free: PositiveInt = 100 * 1024 * 1024
+    storage_quota_plus: PositiveInt = 300 * 1024 * 1024
+    storage_quota_pro: PositiveInt = 2 * 1024 * 1024 * 1024
+    rate_storage_upload: PositiveInt = 10
 
     storage_node_name_max: int = 255
     storage_max_depth: int = 32

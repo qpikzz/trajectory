@@ -4,6 +4,31 @@ services:
       context: ./backend
     ports:
       - "127.0.0.1:8000:8000"
+    environment:
+      STORAGE_DOCUMENT_ROOT: /var/lib/trajectory-documents
+    volumes:
+      - document-objects:/var/lib/trajectory-documents/objects
+      - document-incoming:/var/lib/trajectory-documents/incoming
+      - document-results:/var/lib/trajectory-documents/results
+    restart: unless-stopped
+
+  document-worker:
+    build:
+      context: ./backend
+    command: ["/app/.venv/bin/python", "-m", "trajectory_backend.document_worker"]
+    user: "10001:10001"
+    environment:
+      STORAGE_DOCUMENT_ROOT: /var/lib/trajectory-documents
+    volumes:
+      - document-incoming:/var/lib/trajectory-documents/incoming:ro
+      - document-results:/var/lib/trajectory-documents/results
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 24
+    mem_limit: 256m
+    cpus: 0.75
     restart: unless-stopped
 
   frontend:
@@ -12,3 +37,8 @@ services:
     ports:
       - "127.0.0.1:8080:80"
     restart: unless-stopped
+
+volumes:
+  document-objects:
+  document-incoming:
+  document-results:

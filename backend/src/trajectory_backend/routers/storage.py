@@ -9,6 +9,7 @@ from ..config import Settings
 from ..deps import get_current_user_id, get_session, get_settings, require_csrf
 from ..schemas import NodeCreate, NodeUpdate
 from ..services import storage as storage_service
+from ..services.documents import lock_owner
 
 router = APIRouter(prefix="/api/v1/storage", tags=["storage"])
 
@@ -69,4 +70,7 @@ async def delete_node(
     user_id: str = Depends(get_current_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    return await storage_service.delete_node(session, user_id, str(node_id))
+    await lock_owner(session, user_id)
+    result = await storage_service.delete_node(session, user_id, str(node_id))
+    await session.commit()
+    return result
