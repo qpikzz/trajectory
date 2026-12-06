@@ -9,6 +9,7 @@ import { SectionPlaceholderPage } from '../pages/app/SectionPlaceholderPage'
 import { LoginPage } from '../pages/auth/LoginPage'
 import { RegisterPage } from '../pages/auth/RegisterPage'
 import { OnboardingPage } from '../pages/onboarding/OnboardingPage'
+import { ProfilePage } from '../pages/profile/ProfilePage'
 import { UiKitPage } from '../pages/dev/UiKitPage'
 import { ForbiddenPage, NotFoundPage } from '../pages/errors/ErrorPages'
 import { Navigate } from '../router/Navigate'
@@ -27,6 +28,8 @@ function RouteContent({ route }: { route: RouteDefinition }) {
       <AppShell>
         {route.id === 'home' ? (
           <HomePage />
+        ) : route.id === 'profile' ? (
+          <ProfilePage />
         ) : (
           <SectionPlaceholderPage titleKey={route.labelKey} />
         )}

@@ -17,6 +17,7 @@ from trajectory_backend.auth_models import (
 from trajectory_backend.chat_models import Chat, Message
 from trajectory_backend.config import Settings
 from trajectory_backend.db import Base, create_engine, normalize_database_url
+from trajectory_backend.profile_models import UserProfile
 from trajectory_backend.onboarding_models import (
     InterestArea,
     OnboardingAnswers,
@@ -40,7 +41,7 @@ ONBOARDING_TABLES = {
         UserGoal, StudentProfile,
     )
 }
-MIGRATED_TABLES = AUTH_TABLES | ONBOARDING_TABLES | {Chat.__tablename__, Message.__tablename__}
+MIGRATED_TABLES = AUTH_TABLES | ONBOARDING_TABLES | {Chat.__tablename__, Message.__tablename__, UserProfile.__tablename__}
 
 
 def include_name(name, type_, parent_names):

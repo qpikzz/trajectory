@@ -40,9 +40,15 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
     setState(anonymousState)
   }, [])
 
+  const updateDisplayName = useCallback((userId: string, displayName: string) => {
+    setState((current) => current.user?.id === userId && current.user.displayName !== displayName
+      ? { ...current, user: { ...current.user, displayName } }
+      : current)
+  }, [])
+
   const value = useMemo(
-    () => ({ ...state, signIn, signOut }),
-    [state, signIn, signOut],
+    () => ({ ...state, signIn, signOut, updateDisplayName }),
+    [state, signIn, signOut, updateDisplayName],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

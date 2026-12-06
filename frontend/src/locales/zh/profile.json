@@ -1,0 +1,29 @@
+{
+  "display_name": "显示名称",
+  "private": "私密个人资料",
+  "save": "保存",
+  "saved": "个人资料已保存",
+  "retry": "重试",
+  "plan": {
+    "free": "免费版",
+    "plus": "Plus",
+    "pro": "Pro"
+  },
+  "avatar": {
+    "title": "头像",
+    "avatar_1": "指南针",
+    "avatar_2": "轨道",
+    "avatar_3": "月亮",
+    "avatar_4": "嫩芽"
+  },
+  "tags": {
+    "title": "兴趣标签",
+    "empty": "暂无标签"
+  },
+  "error": {
+    "display_name_invalid": "请输入 1 至 40 个字符的有效名称。",
+    "avatar_invalid": "请选择一个可用的头像。",
+    "save_failed": "无法保存个人资料，请重试。",
+    "load_failed": "无法加载个人资料。"
+  }
+}
