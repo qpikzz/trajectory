@@ -1,0 +1,29 @@
+{
+  "display_name": "Display name",
+  "private": "Private profile",
+  "save": "Save",
+  "saved": "Profile saved",
+  "retry": "Try again",
+  "plan": {
+    "free": "Free",
+    "plus": "Plus",
+    "pro": "Pro"
+  },
+  "avatar": {
+    "title": "Avatar",
+    "avatar_1": "Compass",
+    "avatar_2": "Orbit",
+    "avatar_3": "Moon",
+    "avatar_4": "Sprout"
+  },
+  "tags": {
+    "title": "Interest tags",
+    "empty": "No tags yet"
+  },
+  "error": {
+    "display_name_invalid": "Enter a valid name between 1 and 40 characters.",
+    "avatar_invalid": "Choose one of the available avatars.",
+    "save_failed": "Couldn’t save your profile. Try again.",
+    "load_failed": "Couldn’t load your profile."
+  }
+}
