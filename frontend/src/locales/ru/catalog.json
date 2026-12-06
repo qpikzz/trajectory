@@ -1,0 +1,37 @@
+{
+  "interest_group": {
+    "stem": "Точные и естественные науки",
+    "humanities": "Гуманитарные и социальные науки",
+    "creative": "Творчество и медиа",
+    "practical": "Практические направления",
+    "custom": "Своя область"
+  },
+  "interest": {
+    "math": "Математика",
+    "cs_it": "Информатика и IT",
+    "ai_data": "Искусственный интеллект и данные",
+    "cybersecurity": "Кибербезопасность",
+    "robotics": "Робототехника",
+    "physics": "Физика",
+    "chemistry": "Химия",
+    "biology_ecology": "Биология и экология",
+    "engineering": "Инженерия",
+    "architecture": "Архитектура",
+    "psychology": "Психология",
+    "economics_finance": "Экономика и финансы",
+    "entrepreneurship": "Предпринимательство",
+    "law": "Право",
+    "education": "Образование",
+    "languages": "Языки",
+    "literature_journalism": "Литература и журналистика",
+    "history_social": "История и общество",
+    "art_design": "Искусство и дизайн",
+    "music": "Музыка",
+    "media_cinema": "Медиа и кино",
+    "gamedev": "Разработка игр",
+    "culinary": "Кулинария",
+    "medicine_health": "Медицина и здоровье",
+    "sport_fitness": "Спорт и фитнес",
+    "transport_logistics": "Транспорт и логистика"
+  }
+}

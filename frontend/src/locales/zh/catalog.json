@@ -1,0 +1,37 @@
+{
+  "interest_group": {
+    "stem": "STEM",
+    "humanities": "人文与社会科学",
+    "creative": "创意与媒体",
+    "practical": "实践领域",
+    "custom": "自定义领域"
+  },
+  "interest": {
+    "math": "数学",
+    "cs_it": "计算机科学与 IT",
+    "ai_data": "人工智能与数据",
+    "cybersecurity": "网络安全",
+    "robotics": "机器人技术",
+    "physics": "物理",
+    "chemistry": "化学",
+    "biology_ecology": "生物与生态",
+    "engineering": "工程",
+    "architecture": "建筑",
+    "psychology": "心理学",
+    "economics_finance": "经济与金融",
+    "entrepreneurship": "创业",
+    "law": "法律",
+    "education": "教育",
+    "languages": "语言",
+    "literature_journalism": "文学与新闻",
+    "history_social": "历史与社会",
+    "art_design": "艺术与设计",
+    "music": "音乐",
+    "media_cinema": "媒体与电影",
+    "gamedev": "游戏开发",
+    "culinary": "烹饪",
+    "medicine_health": "医学与健康",
+    "sport_fitness": "运动与健身",
+    "transport_logistics": "交通与物流"
+  }
+}

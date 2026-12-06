@@ -1,0 +1,37 @@
+{
+  "interest_group": {
+    "stem": "STEM",
+    "humanities": "Humanities and social sciences",
+    "creative": "Creative and media",
+    "practical": "Practical fields",
+    "custom": "Your own area"
+  },
+  "interest": {
+    "math": "Mathematics",
+    "cs_it": "Computer science and IT",
+    "ai_data": "Artificial intelligence and data",
+    "cybersecurity": "Cybersecurity",
+    "robotics": "Robotics",
+    "physics": "Physics",
+    "chemistry": "Chemistry",
+    "biology_ecology": "Biology and ecology",
+    "engineering": "Engineering",
+    "architecture": "Architecture",
+    "psychology": "Psychology",
+    "economics_finance": "Economics and finance",
+    "entrepreneurship": "Entrepreneurship",
+    "law": "Law",
+    "education": "Education",
+    "languages": "Languages",
+    "literature_journalism": "Literature and journalism",
+    "history_social": "History and society",
+    "art_design": "Art and design",
+    "music": "Music",
+    "media_cinema": "Media and cinema",
+    "gamedev": "Game development",
+    "culinary": "Culinary arts",
+    "medicine_health": "Medicine and health",
+    "sport_fitness": "Sport and fitness",
+    "transport_logistics": "Transport and logistics"
+  }
+}

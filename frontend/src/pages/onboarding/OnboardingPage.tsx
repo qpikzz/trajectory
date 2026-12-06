@@ -1,0 +1,349 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useAuth } from '../../auth/useAuth'
+import { Button, Skeleton } from '../../components/ui'
+import { useI18n } from '../../i18n/useI18n'
+import { ApiError } from '../../lib/api'
+import {
+  completeOnboarding,
+  getCatalogs,
+  getOnboardingState,
+  getSummary,
+  restartOnboarding,
+  saveStep,
+} from '../../onboarding/api'
+import {
+  emptyAnswers,
+  type OnboardingAnswers,
+  type OnboardingCatalogs,
+  type OnboardingSummary,
+} from '../../onboarding/types'
+import {
+  LIMITS,
+  apiErrorKey,
+  answersWithDefaults,
+  fieldErrorsFor,
+  findIncompleteStep,
+  hasErrors,
+  stepOverLimit,
+  stepPayload,
+  validateStep,
+  type FieldErrors,
+} from '../../onboarding/validation'
+import { useRouter } from '../../router/useRouter'
+import { AuthPageLayout } from '../auth/AuthPageLayout'
+import { OnboardingResult } from './OnboardingResult'
+import { OnboardingWizard } from './OnboardingWizard'
+
+type Mode = 'loading' | 'load_error' | 'form' | 'review' | 'completed'
+
+function clampStep(value: number): number {
+  if (!Number.isFinite(value)) return 1
+  return Math.min(Math.max(Math.trunc(value), 1), LIMITS.totalSteps)
+}
+
+function focusFirstInvalid() {
+  window.requestAnimationFrame(() => {
+    const target = document.querySelector<HTMLElement>(
+      '[aria-invalid="true"] input:not([disabled]), '
+      + '[aria-invalid="true"] textarea:not([disabled]), '
+      + '[aria-invalid="true"] button:not([disabled]), '
+      + 'input[aria-invalid="true"], textarea[aria-invalid="true"]',
+    )
+    target?.focus()
+  })
+}
+
+export function OnboardingPage() {
+  const { t } = useI18n()
+  const { navigate } = useRouter()
+  const { user, signIn, signOut } = useAuth()
+  const [reloadToken, setReloadToken] = useState(0)
+  const [mode, setMode] = useState<Mode>('loading')
+  const [catalogs, setCatalogs] = useState<OnboardingCatalogs | null>(null)
+  const [answers, setAnswers] = useState<OnboardingAnswers>(emptyAnswers)
+  const [step, setStep] = useState(1)
+  const [errors, setErrors] = useState<FieldErrors>({})
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [formError, setFormError] = useState<string>()
+  const [summary, setSummary] = useState<OnboardingSummary | null>(null)
+  const [resultError, setResultError] = useState<string>()
+  const [busy, setBusy] = useState(false)
+  const [canComplete, setCanComplete] = useState(false)
+
+  const handleAuthError = useCallback((error: unknown): boolean => {
+    if (!(error instanceof ApiError) || error.status !== 401) return false
+    signOut()
+    navigate('/login', { replace: true })
+    return true
+  }, [navigate, signOut])
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    const load = async () => {
+      const [nextCatalogs, state] = await Promise.all([
+        getCatalogs(controller.signal),
+        getOnboardingState(controller.signal),
+      ])
+      if (controller.signal.aborted) return
+
+      setCatalogs(nextCatalogs)
+      setAnswers(answersWithDefaults(state.answers))
+      setCanComplete(state.can_complete)
+      setErrors({})
+      setSaved(false)
+
+      if (state.status === 'completed') {
+        const nextSummary = await getSummary(controller.signal)
+        if (controller.signal.aborted) return
+        setSummary(nextSummary)
+        setMode('completed')
+        return
+      }
+
+      if (state.current_step > LIMITS.totalSteps) {
+        if (state.can_complete) {
+          const nextSummary = await getSummary(controller.signal)
+          if (controller.signal.aborted) return
+          setSummary(nextSummary)
+          setStep(LIMITS.totalSteps)
+          setMode('review')
+        } else {
+          setStep(findIncompleteStep(answersWithDefaults(state.answers)))
+          setFormError('onboarding.error.onboarding_incomplete')
+          setMode('form')
+        }
+        return
+      }
+
+      setStep(clampStep(state.current_step))
+      setMode('form')
+    }
+
+    void load().catch((error: unknown) => {
+      if (controller.signal.aborted) return
+      if (handleAuthError(error)) return
+      setResultError(apiErrorKey(error))
+      setMode('load_error')
+    })
+
+    return () => controller.abort()
+  }, [handleAuthError, reloadToken])
+
+  const updateAnswers = useCallback((patch: Partial<OnboardingAnswers>) => {
+    setAnswers((current) => ({ ...current, ...patch }))
+    setErrors((current) => {
+      const next = { ...current }
+      for (const key of Object.keys(patch) as Array<keyof OnboardingAnswers>) {
+        delete next[key]
+      }
+      return next
+    })
+    setSaved(false)
+    setFormError(undefined)
+    setResultError(undefined)
+  }, [])
+
+  async function handleNext() {
+    if (saving || !catalogs) return
+    const nextErrors = validateStep(step, answers)
+    if (hasErrors(nextErrors)) {
+      setErrors(nextErrors)
+      focusFirstInvalid()
+      return
+    }
+
+    setSaving(true)
+    setSaved(false)
+    setFormError(undefined)
+    try {
+      const response = await saveStep(step, stepPayload(step, answers))
+      setSaved(true)
+      setCanComplete(response.can_complete)
+
+      if (step < LIMITS.totalSteps) {
+        setErrors({})
+        setStep(step + 1)
+        return
+      }
+
+      if (!response.can_complete) {
+        setStep(findIncompleteStep(answers))
+        setFormError('onboarding.error.onboarding_incomplete')
+        return
+      }
+
+      const nextSummary = await getSummary()
+      setSummary(nextSummary)
+      setStep(LIMITS.totalSteps)
+      setMode('review')
+    } catch (error) {
+      if (handleAuthError(error)) return
+      const fieldErrors = fieldErrorsFor(error, step)
+      if (hasErrors(fieldErrors)) {
+        setErrors(fieldErrors)
+        focusFirstInvalid()
+      } else {
+        setFormError(apiErrorKey(error))
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function handleBack() {
+    setErrors({})
+    setFormError(undefined)
+    setSaved(false)
+    setStep((current) => Math.max(current - 1, 1))
+  }
+
+  async function handleEdit(targetStep: number) {
+    if (busy) return
+    setResultError(undefined)
+
+    if (mode === 'review') {
+      setStep(clampStep(targetStep))
+      setMode('form')
+      return
+    }
+
+    setBusy(true)
+    try {
+      await restartOnboarding()
+      const state = await getOnboardingState()
+      setAnswers(answersWithDefaults(state.answers))
+      setCanComplete(state.can_complete)
+      setStep(clampStep(targetStep))
+      setErrors({})
+      setFormError(undefined)
+      setSaved(false)
+      setSummary(null)
+      setMode('form')
+      if (user) {
+        signIn({ ...user, onboardingCompleted: false })
+      }
+    } catch (error) {
+      if (handleAuthError(error)) return
+      setResultError(apiErrorKey(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleComplete() {
+    if (busy) return
+    setBusy(true)
+    setResultError(undefined)
+    try {
+      const response = await completeOnboarding()
+      if (user) {
+        signIn({ ...user, onboardingCompleted: true })
+      }
+      const nextSummary = summary
+        ? { ...summary, completed_at: response.onboarding_completed_at }
+        : await getSummary()
+      setSummary(nextSummary)
+      setCanComplete(false)
+      setMode('completed')
+    } catch (error) {
+      if (handleAuthError(error)) return
+      if (error instanceof ApiError && error.code === 'ONBOARDING_ALREADY_COMPLETED') {
+        try {
+          const nextSummary = await getSummary()
+          setSummary(nextSummary)
+          if (user) {
+            signIn({ ...user, onboardingCompleted: true })
+          }
+          setMode('completed')
+          return
+        } catch {
+          setResultError('onboarding.error.generic')
+          return
+        }
+      }
+      setResultError(apiErrorKey(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function renderContent() {
+    if (mode === 'loading') {
+      return (
+        <div className="grid gap-4" aria-busy="true">
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-2/3" />
+          <p className="type-body-sm text-ink-muted">{t('onboarding.loading')}</p>
+        </div>
+      )
+    }
+
+    if (mode === 'load_error') {
+      return (
+        <div className="grid gap-4">
+          <p role="alert" className="type-body-sm text-error">
+            {t(resultError ?? 'onboarding.loadError')}
+          </p>
+          <Button onClick={() => {
+            setMode('loading')
+            setResultError(undefined)
+            setReloadToken((value) => value + 1)
+          }}>
+            {t('onboarding.actions.retry')}
+          </Button>
+        </div>
+      )
+    }
+
+    if ((mode === 'review' || mode === 'completed') && summary) {
+      return (
+        <OnboardingResult
+          summary={summary}
+          completed={mode === 'completed'}
+          busy={busy}
+          error={resultError}
+          onEdit={mode === 'completed' || mode === 'review'
+            ? (target) => void handleEdit(target)
+            : undefined}
+          onComplete={mode === 'review' && canComplete
+            ? () => void handleComplete()
+            : undefined}
+          onContinue={mode === 'completed' ? () => navigate('/') : undefined}
+        />
+      )
+    }
+
+    if (mode === 'form' && catalogs) {
+      return (
+        <OnboardingWizard
+          catalogs={catalogs}
+          answers={answers}
+          step={step}
+          errors={errors}
+          saving={saving}
+          saved={saved}
+          overLimit={stepOverLimit(step, answers)}
+          formError={formError}
+          onAnswersChange={updateAnswers}
+          onBack={handleBack}
+          onNext={() => void handleNext()}
+        />
+      )
+    }
+
+    return null
+  }
+
+  return (
+    <AuthPageLayout title={t('onboarding.title')} wide>
+      <div className="grid gap-5">
+        <p className="type-body text-ink-2">{t('onboarding.intro')}</p>
+        {renderContent()}
+      </div>
+    </AuthPageLayout>
+  )
+}

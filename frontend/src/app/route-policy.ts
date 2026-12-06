@@ -13,7 +13,7 @@ export interface RouteDefinition {
   prefix?: boolean
 }
 
-export const ONBOARDING_GUARD_ENABLED = false
+export const ONBOARDING_GUARD_ENABLED = true
 
 export const routeDefinitions: RouteDefinition[] = [
   {
@@ -289,6 +289,7 @@ export function resolveRoute(
 
   if (
     onboardingGuardEnabled &&
+    auth.user.role !== 'admin' &&
     route.onboardingRequired &&
     !auth.user.onboardingCompleted &&
     !isOnboardingExempt(pathname)
