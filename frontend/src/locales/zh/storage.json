@@ -1,0 +1,29 @@
+{
+  "upload": "上传文件",
+  "quota": "存储空间",
+  "used": "已用 {used}，共 {total}",
+  "path": "文件夹路径",
+  "root": "所有文件",
+  "retry": "重试",
+  "empty": "文件夹为空",
+  "download": "下载",
+  "downloadFile": "下载 {name}",
+  "system": {
+    "name": "系统文件"
+  },
+  "status": {
+    "uploaded": "已上传",
+    "scanning": "正在扫描",
+    "parsing": "正在提取文本",
+    "ready": "就绪",
+    "failed": "处理失败",
+    "quarantined": "已隔离"
+  },
+  "error": {
+    "quota": "存储空间不足。",
+    "size": "文件超出大小限制。",
+    "type": "请选择 PDF、DOCX 或 Markdown 文件。",
+    "load": "无法加载存储空间。",
+    "upload": "无法上传文件，请重试。"
+  }
+}

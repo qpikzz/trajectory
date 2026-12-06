@@ -15,7 +15,9 @@ COPY src ./src
 COPY alembic.ini ./
 COPY migrations ./migrations
 
-RUN uv sync --locked --no-dev
+RUN uv sync --locked --no-dev \
+    && mkdir -p /var/lib/trajectory-documents/objects /var/lib/trajectory-documents/incoming /var/lib/trajectory-documents/results \
+    && chown 10001:10001 /var/lib/trajectory-documents/results
 
 EXPOSE 8000
 

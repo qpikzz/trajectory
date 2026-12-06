@@ -8,7 +8,7 @@
 
 - Доступ: auth; лимит `RATE_STORAGE_READ`.
 - Query: `parent_id` UUID/null; `include_system` boolean default true.
-- Ответ `200`: `{"nodes":[{"id":"uuid","parent_id":null,"kind":"folder|note|document","name":"...","name_key":null,"status":"indexed|null","size_bytes":0,"is_system":false,"version":1}],"next_cursor":null}`. `name` — пользовательское имя; для system node оно отсутствует и возвращается `name_key`. `version` — текущая версия узла для оптимистичного `PATCH`.
+- Ответ `200`: `{"nodes":[{"id":"uuid","parent_id":null,"kind":"folder|note|document","name":"...","name_key":null,"status":"ready|null","size_bytes":0,"is_system":false,"version":1,"document_id":"uuid|null"}],"next_cursor":null}`. `document_id` заполняется для документов. `name` — пользовательское имя; для system node оно отсутствует и возвращается `name_key`. `version` — текущая версия узла для оптимистичного `PATCH`.
 - `/system` добавляется read-only через виртуальные nodes для текущего пользователя.
 
 ## POST /api/v1/storage/nodes
@@ -34,22 +34,25 @@
 ## POST /api/v1/storage/documents
 
 - Auth + CSRF; лимиты `RATE_STORAGE_UPLOAD`, `STORAGE_MAX_FILE_BYTES`.
-- Multipart: `file`, `document_type=plan|rpd|textbook|schedule_image|other`, `parent_id?`, `indexed=true|false`.
+- Multipart: `file` (PDF, DOCX или Markdown), `document_type=plan|rpd|textbook|schedule_image|other`, `parent_id?`, `indexed?` (в BE-08-10-003 допускается только `false`). Файлы изображений относятся к отдельному сценарию.
+- Заголовок `X-Document-Size` содержит точный размер файла в байтах. Обязателен `Content-Length` всего multipart-запроса. Фактический размер файла должен совпасть с заявленным.
 - Response `202`: `{"document_id":"uuid","node_id":"uuid","status":"uploaded","size_bytes":0}`.
 - Atomic quota reservation precedes accepting bytes; path is never supplied by client.
-- Ошибки: `413 FILE_TOO_LARGE`, `413 QUOTA_EXCEEDED`, `415 FILE_TYPE_FORBIDDEN`, `422 VALIDATION_ERROR`, `404 NOT_FOUND`, `429 RATE_LIMITED`.
+- Ошибки: `408 UPLOAD_TIMEOUT`, `409 UPLOAD_EXPIRED`, `411 LENGTH_REQUIRED`, `413 FILE_TOO_LARGE`, `413 QUOTA_EXCEEDED`, `415 FILE_TYPE_FORBIDDEN`, `422 VALIDATION_ERROR`, `404 NOT_FOUND`, `429 RATE_LIMITED`.
 
 ## GET /api/v1/storage/documents/{document_id}
 
-- Auth; response metadata only: `id`, `name`, `document_type`, `size_bytes`, `status`, `indexed`, `failure_code`, timestamps. Terminal parse failure reports `failure_code=DOCUMENT_PROCESSING_FAILED`; quarantines expose a safe reason code, not scanner payload.
+- Auth; response metadata only: `id`, `node_id`, `name`, `document_type`, `size_bytes`, `status`, `indexed`, `failure_code`, timestamps. Статусы обработки `uploaded`, `scanning`, `parsing`, `ready`, `failed`, `quarantined`. Terminal parse failure reports `failure_code=DOCUMENT_PROCESSING_FAILED`; quarantines expose `DOCUMENT_QUARANTINED`.
 - Errors: `404 NOT_FOUND`.
 
 ## GET /api/v1/storage/documents/{document_id}/download
 
 - Auth; streams original as attachment, `X-Content-Type-Options: nosniff`, never inline.
-- Errors: `404 NOT_FOUND`, `409 DOCUMENT_QUARANTINED`.
+- Доступно для `ready`. Ошибки `404 NOT_FOUND`, `409 DOCUMENT_QUARANTINED`, `409 DOCUMENT_NOT_READY`.
 
 ## PATCH /api/v1/storage/documents/{document_id}/indexing
+
+Запланировано для этапа индексации.
 
 - Auth + CSRF; body `{"indexed":boolean}`.
 - Response `200`: updated flag and indexing state.

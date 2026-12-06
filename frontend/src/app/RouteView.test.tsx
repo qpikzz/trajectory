@@ -110,6 +110,46 @@ describe('RouteView', () => {
     }
   })
 
+  it('uploads a file into the selected folder and shows its processing status', async () => {
+    const user = userEvent.setup()
+    const folder = { id: 'notes-folder', kind: 'folder', name: 'Учёба', is_system: false }
+    let uploaded = false
+    clearCsrfToken()
+    const fetches = vi.spyOn(globalThis, 'fetch').mockImplementation(async (path, options) => {
+      if (path === '/api/v1/auth/csrf') return Response.json({ csrf_token: 'csrf-fixture' })
+      if (path === '/api/v1/storage/quota') {
+        return Response.json({ limit_bytes: 104857600, used_bytes: 0, reserved_bytes: 0, upload_allowed: true })
+      }
+      if (path === '/api/v1/storage/tree') return Response.json({ nodes: [folder] })
+      if (path === '/api/v1/storage/tree?parent_id=notes-folder') {
+        return Response.json({ nodes: uploaded ? [{
+          id: 'file-node', document_id: 'doc-1', kind: 'document', name: 'lecture.md',
+          status: 'parsing', size_bytes: 7, is_system: false,
+        }] : [] })
+      }
+      if (path === '/api/v1/storage/documents' && options?.method === 'POST') {
+        const headers = new Headers(options.headers)
+        expect(headers.get('X-Document-Size')).toBe('7')
+        expect(headers.get('X-CSRF-Token')).toBe('csrf-fixture')
+        expect((options.body as FormData).get('parent_id')).toBe('notes-folder')
+        uploaded = true
+        return Response.json({ document_id: 'doc-1' }, { status: 202 })
+      }
+      throw new Error('Unexpected request: ' + path)
+    })
+    try {
+      renderRoute('/storage', authenticatedUser)
+      await user.click(await screen.findByRole('button', { name: 'Учёба' }))
+      expect(await screen.findByText('Папка пуста')).toBeInTheDocument()
+      await user.upload(screen.getByLabelText('Загрузить файл'), new File(['# Topic'], 'lecture.md', { type: 'text/markdown' }))
+      expect(await screen.findByText('lecture.md')).toBeInTheDocument()
+      expect(screen.getByText('Извлекается текст')).toBeInTheDocument()
+    } finally {
+      clearCsrfToken()
+      fetches.mockRestore()
+    }
+  })
+
   it('shows a forbidden page for a regular user on an admin route', async () => {
     renderRoute('/admin', authenticatedUser)
 
