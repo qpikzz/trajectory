@@ -39,6 +39,8 @@
 
 ## GET /api/v1/profile/me
 
+Первый этап DEV-06-06-001 возвращает поля `username`, `display_name`, `avatar_id`, `privacy_mode`, `plan` и `plan_badge`. Для существующих аккаунтов без записи профиля используются `avatar_1` и `private`. Остальные поля относятся к полному профилю.
+
 - Доступ: `user`, `admin`.
 - Ответ `200`:
 
@@ -64,6 +66,8 @@
 - Ошибки: `401 UNAUTHENTICATED`, `429 RATE_LIMITED`.
 
 ## PATCH /api/v1/profile/me
+
+На этапе DEV-06-06-001 принимаются только `display_name` и `avatar_id`. Пустой объект, `null` в этих полях и любые дополнительные поля отклоняются с `422 VALIDATION_ERROR`.
 
 - Доступ: `user`, `admin`.
 - CSRF: обязателен.

@@ -82,6 +82,7 @@ class Settings(BaseSettings):
         "это",
     )
     rate_onboarding_save: PositiveInt = 60
+    rate_profile_patch: PositiveInt = 30
     rate_llm_onboarding: PositiveInt = 20
     llm_cache_ttl_days: PositiveInt = 30
 
