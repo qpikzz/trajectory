@@ -46,6 +46,44 @@ class Settings(BaseSettings):
     onboarding_age_tz: str = "Europe/Moscow"
     onboarding_age_refusal_limit: int = 3
     onboarding_age_block_hours: int = 24
+    onboarding_interest_max: PositiveInt = 5
+    onboarding_custom_interest_max: PositiveInt = 40
+    onboarding_who_other_max: PositiveInt = 60
+    onboarding_goal_max: PositiveInt = 500
+    onboarding_study_comment_max: PositiveInt = 300
+    onboarding_extra_info_max: PositiveInt = 1000
+    onboarding_clarification_max: PositiveInt = 2
+    onboarding_llm_calls_per_run: PositiveInt = 4
+    onboarding_restart_hours: PositiveInt = 24
+    onboarding_generic_min_length: PositiveInt = 15
+    onboarding_generic_min_unique_tokens: PositiveInt = 3
+    onboarding_goal_refusal_patterns: tuple[str, ...] = (
+        "нет",
+        "не знаю",
+        "пока не знаю",
+        "без понятия",
+        "не определился",
+        "не уверен",
+        "хз",
+        "n/a",
+        "none",
+        "-",
+    )
+    onboarding_generic_words: tuple[str, ...] = (
+        "хочу",
+        "стать",
+        "учиться",
+        "развиваться",
+        "много",
+        "всего",
+        "чего",
+        "что",
+        "как",
+        "это",
+    )
+    rate_onboarding_save: PositiveInt = 60
+    rate_llm_onboarding: PositiveInt = 20
+    llm_cache_ttl_days: PositiveInt = 30
 
     storage_node_name_max: int = 255
     storage_max_depth: int = 32

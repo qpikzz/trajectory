@@ -10,6 +10,7 @@ from ..auth_schemas import AgeCheckRequest, LoginRequest, RegisterRequest
 from ..config import Settings
 from ..deps import get_session, get_settings, require_csrf
 from ..services import accounts, sessions
+from ..services import onboarding as onboarding_service
 from ..services.age_policy import require_eligible_age
 from ..services.auth_rate import rate_limit, subject_ip
 from ..services.auth_validation import auth_error, normalize_email, normalize_username, username_reserved
@@ -104,13 +105,18 @@ async def login(
         user.password_hash = await run_in_threadpool(hasher.hash, payload.password)
 
     await sessions.issue_session(session, request, response, user, settings)
-    return {"status": "authenticated", "user": accounts.public_user(user)}
+    completed = await onboarding_service.is_completed(session, user.id)
+    return {
+        "status": "authenticated",
+        "user": accounts.public_user(user, onboarding_completed=completed),
+    }
 
 
 @router.get("/me")
 async def me(request: Request, session: AsyncSession = Depends(get_session)) -> dict:
     _, user = await sessions.active_session(request, session)
-    return {"user": accounts.public_user(user)}
+    completed = await onboarding_service.is_completed(session, user.id)
+    return {"user": accounts.public_user(user, onboarding_completed=completed)}
 
 
 @router.post("/logout", status_code=204, dependencies=[Depends(require_csrf)])

@@ -15,8 +15,10 @@ from .db import create_engine, create_sessionmaker, init_models
 from .errors import ApiError
 from .routers import auth as auth_router
 from .routers import notes as notes_router
+from .routers import onboarding as onboarding_router
 from .routers import storage as storage_router
 from .services.accounts import password_hasher
+from .services.onboarding_seed import seed_onboarding
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -30,6 +32,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI):
         await init_models(engine)
+        async with sessionmaker.begin() as session:
+            await seed_onboarding(session)
         try:
             yield
         finally:
@@ -60,7 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
         )
         if request.url.path.startswith("/api/"):
-            response.headers["Cache-Control"] = "no-store"
+            response.headers.setdefault("Cache-Control", "no-store")
         return response
 
     @app.exception_handler(ApiError)
@@ -106,6 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router.router)
     app.include_router(storage_router.router)
     app.include_router(notes_router.router)
+    app.include_router(onboarding_router.router)
     return app
 
 
