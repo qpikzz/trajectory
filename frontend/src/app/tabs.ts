@@ -8,6 +8,7 @@ export interface AppTab {
   routeKey: string
   path: string
   labelKey: string
+  title?: string
   lastActiveAt: number
 }
 
@@ -31,9 +32,10 @@ export function getShellRoute(pathname: string): RouteDefinition | null {
 }
 
 export function createTab(route: RouteDefinition, pathname: string): AppTab {
+  const path = normalizePath(pathname)
   return {
-    routeKey: route.id,
-    path: normalizePath(pathname),
+    routeKey: route.id === 'notes' && path !== route.path ? `note-${path.split('/').at(-1)}` : route.id,
+    path,
     labelKey: route.labelKey,
     lastActiveAt: Date.now(),
   }
@@ -70,19 +72,15 @@ export function readStoredTabs(): AppTab[] {
 
       const route = getShellRoute(item.path)
       const normalizedPath = normalizePath(item.path)
-      if (
-        !route ||
-        route.id !== item.routeKey ||
-        seen.has(normalizedPath)
-      ) {
+      if (!route || seen.has(normalizedPath)) {
         continue
       }
+      const tab = createTab(route, normalizedPath)
+      if (tab.routeKey !== item.routeKey) continue
 
       seen.add(normalizedPath)
       tabs.push({
-        routeKey: route.id,
-        path: normalizedPath,
-        labelKey: route.labelKey,
+        ...tab,
         lastActiveAt: item.lastActiveAt,
       })
 

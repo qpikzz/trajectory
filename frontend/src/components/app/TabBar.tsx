@@ -79,6 +79,7 @@ export function TabBar({ tabs, activePath, onActivate, onClose }: TabBarProps) {
     >
       {tabs.map((tab) => {
         const active = tab.path === activePath
+        const title = tab.title ?? t(tab.labelKey)
         return (
           <div
             key={tab.path}
@@ -100,11 +101,11 @@ export function TabBar({ tabs, activePath, onActivate, onClose }: TabBarProps) {
               onClick={() => onActivate(tab.path)}
               className="focus-ring flex h-10 min-w-0 items-center rounded-t-sm px-3 type-button"
             >
-              <span className="max-w-40 truncate">{t(tab.labelKey)}</span>
+              <span className="max-w-40 truncate">{title}</span>
             </button>
             <button
               type="button"
-              aria-label={t('app.tabs.close', { name: t(tab.labelKey) })}
+              aria-label={t('app.tabs.close', { name: title })}
               title={t('common.actions.close')}
               onClick={() => onClose(tab.path)}
               className="focus-ring flex h-10 w-8 items-center justify-center rounded-sm text-ink-muted hover:text-ink"

@@ -120,6 +120,7 @@ describe('RouteView', () => {
       if (path === '/api/v1/storage/quota') {
         return Response.json({ limit_bytes: 104857600, used_bytes: 0, reserved_bytes: 0, upload_allowed: true })
       }
+      if (typeof path === 'string' && path.startsWith('/api/v1/notes?')) return Response.json({ items: [], next_cursor: null })
       if (path === '/api/v1/storage/tree') return Response.json({ nodes: [folder] })
       if (path === '/api/v1/storage/tree?parent_id=notes-folder') {
         return Response.json({ nodes: uploaded ? [{
@@ -139,7 +140,8 @@ describe('RouteView', () => {
     })
     try {
       renderRoute('/storage', authenticatedUser)
-      await user.click(await screen.findByRole('button', { name: 'Учёба' }))
+      await user.click(await screen.findByText('Учёба'))
+      await user.click(screen.getByRole('button', { name: 'Открыть' }))
       expect(await screen.findByText('Папка пуста')).toBeInTheDocument()
       await user.upload(screen.getByLabelText('Загрузить файл'), new File(['# Topic'], 'lecture.md', { type: 'text/markdown' }))
       expect(await screen.findByText('lecture.md')).toBeInTheDocument()

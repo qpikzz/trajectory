@@ -1,177 +1,274 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { useAuth } from '../../auth/useAuth'
-import { Button, Card, EmptyState, Icon, ProgressBar, Skeleton } from '../../components/ui'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { Button, Input, Modal } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
-import { ApiError } from '../../lib/api'
-import { getStorage, uploadDocument, type StorageNode } from './api'
+import { notePath } from '../app/note-path'
+import { getStorage, getStorageNodes, type Quota, type StorageNode } from './api'
+import { DocumentUpload, DocumentStatus } from './DocumentUpload'
+import {
+  createFolder, createNote, getNote, getNotes, removeFolder, removeNote,
+  renameFolder, storageErrorKey, updateNote,
+  type NoteSummary,
+} from '../app/storage-api'
 
-type StorageView = Awaited<ReturnType<typeof getStorage>>
-const pending = new Set(['uploaded', 'scanning', 'parsing'])
+type Entry = { kind: 'note'; note: NoteSummary } | { kind: 'node'; node: StorageNode }
+type Action = { kind: 'new-folder' | 'new-note' } | { kind: 'rename' | 'remove'; entry: Entry }
 
-function formatBytes(bytes: number, locale: string) {
-  const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte']
-  const order = bytes < 1024 ? 0 : Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), 3)
-  return new Intl.NumberFormat(locale, {
-    style: 'unit', unit: units[order], maximumFractionDigits: 1,
-  }).format(bytes / 1024 ** order)
-}
+const pendingDocument = new Set(['uploaded', 'scanning', 'parsing'])
+const entryId = (entry: Entry) => entry.kind === 'note' ? entry.note.id : entry.node.id
 
-function DocumentStorage() {
-  const { t, locale } = useI18n()
+export function StoragePage({ notesOnly = false, openTab, onChange }: {
+  notesOnly?: boolean
+  openTab: (path: string) => boolean
+  onChange: () => void
+}) {
+  const { t } = useI18n()
   const [folders, setFolders] = useState<StorageNode[]>([])
-  const [view, setView] = useState<StorageView | null>(null)
-  const [loadError, setLoadError] = useState(false)
-  const [uploadError, setUploadError] = useState<string>()
-  const [uploading, setUploading] = useState(false)
-  const [refresh, setRefresh] = useState(0)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const uploadRef = useRef<AbortController | null>(null)
-  const parentId = folders.at(-1)?.id
+  const parentId = folders.at(-1)?.id ?? null
+  const [entries, setEntries] = useState<Entry[]>([])
+  const [uploadActive, setUploadActive] = useState(false)
+  const [quota, setQuota] = useState<Quota | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [revision, setRevision] = useState(0)
+  const [selectedId, setSelectedId] = useState('')
+  const [action, setAction] = useState<Action | null>(null)
+  const [name, setName] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const treeRef = useRef<HTMLUListElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const requestFocus = useRef(false)
 
   useEffect(() => {
-    const controller = new AbortController()
-    let timer: ReturnType<typeof setTimeout> | undefined
-    async function load() {
+    const request = new AbortController()
+    let poll: ReturnType<typeof setTimeout> | undefined
+    const loadNodes = () => notesOnly
+      ? getStorageNodes(parentId ?? undefined, request.signal).then(({ nodes }) => ({ nodes, quota: null }))
+      : getStorage(parentId ?? undefined, request.signal)
+
+    async function load(knownNotes?: NoteSummary[]) {
       try {
-        const updated = await getStorage(parentId, controller.signal)
-        if (controller.signal.aborted) return
-        setView(updated)
-        setLoadError(false)
-        if (updated.nodes.some((node) => node.status && pending.has(node.status))) {
-          timer = setTimeout(() => void load(), 1500)
+        const [view, notes] = await Promise.all([
+          loadNodes(),
+          knownNotes ?? getNotes(parentId, request.signal),
+        ])
+        const { nodes, quota: nextQuota } = view
+        if (request.signal.aborted) return
+        const items: Entry[] = [
+          ...nodes.filter((node) => node.kind !== 'note' && (!notesOnly || node.kind === 'folder'))
+            .map((node): Entry => ({ kind: 'node', node })),
+          ...notes.map((note): Entry => ({ kind: 'note', note })),
+        ]
+        setEntries(items)
+        setSelectedId((id) => items.some((item) => entryId(item) === id) ? id : items[0] ? entryId(items[0]) : '')
+        setQuota(nextQuota)
+        setError('')
+        if (!notesOnly && nodes.some((node) => node.status && pendingDocument.has(node.status))) {
+          poll = setTimeout(() => void load(notes), 1500)
         }
-      } catch {
-        if (!controller.signal.aborted) setLoadError(true)
+      } catch (failure) {
+        if (!request.signal.aborted) setError(storageErrorKey(failure))
+      } finally {
+        if (!request.signal.aborted) setLoading(false)
       }
     }
+
     void load()
     return () => {
-      controller.abort()
-      clearTimeout(timer)
+      request.abort()
+      clearTimeout(poll)
     }
-  }, [parentId, refresh])
+  }, [parentId, notesOnly, revision])
 
-  useEffect(() => () => uploadRef.current?.abort(), [])
+  useEffect(() => {
+    if (loading || !requestFocus.current) return
+    requestFocus.current = false
+    const item = treeRef.current?.querySelector<HTMLElement>('[tabindex="0"]')
+    if (item) item.focus()
+    else headingRef.current?.focus()
+  }, [loading])
 
-  function navigate(next: StorageNode[]) {
-    setView(null)
-    setLoadError(false)
-    setUploadError(undefined)
+  const label = (entry: Entry) => entry.kind === 'note'
+    ? entry.note.title
+    : entry.node.name ?? t(entry.node.name_key ?? 'storage.system.my_data')
+
+  function reload() {
+    setLoading(true)
+    setError('')
+    setRevision((value) => value + 1)
+  }
+
+  function goToFolder(next: StorageNode[]) {
+    if (uploadActive || (next.at(-1)?.id ?? null) === parentId) return
+    setLoading(true)
+    setError('')
     setFolders(next)
   }
 
-  async function onFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file || uploadRef.current) return
+  const close = useCallback(() => {
+    if (!busy) setAction(null)
+  }, [busy])
 
-    const controller = new AbortController()
-    uploadRef.current = controller
-    setUploading(true)
-    setUploadError(undefined)
-    try {
-      await uploadDocument(file, parentId, controller.signal)
-      if (!controller.signal.aborted) setRefresh((value) => value + 1)
-    } catch (error) {
-      if (controller.signal.aborted) return
-      const code = error instanceof ApiError ? error.code : ''
-      const messages: Record<string, string> = {
-        QUOTA_EXCEEDED: 'storage.error.quota',
-        FILE_TOO_LARGE: 'storage.error.size',
-        FILE_TYPE_FORBIDDEN: 'storage.error.type',
-        RATE_LIMITED: 'auth.error.rate_limited',
-      }
-      setUploadError(messages[code] ?? 'storage.error.upload')
-    } finally {
-      uploadRef.current = null
-      if (!controller.signal.aborted) setUploading(false)
+  const activate = (entry: Entry) => {
+    if (entry.kind === 'note') {
+      openTab(notePath(entry.note.id))
+    } else if (entry.node.kind === 'folder' && !entry.node.is_system) {
+      requestFocus.current = true
+      goToFolder([...folders, entry.node])
     }
   }
 
-  const used = view ? view.quota.used_bytes + view.quota.reserved_bytes : 0
+  function navigateTree(event: KeyboardEvent, entry: Entry, index: number) {
+    const step = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: entries.length - 1 }[event.key]
+    if (step !== undefined) {
+      event.preventDefault()
+      treeRef.current?.querySelectorAll<HTMLButtonElement>('[role="treeitem"]')[step]?.focus()
+    } else if (event.key === 'Enter' || (event.key === 'ArrowRight' && entry.kind === 'node')) {
+      event.preventDefault()
+      activate(entry)
+    } else if (event.key === 'ArrowLeft' && parentId) {
+      event.preventDefault()
+      requestFocus.current = true
+      setSelectedId(parentId)
+      goToFolder(folders.slice(0, -1))
+    }
+  }
+
+  function start(next: Action) {
+    setName(next.kind === 'rename' ? label(next.entry) : '')
+    setActionError('')
+    setAction(next)
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (!action || busy) return
+    const value = name.trim()
+    if (!value && action.kind !== 'remove') {
+      setActionError('storage.errors.name')
+      return
+    }
+    setBusy(true)
+    setActionError('')
+    try {
+      switch (action.kind) {
+        case 'new-folder': {
+          const folder = await createFolder(value, parentId)
+          setSelectedId(folder.id)
+          break
+        }
+        case 'new-note': {
+          const note = await createNote(value, parentId)
+          setSelectedId(note.id)
+          openTab(notePath(note.id))
+          break
+        }
+        case 'rename': {
+          const { entry } = action
+          if (entry.kind === 'note') {
+            const note = await getNote(entry.note.id)
+            await updateNote(note.id, note.etag, { title: value })
+          } else {
+            await renameFolder(entry.node, value)
+          }
+          break
+        }
+        case 'remove': {
+          const { entry } = action
+          if (entry.kind === 'note') await removeNote(entry.note.id)
+          else await removeFolder(entry.node.id)
+          break
+        }
+      }
+      setAction(null)
+      requestFocus.current = true
+      reload()
+      onChange()
+    } catch (failure) {
+      setActionError(storageErrorKey(failure))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const selected = entries.find((entry) => entryId(entry) === selectedId)
+  const editable = selected && (selected.kind === 'note' ||
+    (selected.node.kind === 'folder' && !selected.node.is_system))
+  const titleKey = notesOnly ? 'app.sections.notes' : 'app.sections.storage'
 
   return (
-    <div className="mx-auto w-full max-w-reading space-y-5 px-4 py-6 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="type-h2 text-ink">{t('app.sections.storage')}</h1>
-        <input ref={inputRef} type="file" accept=".pdf,.docx,.md" className="hidden"
-          aria-label={t('storage.upload')} onChange={(event) => void onFile(event)} />
-        <Button onClick={() => inputRef.current?.click()} loading={uploading}
-          disabled={!view?.quota.upload_allowed}>
-          {t('storage.upload')}
-        </Button>
+    <section className="space-y-4">
+      <h1 ref={headingRef} tabIndex={-1} className="type-title">{t(titleKey)}</h1>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => start({ kind: 'new-folder' })}>{t('storage.newFolder')}</Button>
+        <Button onClick={() => start({ kind: 'new-note' })}>{t('storage.newNote')}</Button>
+        <Button variant="ghost" disabled={!editable || loading || !!error}
+          onClick={() => selected && activate(selected)}>{t('storage.open')}</Button>
+        <Button variant="ghost" disabled={!editable || loading || !!error}
+          onClick={() => selected && start({ kind: 'rename', entry: selected })}>{t('storage.rename')}</Button>
+        <Button variant="ghost" disabled={!editable || loading || !!error}
+          onClick={() => selected && start({ kind: 'remove', entry: selected })}>{t('storage.remove')}</Button>
       </div>
-      {uploadError && <p role="alert" className="type-body-sm text-error">{t(uploadError)}</p>}
-      {view && (
-        <Card className="space-y-2 border border-border">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="type-body font-medium text-ink">{t('storage.quota')}</h2>
-            <p className="type-body-sm text-ink-2">
-              {t('storage.used', { used: formatBytes(used, locale), total: formatBytes(view.quota.limit_bytes, locale) })}
-            </p>
-          </div>
-          <ProgressBar value={used} max={view.quota.limit_bytes} label={t('storage.quota')} />
-          {!view.quota.upload_allowed && <p className="type-caption text-error">{t('storage.error.quota')}</p>}
-        </Card>
+      {!notesOnly && (
+        <DocumentUpload key={parentId ?? 'root'} parentId={parentId ?? undefined}
+          quota={loading || error ? null : quota} onUploaded={reload} onUploadingChange={setUploadActive} />
       )}
-      <Card className="space-y-3 border border-border">
-        <nav className="flex flex-wrap items-center gap-1" aria-label={t('storage.path')}>
-          <Button size="sm" variant="ghost" disabled={uploading || folders.length === 0} onClick={() => navigate([])}>
-            {t('storage.root')}
+      <nav aria-label={t('storage.folderPath')} className="flex flex-wrap gap-2">
+        <Button size="sm" variant="ghost" disabled={uploadActive || !parentId} onClick={() => goToFolder([])}>
+          {t('storage.root')}
+        </Button>
+        {folders.map((folder, index) => (
+          <Button key={folder.id} size="sm" variant="ghost" disabled={uploadActive} aria-current={folder.id === parentId ? 'location' : undefined}
+            onClick={() => goToFolder(folders.slice(0, index + 1))}>
+            {folder.name}
           </Button>
-          {folders.map((folder, index) => (
-            <Button key={folder.id} size="sm" variant="ghost" disabled={uploading || index === folders.length - 1}
-              onClick={() => navigate(folders.slice(0, index + 1))}>
-              {folder.name}
+        ))}
+      </nav>
+      {loading ? <p role="status">{t('common.states.loading')}</p> : error ? (
+        <div role="alert">
+          <p>{t(error)}</p>
+          <Button variant="ghost" onClick={reload}>{t('storage.retry')}</Button>
+        </div>
+      ) : entries.length ? (
+        <ul ref={treeRef} role="tree" aria-label={t(titleKey)} className="space-y-1">
+          {entries.map((entry, index) => {
+            const id = entryId(entry)
+            const isSelected = selectedId === id
+            const kind = entry.kind === 'note' ? 'note' : entry.node.kind
+            const readOnly = entry.kind === 'node' && (entry.node.is_system || entry.node.kind === 'document')
+            return (
+              <li key={id} role="none">
+                <button type="button" role="treeitem" aria-selected={isSelected}
+                  aria-disabled={readOnly || undefined} tabIndex={isSelected ? 0 : -1}
+                  aria-expanded={entry.kind === 'node' && entry.node.kind === 'folder' && !readOnly ? false : undefined}
+                  onFocus={() => setSelectedId(id)} onClick={() => setSelectedId(id)}
+                  onDoubleClick={() => activate(entry)}
+                  onKeyDown={(event) => navigateTree(event, entry, index)}
+                  className={`focus-ring flex min-h-11 w-full flex-wrap items-center gap-2 rounded-sm border border-border-subtle px-3 text-left ${isSelected ? 'bg-bg-raised' : 'bg-surface'}`}>
+                  <span className="type-caption text-ink-muted">{t(`storage.kind.${kind}`)}</span>
+                  <span className="break-all type-body">{label(entry)}</span>
+                </button>
+                {entry.kind === 'node' && <DocumentStatus node={entry.node} name={label(entry)} />}
+              </li>
+            )
+          })}
+        </ul>
+      ) : <p>{t('storage.empty')}</p>}
+      {action ? (
+        <Modal open onClose={close} title={t(`storage.dialog.${action.kind}`)}>
+          <form onSubmit={(event) => void submit(event)} className="space-y-4">
+            {action.kind === 'remove' ? (
+              <p>{t('storage.confirmRemove', { name: label(action.entry) })}</p>
+            ) : (
+              <Input label={t('storage.name')} value={name} onChange={(event) => setName(event.target.value)} required />
+            )}
+            {actionError ? <p role="alert" className="text-error">{t(actionError)}</p> : null}
+            <Button type="submit" loading={busy} variant={action.kind === 'remove' ? 'destructive' : 'primary'}>
+              {t(action.kind === 'remove' ? 'storage.remove' : 'storage.confirm')}
             </Button>
-          ))}
-        </nav>
-        {loadError && (
-          <div className="space-y-2">
-            <p role="alert" className="type-body-sm text-error">{t('storage.error.load')}</p>
-            <Button variant="secondary" onClick={() => setRefresh((value) => value + 1)}>{t('storage.retry')}</Button>
-          </div>
-        )}
-        {!view && !loadError && <Skeleton className="h-10 w-full" />}
-        {view && view.nodes.length === 0 && <EmptyState title={t('storage.empty')} />}
-        {view && view.nodes.length > 0 && (
-          <ul className="divide-y divide-border">
-            {view.nodes.map((node) => {
-              const name = node.name_key ? t(node.name_key) : node.name
-              return (
-                <li key={node.id} className="flex min-h-12 flex-wrap items-center justify-between gap-2 py-2">
-                  {node.kind === 'folder' && !node.is_system ? (
-                    <Button size="sm" variant="ghost" disabled={uploading}
-                      leadingIcon={<Icon name="storage" />} onClick={() => navigate([...folders, node])}>
-                      <span className="break-all">{name}</span>
-                    </Button>
-                  ) : <span className="min-w-0 break-all type-body-sm text-ink">{name}</span>}
-                  {node.status && (
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span role="status" className="type-caption text-ink-2">
-                        {t('storage.status.' + node.status)}
-                      </span>
-                      <span className="type-caption text-ink-muted">{formatBytes(node.size_bytes, locale)}</span>
-                      {node.status === 'ready' && node.document_id && (
-                        <a className="focus-ring rounded-sm px-2 py-1 type-button text-teal-500"
-                          aria-label={t('storage.downloadFile', { name: name ?? '' })}
-                          href={'/api/v1/storage/documents/' + node.document_id + '/download'}>
-                          {t('storage.download')}
-                        </a>
-                      )}
-                    </div>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </Card>
-    </div>
+          </form>
+        </Modal>
+      ) : null}
+    </section>
   )
-}
-
-export function StoragePage() {
-  const { user } = useAuth()
-  return user ? <DocumentStorage key={user.id} /> : null
 }

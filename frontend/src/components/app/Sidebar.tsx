@@ -118,7 +118,8 @@ export function Sidebar({
         {navRoutes.map((route) => {
           const active =
             activePath === route.path ||
-            (route.id === 'settings' && activePath.startsWith('/settings/'))
+            (route.id === 'settings' && activePath.startsWith('/settings/')) ||
+            (route.id === 'notes' && activePath.startsWith('/notes/'))
           const label = t(route.labelKey)
           return (
             <a
