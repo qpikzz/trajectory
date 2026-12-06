@@ -1,0 +1,421 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useI18n } from '../../i18n/useI18n'
+import type {
+  OnboardingAnswers,
+  OnboardingCatalogs,
+} from '../../onboarding/types'
+import { LIMITS, type FieldErrors } from '../../onboarding/validation'
+import { Button, Chip, ProgressBar } from '../../components/ui'
+import { OptionGroup } from '../../components/onboarding/OptionGroup'
+import { TextField } from '../../components/onboarding/TextField'
+import { charCount } from '../../lib/text'
+
+interface OnboardingWizardProps {
+  catalogs: OnboardingCatalogs
+  answers: OnboardingAnswers
+  step: number
+  errors: FieldErrors
+  saving: boolean
+  saved: boolean
+  overLimit: boolean
+  formError?: string
+  onAnswersChange: (patch: Partial<OnboardingAnswers>) => void
+  onBack: () => void
+  onNext: () => void
+}
+
+const INTEREST_GROUPS = ['stem', 'humanities', 'creative', 'practical'] as const
+const STEP_KEYS = [
+  'who',
+  'interests',
+  'primary',
+  'goal',
+  'studyTime',
+  'studyStatus',
+  'tone',
+  'extra',
+] as const
+
+export function OnboardingWizard({
+  catalogs,
+  answers,
+  step,
+  errors,
+  saving,
+  saved,
+  overLimit,
+  formError,
+  onAnswersChange,
+  onBack,
+  onNext,
+}: OnboardingWizardProps) {
+  const { t } = useI18n()
+  const [query, setQuery] = useState('')
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const stepKey = STEP_KEYS[step - 1] ?? 'who'
+  const stepTitle = t(`onboarding.steps.${stepKey}.title`)
+
+  useEffect(() => {
+    headingRef.current?.focus()
+  }, [step])
+
+  const selectedIds = answers.interest_area_ids
+  const customCount = charCount(answers.custom_interest ?? '') > 0 ? 1 : 0
+  const totalInterests = selectedIds.length + customCount
+  const atLimit = totalInterests >= LIMITS.interestMax
+
+  const filteredGroups = useMemo(() => {
+    const normalized = query.normalize('NFKC').trim().toLocaleLowerCase()
+    return INTEREST_GROUPS.map((group) => ({
+      group,
+      areas: catalogs.interest_areas.filter((area) => {
+        if (area.group !== group) return false
+        if (!normalized) return true
+        return t(area.name_key).toLocaleLowerCase().includes(normalized)
+          || area.slug.includes(normalized)
+      }),
+    })).filter((item) => item.areas.length > 0)
+  }, [catalogs.interest_areas, query, t])
+
+  const whoOptions = catalogs.who_types.map((item) => ({
+    id: item.id,
+    label: t(item.name_key),
+  }))
+  const studyTimeOptions = catalogs.study_times.map((item) => ({
+    id: item.id,
+    label: t(item.label_key),
+  }))
+  const studyStatusOptions = catalogs.study_statuses.map((item) => ({
+    id: item.id,
+    label: t(item.label_key),
+  }))
+  const toneOptions = catalogs.tones.map((item) => ({
+    id: item.id,
+    label: t(item.label_key),
+  }))
+
+  const primaryOptions = catalogs.interest_areas
+    .filter((area) => selectedIds.includes(area.id))
+    .map((area) => ({ id: area.id, label: t(area.name_key) }))
+
+  function toggleInterest(id: string) {
+    const selected = selectedIds.includes(id)
+    if (selected) {
+      const next = selectedIds.filter((item) => item !== id)
+      onAnswersChange({
+        interest_area_ids: next,
+        primary_interest_area_id: next.length === 1
+          ? next[0]
+          : answers.primary_interest_area_id === id
+            ? null
+            : answers.primary_interest_area_id,
+      })
+      return
+    }
+    if (atLimit) return
+    const next = [...selectedIds, id]
+    onAnswersChange({
+      interest_area_ids: next,
+      primary_interest_area_id: next.length === 1
+        ? next[0]
+        : answers.primary_interest_area_id,
+    })
+  }
+
+  function renderStep() {
+    if (step === 1) {
+      return (
+        <div className="grid gap-5">
+          <OptionGroup
+            legend={t('onboarding.steps.who.title')}
+            hint={t('onboarding.steps.who.hint')}
+            name="who_type"
+            options={whoOptions}
+            value={answers.who_type}
+            error={errors.who_type ? t(errors.who_type) : undefined}
+            hideLegend
+            onChange={(value) => onAnswersChange({
+              who_type: value,
+              who_other: value === 'other' ? answers.who_other : null,
+            })}
+          />
+          {answers.who_type === 'other' ? (
+            <TextField
+              label={t('onboarding.steps.who.otherLabel')}
+              value={answers.who_other ?? ''}
+              placeholder={t('onboarding.steps.who.otherPlaceholder')}
+              hint={t('onboarding.steps.who.otherHint', { max: LIMITS.whoOther })}
+              error={errors.who_other ? t(errors.who_other) : undefined}
+              onChange={(value) => onAnswersChange({ who_other: value })}
+            />
+          ) : null}
+        </div>
+      )
+    }
+
+    if (step === 2) {
+      return (
+        <div className="grid gap-5">
+          <p className="type-body-sm text-ink-muted">
+            {t('onboarding.steps.interests.hint', { max: LIMITS.interestMax })}
+          </p>
+          <TextField
+            label={t('onboarding.steps.interests.searchLabel')}
+            value={query}
+            placeholder={t('onboarding.steps.interests.searchPlaceholder')}
+            onChange={setQuery}
+          />
+          <p className="type-caption text-ink-muted" aria-live="polite">
+            {t('onboarding.steps.interests.selected', {
+              count: totalInterests,
+              max: LIMITS.interestMax,
+            })}
+          </p>
+          {errors.interest_area_ids ? (
+            <p role="alert" className="type-body-sm text-error">
+              {t(errors.interest_area_ids)}
+            </p>
+          ) : null}
+          <div className="grid gap-4">
+            {filteredGroups.map(({ group, areas }) => (
+              <fieldset key={group} className="grid gap-2">
+                <legend className="type-body-sm font-medium text-ink-2">
+                  {t(`catalog.interest_group.${group}`)}
+                </legend>
+                <div className="flex flex-wrap gap-2">
+                  {areas.map((area) => {
+                    const selected = selectedIds.includes(area.id)
+                    return (
+                      <Chip
+                        key={area.id}
+                        selected={selected}
+                        disabled={!selected && atLimit}
+                        onClick={() => toggleInterest(area.id)}
+                      >
+                        {t(area.name_key)}
+                      </Chip>
+                    )
+                  })}
+                </div>
+              </fieldset>
+            ))}
+            {filteredGroups.length === 0 ? (
+              <div className="rounded-sm border border-border-subtle bg-bg-raised p-4">
+                <p className="type-body text-ink">{t('onboarding.steps.interests.noResults')}</p>
+                <p className="mt-1 type-body-sm text-ink-muted">
+                  {t('onboarding.steps.interests.noResultsHint')}
+                </p>
+              </div>
+            ) : null}
+          </div>
+          <TextField
+            label={t('onboarding.steps.interests.customLabel')}
+            value={answers.custom_interest ?? ''}
+            placeholder={t('onboarding.steps.interests.customPlaceholder')}
+            hint={t('onboarding.steps.interests.customHint', {
+              max: LIMITS.interestMax,
+              maxLength: LIMITS.customInterest,
+            })}
+            error={errors.custom_interest ? t(errors.custom_interest) : undefined}
+            onChange={(value) => onAnswersChange({ custom_interest: value })}
+          />
+        </div>
+      )
+    }
+
+    if (step === 3) {
+      const onlyCustom = selectedIds.length === 0
+      return (
+        <div className="grid gap-5">
+          <p className="type-body-sm text-ink-muted">
+            {t('onboarding.steps.primary.hint')}
+          </p>
+          {selectedIds.length === 1 ? (
+            <p className="rounded-sm border border-border-subtle bg-bg-raised p-4 type-body-sm text-ink-2">
+              {t('onboarding.steps.primary.single')}
+            </p>
+          ) : null}
+          {onlyCustom ? (
+            <p className="rounded-sm border border-border-subtle bg-bg-raised p-4 type-body-sm text-ink-2">
+              {t('onboarding.steps.primary.customOnly')}
+            </p>
+          ) : null}
+          {primaryOptions.length > 1 ? (
+            <OptionGroup
+              legend={t('onboarding.steps.primary.title')}
+              name="primary_interest_area_id"
+              options={primaryOptions}
+              value={answers.primary_interest_area_id}
+              error={errors.primary_interest_area_id
+                ? t(errors.primary_interest_area_id)
+                : undefined}
+              hideLegend
+              onChange={(value) => onAnswersChange({
+                primary_interest_area_id: value,
+              })}
+            />
+          ) : null}
+        </div>
+      )
+    }
+
+    if (step === 4) {
+      return (
+        <div className="grid gap-5">
+          <p className="type-body-sm text-ink-muted">
+            {t('onboarding.steps.goal.hint')}
+          </p>
+          <TextField
+            label={t('onboarding.steps.goal.title')}
+            value={answers.goal_text ?? ''}
+            placeholder={t('onboarding.steps.goal.placeholder')}
+            optional={t('onboarding.steps.goal.optional')}
+            multiline
+            maxLength={LIMITS.goal}
+            error={errors.goal_text ? t(errors.goal_text) : undefined}
+            onChange={(value) => onAnswersChange({ goal_text: value })}
+          />
+          {charCount(answers.goal_text ?? '') === 0 ? (
+            <p className="type-caption text-ink-muted">
+              {t('onboarding.steps.goal.undefined')}
+            </p>
+          ) : null}
+        </div>
+      )
+    }
+
+    if (step === 5) {
+      return (
+        <OptionGroup
+          legend={t('onboarding.steps.studyTime.title')}
+          hint={t('onboarding.steps.studyTime.hint')}
+          name="study_time"
+          options={studyTimeOptions}
+          value={answers.study_time}
+          error={errors.study_time ? t(errors.study_time) : undefined}
+          hideLegend
+          onChange={(value) => onAnswersChange({ study_time: value })}
+        />
+      )
+    }
+
+    if (step === 6) {
+      return (
+        <div className="grid gap-5">
+          <OptionGroup
+            legend={t('onboarding.steps.studyStatus.title')}
+            hint={t('onboarding.steps.studyStatus.hint')}
+            name="study_status"
+            options={studyStatusOptions}
+            value={answers.study_status}
+            error={errors.study_status ? t(errors.study_status) : undefined}
+            hideLegend
+            onChange={(value) => onAnswersChange({ study_status: value })}
+          />
+          <TextField
+            label={t('onboarding.steps.studyStatus.commentLabel')}
+            value={answers.study_comment ?? ''}
+            placeholder={t('onboarding.steps.studyStatus.commentPlaceholder')}
+            hint={t('onboarding.steps.studyStatus.commentHint', {
+              max: LIMITS.studyComment,
+            })}
+            optional={t('onboarding.steps.goal.optional')}
+            multiline
+            maxLength={LIMITS.studyComment}
+            error={errors.study_comment ? t(errors.study_comment) : undefined}
+            onChange={(value) => onAnswersChange({ study_comment: value })}
+          />
+        </div>
+      )
+    }
+
+    if (step === 7) {
+      return (
+        <OptionGroup
+          legend={t('onboarding.steps.tone.title')}
+          hint={t('onboarding.steps.tone.hint')}
+          name="tone"
+          options={toneOptions}
+          value={answers.tone}
+          error={errors.tone ? t(errors.tone) : undefined}
+          hideLegend
+          onChange={(value) => onAnswersChange({ tone: value })}
+        />
+      )
+    }
+
+    return (
+      <div className="grid gap-5">
+        <p className="type-body-sm text-ink-muted">
+          {t('onboarding.steps.extra.hint')}
+        </p>
+        <TextField
+          label={t('onboarding.steps.extra.title')}
+          value={answers.extra_info ?? ''}
+          placeholder={t('onboarding.steps.extra.placeholder')}
+          optional={t('onboarding.steps.extra.optional', { max: LIMITS.extraInfo })}
+          multiline
+          rows={6}
+          maxLength={LIMITS.extraInfo}
+          error={errors.extra_info ? t(errors.extra_info) : undefined}
+          onChange={(value) => onAnswersChange({ extra_info: value })}
+        />
+      </div>
+    )
+  }
+
+  return (
+    <div className="grid gap-6">
+      <div className="grid gap-2">
+        <div className="flex items-center justify-between gap-3">
+          <p className="type-caption text-ink-muted">
+            {t('onboarding.progress', {
+              current: step,
+              total: LIMITS.totalSteps,
+            })}
+          </p>
+          <p aria-live="polite" className="type-caption text-ink-muted">
+            {saved ? t('onboarding.save.saved') : saving ? t('onboarding.save.saving') : ''}
+          </p>
+        </div>
+        <ProgressBar
+          value={step}
+          max={LIMITS.totalSteps}
+          label={t('onboarding.title')}
+          showValue={false}
+        />
+      </div>
+
+      <h2 ref={headingRef} tabIndex={-1} className="type-h3">
+        {stepTitle}
+      </h2>
+
+      {renderStep()}
+
+      {formError ? (
+        <p role="alert" className="type-body-sm text-error">
+          {t(formError)}
+        </p>
+      ) : null}
+
+      <div className="flex flex-wrap justify-between gap-3 border-t border-border-subtle pt-4">
+        <Button
+          variant="ghost"
+          onClick={onBack}
+          disabled={step === 1 || saving}
+        >
+          {t('onboarding.actions.back')}
+        </Button>
+        <Button
+          onClick={onNext}
+          loading={saving}
+          disabled={overLimit || saving}
+        >
+          {step === LIMITS.totalSteps
+            ? t('onboarding.actions.review')
+            : t('onboarding.actions.next')}
+        </Button>
+      </div>
+    </div>
+  )
+}

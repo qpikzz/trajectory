@@ -1,0 +1,151 @@
+{
+  "title": "Onboarding",
+  "intro": "Answer a few questions so we can match the pace and advice to you.",
+  "progress": "Step {current} of {total}",
+  "actions": {
+    "next": "Next",
+    "review": "Review",
+    "back": "Back",
+    "complete": "Complete",
+    "continueToApp": "Go to the app",
+    "edit": "Edit",
+    "restart": "Start over",
+    "retry": "Retry"
+  },
+  "save": {
+    "saving": "Saving…",
+    "saved": "Saved"
+  },
+  "steps": {
+    "who": {
+      "title": "Who are you?",
+      "hint": "Pick one option. It helps us choose examples and workload.",
+      "otherLabel": "Tell us about yourself",
+      "otherPlaceholder": "For example: studying design at college",
+      "otherHint": "No more than {max} characters",
+      "required": "Choose an option",
+      "otherRequired": "Tell us who you are"
+    },
+    "interests": {
+      "title": "Areas of interest",
+      "hint": "Choose up to {max} areas. If yours is missing, add your own.",
+      "searchLabel": "Search areas",
+      "searchPlaceholder": "For example, mathematics or music",
+      "selected": "{count} of {max} selected",
+      "noResults": "Nothing found",
+      "noResultsHint": "Try another query or add your own area.",
+      "customLabel": "Your own area",
+      "customPlaceholder": "For example: urban studies",
+      "customHint": "Counts as one of {max} areas, no more than {maxLength} characters",
+      "limit": "You can choose no more than {max} areas"
+    },
+    "primary": {
+      "title": "Main area",
+      "hint": "Choose the area that interests you most.",
+      "single": "You have one area, so it is selected as the main one automatically.",
+      "customOnly": "If only your own area is selected, there is no need to choose a main one.",
+      "required": "Choose a main area"
+    },
+    "goal": {
+      "title": "Your goal for the next 3–5 years",
+      "hint": "Optional step. Write it in your own words or skip it.",
+      "placeholder": "For example: become a software engineer and build useful services",
+      "optional": "Optional",
+      "undefined": "Your goal is not defined yet — that is fine, you can return to it later."
+    },
+    "studyTime": {
+      "title": "How much time per day can you study?",
+      "hint": "Choose a realistic option: you can change it later.",
+      "required": "Choose an option"
+    },
+    "studyStatus": {
+      "title": "How are things with your studies right now?",
+      "hint": "Choose the closest option. This is not a grade, but a guide for support.",
+      "commentLabel": "Comment",
+      "commentPlaceholder": "What is important to know about your study situation?",
+      "commentHint": "Optional, no more than {max} characters",
+      "required": "Choose an option"
+    },
+    "tone": {
+      "title": "How should we talk to you?",
+      "hint": "You can change the tone at any time.",
+      "required": "Choose an option"
+    },
+    "extra": {
+      "title": "Additional information",
+      "hint": "Anything that helps us understand your situation. Optional step.",
+      "placeholder": "For example: preparing for exams while studying and working",
+      "optional": "Optional, no more than {max} characters"
+    }
+  },
+  "who": {
+    "school_middle": "Middle school student",
+    "school_senior": "High school student",
+    "uni_first": "First-year university student",
+    "uni_senior": "Senior university student",
+    "other": "Other"
+  },
+  "study_time": {
+    "lt_1h": "Less than an hour",
+    "h1_2": "1–2 hours",
+    "h3_4": "3–4 hours",
+    "h5_6": "5–6 hours",
+    "h7_8": "7–8 hours",
+    "h8_plus": "More than 8 hours"
+  },
+  "study_status": {
+    "excellent": "Going great, I keep up and want more",
+    "ok": "Mostly fine, but there is room to improve",
+    "formal": "Studying because I have to, without much interest",
+    "behind": "I have fallen behind and accumulated gaps",
+    "failing": "It is very hard and many things are not working out"
+  },
+  "tone": {
+    "supportive": "Supportive",
+    "motivational": "Motivational",
+    "factual": "Factual and businesslike"
+  },
+  "result": {
+    "title": "Here is what we understood",
+    "completeHint": "Check your answers. If everything is correct, complete the onboarding.",
+    "completedHint": "Onboarding is complete. You can edit your answers later.",
+    "goal": "Goal",
+    "goalUndefined": "Goal is not defined yet",
+    "interests": "Areas of interest",
+    "noInterests": "No areas selected",
+    "primary": "Main",
+    "studyTime": "Time per day",
+    "studyStatus": "Studies right now",
+    "tone": "Communication tone",
+    "completedAt": "Completed {date}",
+    "restartTooSoon": "You can retake onboarding once every 24 hours."
+  },
+  "loading": "Loading onboarding…",
+  "loadError": "Could not load the onboarding. Please try again.",
+  "error": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "Cannot reach the server. Check your connection and try again.",
+    "validation_error": "Check the fields and try again.",
+    "who_required": "Choose an option.",
+    "who_other_too_long": "No more than 60 characters.",
+    "interest_required": "Choose at least one area.",
+    "interest_limit_exceeded": "You can choose no more than 5 areas.",
+    "interest_invalid": "Choose an area from the list.",
+    "custom_interest_too_long": "No more than 40 characters.",
+    "primary_interest_invalid": "The main area must be one of the selected areas.",
+    "goal_too_long": "No more than 500 characters.",
+    "study_time_required": "Choose an option.",
+    "study_status_required": "Choose an option.",
+    "study_comment_too_long": "No more than 300 characters.",
+    "tone_required": "Choose an option.",
+    "extra_info_too_long": "No more than 1000 characters.",
+    "text_rejected": "Rephrase the text: it contains disallowed content.",
+    "onboarding_incomplete": "Fill in the required steps.",
+    "onboarding_restart_too_soon": "You can retake onboarding once every 24 hours.",
+    "onboarding_already_completed": "Onboarding is already complete.",
+    "rate_limited": "Too many requests. Please try later.",
+    "csrf_invalid": "The request was rejected. Refresh the page and try again.",
+    "unauthenticated": "Sign-in required.",
+    "internal_error": "Something went wrong. Please try later."
+  }
+}

@@ -1,23 +1,50 @@
 import { authEntryCatalogs } from './auth-entry-catalogs'
 import appEn from '../locales/en/app.json'
 import authEn from '../locales/en/auth.json'
+import catalogEn from '../locales/en/catalog.json'
 import commonEn from '../locales/en/common.json'
 import dashboardEn from '../locales/en/dashboard.json'
+import onboardingEn from '../locales/en/onboarding.json'
 import appRu from '../locales/ru/app.json'
 import authRu from '../locales/ru/auth.json'
+import catalogRu from '../locales/ru/catalog.json'
 import commonRu from '../locales/ru/common.json'
 import dashboardRu from '../locales/ru/dashboard.json'
+import onboardingRu from '../locales/ru/onboarding.json'
 import appZh from '../locales/zh/app.json'
 import authZh from '../locales/zh/auth.json'
+import catalogZh from '../locales/zh/catalog.json'
 import commonZh from '../locales/zh/common.json'
 import dashboardZh from '../locales/zh/dashboard.json'
+import onboardingZh from '../locales/zh/onboarding.json'
 
 export const LOCALE_STORAGE_KEY = 'trajectory.locale'
 
 export const catalogs = {
-  ru: { common: commonRu, app: appRu, dashboard: dashboardRu, auth: authRu },
-  en: { common: commonEn, app: appEn, dashboard: dashboardEn, auth: authEn },
-  zh: { common: commonZh, app: appZh, dashboard: dashboardZh, auth: authZh },
+  ru: {
+    common: commonRu,
+    app: appRu,
+    dashboard: dashboardRu,
+    auth: authRu,
+    catalog: catalogRu,
+    onboarding: onboardingRu,
+  },
+  en: {
+    common: commonEn,
+    app: appEn,
+    dashboard: dashboardEn,
+    auth: authEn,
+    catalog: catalogEn,
+    onboarding: onboardingEn,
+  },
+  zh: {
+    common: commonZh,
+    app: appZh,
+    dashboard: dashboardZh,
+    auth: authZh,
+    catalog: catalogZh,
+    onboarding: onboardingZh,
+  },
 } as const
 
 export type Locale = keyof typeof catalogs

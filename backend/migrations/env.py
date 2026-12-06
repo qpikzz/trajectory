@@ -16,6 +16,14 @@ from trajectory_backend.auth_models import (
 )
 from trajectory_backend.config import Settings
 from trajectory_backend.db import Base, create_engine, normalize_database_url
+from trajectory_backend.onboarding_models import (
+    InterestArea,
+    OnboardingAnswers,
+    OnboardingProgress,
+    StudentProfile,
+    StudentType,
+    UserGoal,
+)
 
 AUTH_TABLES = {
     model.__tablename__
@@ -24,14 +32,22 @@ AUTH_TABLES = {
         AuthAttemptState, AuthRateCounter, ServerSession, AdminBootstrapMarker,
     )
 }
+ONBOARDING_TABLES = {
+    model.__tablename__
+    for model in (
+        InterestArea, StudentType, OnboardingProgress, OnboardingAnswers,
+        UserGoal, StudentProfile,
+    )
+}
+MIGRATED_TABLES = AUTH_TABLES | ONBOARDING_TABLES
 
 
 def include_name(name, type_, parent_names):
-    return type_ != "table" or name in AUTH_TABLES
+    return type_ != "table" or name in MIGRATED_TABLES
 
 
 def include_object(obj, name, type_, reflected, compare_to):
-    return type_ != "table" or name in AUTH_TABLES
+    return type_ != "table" or name in MIGRATED_TABLES
 
 
 def migrate(connection):

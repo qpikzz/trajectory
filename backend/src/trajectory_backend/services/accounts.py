@@ -211,12 +211,12 @@ async def authenticate(
     return user
 
 
-def public_user(user: User) -> dict:
+def public_user(user: User, *, onboarding_completed: bool = False) -> dict:
     return {
         "id": user.id,
         "username": user.username,
         "display_name": user.display_name,
         "role": user.role,
         "plan": user.plan,
-        "onboarding_completed": False,
+        "onboarding_completed": onboarding_completed,
     }

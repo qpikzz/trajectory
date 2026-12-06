@@ -5,10 +5,10 @@ import { AppLoading } from '../components/app/AppLoading'
 import { useI18n } from '../i18n/useI18n'
 import { AdminPlaceholderPage } from '../pages/app/AdminPlaceholderPage'
 import { HomePage } from '../pages/app/HomePage'
-import { PublicPlaceholderPage } from '../pages/app/PublicPlaceholderPage'
 import { SectionPlaceholderPage } from '../pages/app/SectionPlaceholderPage'
 import { LoginPage } from '../pages/auth/LoginPage'
 import { RegisterPage } from '../pages/auth/RegisterPage'
+import { OnboardingPage } from '../pages/onboarding/OnboardingPage'
 import { UiKitPage } from '../pages/dev/UiKitPage'
 import { ForbiddenPage, NotFoundPage } from '../pages/errors/ErrorPages'
 import { Navigate } from '../router/Navigate'
@@ -45,12 +45,7 @@ function RouteContent({ route }: { route: RouteDefinition }) {
   }
 
   if (route.id === 'onboarding') {
-    return (
-      <PublicPlaceholderPage
-        titleKey="app.sections.onboarding"
-        descriptionKey="app.onboarding.description"
-      />
-    )
+    return <OnboardingPage />
   }
 
   if (route.id === 'admin') {

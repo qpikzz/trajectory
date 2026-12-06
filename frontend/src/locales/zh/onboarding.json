@@ -1,0 +1,151 @@
+{
+  "title": "入学问卷",
+  "intro": "回答几个问题，我们会据此调整学习节奏和建议。",
+  "progress": "第 {current} 步，共 {total} 步",
+  "actions": {
+    "next": "下一步",
+    "review": "查看结果",
+    "back": "返回",
+    "complete": "完成",
+    "continueToApp": "进入应用",
+    "edit": "修改",
+    "restart": "重新填写",
+    "retry": "重试"
+  },
+  "save": {
+    "saving": "正在保存…",
+    "saved": "已保存"
+  },
+  "steps": {
+    "who": {
+      "title": "你是谁？",
+      "hint": "请选择一个选项，这有助于我们挑选合适的例子和负担。",
+      "otherLabel": "介绍一下自己",
+      "otherPlaceholder": "例如：在学院学习设计",
+      "otherHint": "不超过 {max} 个字符",
+      "required": "请选择一项",
+      "otherRequired": "请填写你的身份"
+    },
+    "interests": {
+      "title": "兴趣领域",
+      "hint": "最多选择 {max} 个领域。如果没有合适的，可以添加自己的。",
+      "searchLabel": "搜索领域",
+      "searchPlaceholder": "例如：数学或音乐",
+      "selected": "已选择 {count} / {max}",
+      "noResults": "没有找到结果",
+      "noResultsHint": "试试其他关键词，或添加自己的领域。",
+      "customLabel": "自定义领域",
+      "customPlaceholder": "例如：城市研究",
+      "customHint": "计入 {max} 个领域之一，不超过 {maxLength} 个字符",
+      "limit": "最多只能选择 {max} 个领域"
+    },
+    "primary": {
+      "title": "主要领域",
+      "hint": "选择你最感兴趣的领域。",
+      "single": "你只选择了一个领域，已自动设为主要的领域。",
+      "customOnly": "如果只选择了自定义领域，则无需选择主要领域。",
+      "required": "请选择主要领域"
+    },
+    "goal": {
+      "title": "未来 3–5 年的目标",
+      "hint": "可选步骤。可以用自己的话填写，也可以跳过。",
+      "placeholder": "例如：成为软件工程师并做出有用的服务",
+      "optional": "可选",
+      "undefined": "目标暂未确定——这很正常，之后可以再回来填写。"
+    },
+    "studyTime": {
+      "title": "你每天愿意花多少时间学习？",
+      "hint": "请选择现实可行的选项，之后可以修改。",
+      "required": "请选择一项"
+    },
+    "studyStatus": {
+      "title": "目前学习情况怎么样？",
+      "hint": "请选择最接近的选项。这不是评价，而是支持的参考。",
+      "commentLabel": "备注",
+      "commentPlaceholder": "关于你的学习情况，有什么需要告诉我们的？",
+      "commentHint": "可选，不超过 {max} 个字符",
+      "required": "请选择一项"
+    },
+    "tone": {
+      "title": "你希望我们怎样和你交流？",
+      "hint": "语气随时可以修改。",
+      "required": "请选择一项"
+    },
+    "extra": {
+      "title": "补充信息",
+      "hint": "任何有助于我们了解你的情况的信息。可选步骤。",
+      "placeholder": "例如：一边学习一边工作，正在准备考试",
+      "optional": "可选，不超过 {max} 个字符"
+    }
+  },
+  "who": {
+    "school_middle": "初中生",
+    "school_senior": "高中生",
+    "uni_first": "大学一年级学生",
+    "uni_senior": "大学高年级学生",
+    "other": "其他"
+  },
+  "study_time": {
+    "lt_1h": "不到一小时",
+    "h1_2": "1–2 小时",
+    "h3_4": "3–4 小时",
+    "h5_6": "5–6 小时",
+    "h7_8": "7–8 小时",
+    "h8_plus": "超过 8 小时"
+  },
+  "study_status": {
+    "excellent": "很好，我跟得上并且想学更多",
+    "ok": "整体还可以，但有提升空间",
+    "formal": "只是按要求学习，兴趣不大",
+    "behind": "落下了不少，有欠账",
+    "failing": "非常吃力，很多事情做不好"
+  },
+  "tone": {
+    "supportive": "支持型",
+    "motivational": "激励型",
+    "factual": "务实、就事论事"
+  },
+  "result": {
+    "title": "我们了解到的信息",
+    "completeHint": "请检查答案。如果都没问题，就完成问卷。",
+    "completedHint": "问卷已完成。之后可以修改答案。",
+    "goal": "目标",
+    "goalUndefined": "目标暂未确定",
+    "interests": "兴趣领域",
+    "noInterests": "未选择领域",
+    "primary": "主要",
+    "studyTime": "每天时间",
+    "studyStatus": "目前学习",
+    "tone": "交流语气",
+    "completedAt": "完成于 {date}",
+    "restartTooSoon": "每 24 小时可以重新填写一次问卷。"
+  },
+  "loading": "正在加载问卷…",
+  "loadError": "无法加载问卷，请重试。",
+  "error": {
+    "generic": "出了点问题，请重试。",
+    "network": "无法连接服务器。请检查网络后重试。",
+    "validation_error": "请检查填写内容后重试。",
+    "who_required": "请选择一项。",
+    "who_other_too_long": "不超过 60 个字符。",
+    "interest_required": "请至少选择一个领域。",
+    "interest_limit_exceeded": "最多只能选择 5 个领域。",
+    "interest_invalid": "请从列表中选择领域。",
+    "custom_interest_too_long": "不超过 40 个字符。",
+    "primary_interest_invalid": "主要领域必须是已选择的领域之一。",
+    "goal_too_long": "不超过 500 个字符。",
+    "study_time_required": "请选择一项。",
+    "study_status_required": "请选择一项。",
+    "study_comment_too_long": "不超过 300 个字符。",
+    "tone_required": "请选择一项。",
+    "extra_info_too_long": "不超过 1000 个字符。",
+    "text_rejected": "请修改文本：包含不允许的内容。",
+    "onboarding_incomplete": "请填写必填步骤。",
+    "onboarding_restart_too_soon": "每 24 小时可以重新填写一次问卷。",
+    "onboarding_already_completed": "问卷已经完成。",
+    "rate_limited": "请求过多，请稍后再试。",
+    "csrf_invalid": "请求被拒绝。请刷新页面后重试。",
+    "unauthenticated": "需要登录。",
+    "internal_error": "出了点问题，请稍后再试。"
+  }
+}

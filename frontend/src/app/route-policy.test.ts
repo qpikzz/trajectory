@@ -96,6 +96,19 @@ describe('resolveRoute', () => {
       ).kind,
     ).toBe('render')
   })
+
+  it('exempts an admin from the onboarding guard', () => {
+    expect(
+      resolveRoute(
+        '/chat',
+        {
+          status: 'authenticated',
+          user: { ...authenticatedAdmin.user!, onboardingCompleted: false },
+        },
+        { onboardingGuardEnabled: true },
+      ).kind,
+    ).toBe('render')
+  })
 })
 
 describe('isOnboardingExempt', () => {

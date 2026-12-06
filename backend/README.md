@@ -44,6 +44,11 @@ uv run pytest -q
 | `NOTE_TITLE_MAX_CHARS`, `NOTE_MAX_BYTES` | Лимиты заметки | 200 / 1000000 |
 | `NOTE_LINKS_PER_NOTE`, `NOTE_VERSION_COUNT` | Ссылки и история версий | 200 / 20 |
 | `NOTE_SEARCH_QUERY_MAX`, `NOTES_PAGE_SIZE` | Поиск и пагинация | 100 / 50 |
+| `ONBOARDING_INTEREST_MAX`, `ONBOARDING_CUSTOM_INTEREST_MAX` | Лимит областей и тега «прочее» | 5 / 40 |
+| `ONBOARDING_WHO_OTHER_MAX`, `ONBOARDING_GOAL_MAX` | Тексты шагов «Кто ты» и цели | 60 / 500 |
+| `ONBOARDING_STUDY_COMMENT_MAX`, `ONBOARDING_EXTRA_INFO_MAX` | Комментарий и доп. информация | 300 / 1000 |
+| `ONBOARDING_RESTART_HOURS` | Пауза между перепрохождениями | 24 |
+| `RATE_ONBOARDING_SAVE` | Сохранений шага в минуту на пользователя | 60 |
 
 Для изменяющих запросов в production настройте доверенные origin в
 `ALLOWED_ORIGINS`. В dev при пустом списке принимается origin самого API.
@@ -79,6 +84,18 @@ uv run pytest -q
 - `POST /api/v1/auth/age-check`, `POST /api/v1/auth/register`,
   `GET /api/v1/auth/username-availability`, `POST /api/v1/auth/login`,
   `GET /api/v1/auth/me` и `POST /api/v1/auth/logout`.
+- `GET /api/v1/onboarding/catalogs` (ETag, `304`) и справочник 26 областей
+  интересов, типов «Кто ты», времени, состояния учёбы и тона.
+- `GET /api/v1/onboarding/state`, `PUT /api/v1/onboarding/answers`,
+  `POST /api/v1/onboarding/complete`, `POST /api/v1/onboarding/restart` и
+  `GET /api/v1/onboarding/summary`. Ответы хранятся по попыткам, шаг
+  сохраняется идемпотентно, анкету можно прервать и продолжить.
+- При завершении анкеты тип студента определяется по правилам из шага 6
+  (`excellent→driven`, `ok→diligent`, `formal→pragmatic`,
+  `behind/failing→struggling`) и сохраняется только во внутренней
+  `student_profile` с `source=fallback`.
+- Свободные тексты нормализуются NFKC, очищаются от управляющих и
+  zero-width/bidi символов, проверяются по лимитам и фильтру инъекций.
 
 Для проверки паролей используется список SHA-256 от 10 000 распространённых
 паролей (casefold). Источник — SecLists, `Passwords/Common-Credentials/10k-most-common.txt`,
@@ -92,5 +109,9 @@ uv run pytest -q
   репозитории. RLS-политики требуют отдельной миграции.
 - Rate limiting из `security-baseline.md` и загрузка документов (`BE-08-10-003`)
   в этот блок не входят.
+- LLM-части анкеты (`BE-07-07-004`), `age_refusal`, `llm_cache` и
+  `onboarding_clarification` в этот блок не входят: цель предлагается
+  вручную, уточнения и классификация через GigaChat будут добавлены позже.
+  До этого тип студента всегда получает `source=fallback`.
 - Новые пользователи остаются в `pending` до подтверждения почты из BE-08-04-006.
   До этой задачи вход с обязательным вторым фактором возвращает `503`.
