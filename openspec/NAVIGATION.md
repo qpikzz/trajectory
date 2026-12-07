@@ -81,6 +81,7 @@
 | [sprint-1/DEV-03-001.md](./reports/sprint-1/DEV-03-001.md) | Отчёт по блоку DEV-03-001 |
 | [sprint-1/SPECS-learning-core.md](./reports/sprint-1/SPECS-learning-core.md) | Спецификации ядра обучения и геймификации, блок `spec-03-024` |
 | [sprint-1/SPECS-user-legal.md](./reports/sprint-1/SPECS-user-legal.md) | Настройки, i18n, согласия/приватность, тарифы, app-shell, guide и admin |
+| [sprint-1/AN-05-01-003.md](./reports/sprint-1/AN-05-01-003.md) | Отчёт по блоку AN-05-01-003: анализ 70 анкет ЦА по сырому JSON, кросс-таблицы, инсайты, персоны и сценарии |
 | [sprint-1/UX-04-03.md](./reports/sprint-1/UX-04-03.md) | Отчёт по блоку UX-04-03: токены, темы, шрифты и базовые компоненты |
 | [sprint-1/BE-04-10-001.md](./reports/sprint-1/BE-04-10-001.md) | Отчёт по блоку BE-04-10-001: виртуальная ФС, заметки, ETag и безопасность Markdown |
 | [sprint-1/FE-05-05-001.md](./reports/sprint-1/FE-05-05-001.md) | Отчёт по блоку FE-05-05-001: каркас приложения, защитники маршрутов, страницы ошибок и заглушки |
