@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pydantic import PositiveInt, SecretStr
+from pydantic import PositiveFloat, PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -87,6 +87,17 @@ class Settings(BaseSettings):
     rate_profile_patch: PositiveInt = 30
     rate_llm_onboarding: PositiveInt = 20
     llm_cache_ttl_days: PositiveInt = 30
+
+    llm_model_free: str = ""
+    llm_model_plus: str = ""
+    llm_model_pro: str = ""
+    gigachat_free_model_set: tuple[str, ...] = ()
+    gigachat_credentials: SecretStr = SecretStr("")
+    gigachat_scope: str = "GIGACHAT_API_PERS"
+    gigachat_auth_url: str = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"
+    gigachat_api_url: str = "https://gigachat.devices.sberbank.ru/api/v1/chat/completions"
+    gigachat_timeout_seconds: PositiveFloat = 30.0
+    gigachat_ca_bundle: Path | None = None
 
     chat_message_max_chars: PositiveInt = 4000
     chat_context_window: PositiveInt = 12
