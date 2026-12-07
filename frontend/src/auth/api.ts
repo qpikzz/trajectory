@@ -109,8 +109,9 @@ export async function logout() {
     await postAuth('/logout')
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error
+  } finally {
+    clearCsrfToken()
   }
-  clearCsrfToken()
 }
 
 export async function checkAge(value: string) {
