@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TABS_STORAGE_KEY } from '../../app/tabs'
 import { clearCsrfToken } from '../../auth/api'
@@ -40,6 +40,24 @@ describe('UserMenu', () => {
     expect(button).toHaveFocus()
   })
 
+  it('changes the interface language from the menu', () => {
+    renderWithProviders(<UserMenu />)
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Меню пользователя' }),
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Меню пользователя' })
+    const language = within(dialog).getByRole('combobox', { name: 'Язык' })
+
+    expect(within(language).getByRole('option', { name: 'Русский' })).toHaveAttribute('lang', 'ru')
+    expect(within(language).getByRole('option', { name: 'English' })).toHaveAttribute('lang', 'en')
+    expect(within(language).getByRole('option', { name: '中文' })).toHaveAttribute('lang', 'zh')
+
+    fireEvent.change(language, { target: { value: 'en' } })
+
+    expect(document.documentElement.lang).toBe('en')
+  })
+
   it('logs out, clears session data and navigates to login', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(Response.json({ csrf_token: 'csrf-fixture' }))
@@ -72,5 +90,35 @@ describe('UserMenu', () => {
     expect(new Headers(logoutRequest.headers).get('X-CSRF-Token')).toBe('csrf-fixture')
     expect(window.sessionStorage.getItem(TABS_STORAGE_KEY)).toBeNull()
     expect(window.sessionStorage.getItem('other')).toBeNull()
+  })
+
+  it('still clears local state and caches when the logout request fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    const deleteCache = vi.fn().mockResolvedValue(true)
+    vi.stubGlobal('caches', {
+      keys: vi.fn().mockResolvedValue(['trajectory-static']),
+      delete: deleteCache,
+    })
+    window.sessionStorage.setItem(TABS_STORAGE_KEY, 'stored-tabs')
+    window.sessionStorage.setItem('other', 'value')
+
+    renderWithProviders(
+      <>
+        <UserMenu />
+        <AuthProbe />
+      </>,
+    )
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Меню пользователя' }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Выйти' }))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-status')).toHaveTextContent('anonymous')
+    })
+    expect(window.sessionStorage.getItem(TABS_STORAGE_KEY)).toBeNull()
+    expect(window.sessionStorage.getItem('other')).toBeNull()
+    expect(deleteCache).toHaveBeenCalledWith('trajectory-static')
   })
 })

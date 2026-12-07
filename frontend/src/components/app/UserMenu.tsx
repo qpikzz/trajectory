@@ -7,8 +7,8 @@ import { useI18n } from '../../i18n/useI18n'
 import { useRouter } from '../../router/useRouter'
 import { cn } from '../../lib/cn'
 import { Icon } from '../ui/Icon'
+import { LanguageSwitcher } from '../ui/LanguageSwitcher'
 import { ThemeToggle } from '../ui/ThemeToggle'
-import { useToast } from '../ui/useToast'
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -45,7 +45,6 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
   const { user, signOut } = useAuth()
   const { locale, t } = useI18n()
   const { navigate } = useRouter()
-  const { showToast } = useToast()
   const [open, setOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -105,9 +104,7 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
     try {
       if (!clearDevAuth(user)) await logout()
     } catch {
-      showToast(t('auth.error.logout'), { variant: 'error' })
-      setSigningOut(false)
-      return
+      // The server session may be unreachable; local sign-out still proceeds.
     }
 
     clearStoredTabs()
@@ -186,6 +183,8 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
           </div>
 
           <ThemeToggle />
+
+          <LanguageSwitcher />
 
           <button
             type="button"
