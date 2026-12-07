@@ -9,7 +9,8 @@
       "passwordRequired": "Введите пароль",
       "passwordMaxLength": "Введите не более 128 символов",
       "submit": "Войти",
-      "register": "Создать аккаунт"
+      "noAccount": "Нет аккаунта?",
+      "register": "Зарегистрироваться"
     },
     "register": {
       "title": "Регистрация",

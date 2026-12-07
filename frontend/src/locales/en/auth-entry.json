@@ -9,7 +9,8 @@
       "passwordRequired": "Enter your password",
       "passwordMaxLength": "Enter no more than 128 characters",
       "submit": "Sign in",
-      "register": "Create an account"
+      "noAccount": "Don't have an account?",
+      "register": "Sign up"
     },
     "register": {
       "title": "Create an account",

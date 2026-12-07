@@ -103,19 +103,59 @@ export function RegisterPage() {
   return (
     <AuthPageLayout title={t('auth.register.title')}>
       <ol aria-label={t('auth.register.steps')} className="mb-6 grid grid-cols-3 gap-2">
-        {steps.map((item, index) => (
-          <li
-            key={item}
-            aria-current={step === item ? 'step' : undefined}
-            className={cn(
-              'border-t-2 pt-2 type-caption wrap-break-word',
-              index <= steps.indexOf(step) ? 'border-teal-500 text-teal-500' : 'border-border-subtle text-ink-muted',
-              item === step ? 'font-semibold' : '',
-            )}
-          >
-            {t(item === 'pending' && testRegistration ? 'auth.register.doneStep' : 'auth.register.step.' + item)}
-          </li>
-        ))}
+        {steps.map((item, index) => {
+          const currentIndex = steps.indexOf(step)
+          const current = step === item
+          const completed = index < currentIndex
+          const canGoBack = completed && step !== 'pending'
+          return (
+            <li key={item}>
+              <button
+                type="button"
+                disabled={!canGoBack}
+                onClick={() => {
+                  if (item === 'age') goToAge()
+                }}
+                title={canGoBack ? t('auth.register.back') : undefined}
+                aria-current={current ? 'step' : undefined}
+                className={cn(
+                  'motion-standard focus-ring flex h-full w-full flex-col justify-center rounded-sm border px-2.5 py-2 text-left',
+                  current
+                    ? 'border-teal-500 bg-teal-100'
+                    : completed
+                      ? 'border-teal-500 bg-transparent'
+                      : 'border-border-subtle bg-transparent',
+                  canGoBack ? 'hover:bg-teal-100' : 'disabled:cursor-default',
+                )}
+              >
+                <span className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      'flex size-6 shrink-0 items-center justify-center rounded-pill type-caption',
+                      current || completed
+                        ? 'bg-teal-500 text-ink-on-teal'
+                        : 'bg-bg-raised text-ink-muted',
+                    )}
+                  >
+                    {index + 1}
+                  </span>
+                  <span
+                    className={cn(
+                      'type-caption wrap-break-word',
+                      current
+                        ? 'font-semibold text-teal-500'
+                        : completed
+                          ? 'text-teal-500'
+                          : 'text-ink-muted',
+                    )}
+                  >
+                    {t(item === 'pending' && testRegistration ? 'auth.register.doneStep' : 'auth.register.step.' + item)}
+                  </span>
+                </span>
+              </button>
+            </li>
+          )
+        })}
       </ol>
       <h2 tabIndex={-1} ref={stepHeading} className="mb-4 type-h4">
         {t(step === 'pending' && registered ? 'auth.register.doneTitle' : 'auth.register.heading.' + step)}

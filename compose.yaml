@@ -6,6 +6,8 @@ services:
       - "127.0.0.1:8000:8000"
     environment:
       STORAGE_DOCUMENT_ROOT: /var/lib/trajectory-documents
+      APP_ENV: dev
+      AUTH_ENABLE_TEST_REGISTRATION: "true"
     volumes:
       - document-objects:/var/lib/trajectory-documents/objects
       - document-incoming:/var/lib/trajectory-documents/incoming

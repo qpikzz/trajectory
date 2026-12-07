@@ -9,7 +9,8 @@
       "passwordRequired": "请输入密码",
       "passwordMaxLength": "请输入不超过 128 个字符",
       "submit": "登录",
-      "register": "创建账户"
+      "noAccount": "还没有账户？",
+      "register": "注册"
     },
     "register": {
       "title": "注册",

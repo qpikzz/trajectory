@@ -124,12 +124,8 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         return self.app_env.lower() in {"prod", "production"}
 
-    def allows_test_registration(self, client_ip: str) -> bool:
-        return (
-            self.auth_enable_test_registration
-            and self.app_env.lower() == "dev"
-            and client_ip in {"127.0.0.1", "::1"}
-        )
+    def allows_test_registration(self, _client_ip: str) -> bool:
+        return self.auth_enable_test_registration and self.app_env.lower() == "dev"
 
     @property
     def session_cookie_name(self) -> str:
