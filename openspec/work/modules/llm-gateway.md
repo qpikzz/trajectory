@@ -48,6 +48,19 @@ apply_penalty(user_id, factor, reason, expires_at) -> PenaltyResult
 
 GigaChat — системный провайдер по умолчанию. OpenRouter и Claude доступны через адаптеры только при разрешении пользователя и согласии на трансграничную передачу. Названия моделей и состав бесплатного набора не хардкодятся. Актуальные имена проверяет человек.
 
+### Адаптер GigaChat
+
+Реализация `BE-06-08-001` находится в `backend/src/trajectory_backend/llm_gateway/`.
+
+- `LLMGateway.complete(task, payload, purpose, max_tokens)` собирает системное сообщение из `task` и пользовательское из `payload`, выбирает модель по плану и возвращает `LLMText`.
+- `LLMGateway.structured_complete(...)` добавляет к заданию JSON Schema Pydantic-модели, парсит JSON и валидирует его; при невалидном ответе допускается не более одного повтора (`validation_retries` принимает только `0` или `1`). После исчерпания повторов возвращается `LLM_VALIDATION_FAILED`.
+- `ModelRegistry` берёт имена из `LLM_MODEL_FREE`, `LLM_MODEL_PLUS`, `LLM_MODEL_PRO`. Если `LLM_MODEL_FREE` не задан, используется первый элемент `GIGACHAT_FREE_MODEL_SET`; набор задаётся в порядке от самой дешёвой модели к более дорогим. Модель free обязана входить в бесплатный набор.
+- `GigaChatProvider` получает OAuth-токен по `GIGACHAT_CREDENTIALS` (значение Basic-заголовка), `GIGACHAT_SCOPE`, `GIGACHAT_AUTH_URL` и вызывает `GIGACHAT_API_URL`. Токен кэшируется до `expires_at` с запасом 30 секунд; при `401` на completion выполняется одно обновление токена.
+- Таймауты задаёт `GIGACHAT_TIMEOUT_SECONDS`; для доверенной цепочки GigaChat можно указать PEM-файл через `GIGACHAT_CA_BUNDLE`. TLS-проверка не отключается, redirect не следуются.
+- Ошибки нормализуются без тела ответа провайдера: `LLM_PROVIDER_UNAVAILABLE` для сети/таймаута/5xx и некорректного ответа, `LLM_KEY_INVALID` для 400/401/403 на авторизации, `LLM_RATE_LIMITED` для 429.
+- `SecretScrubber` удаляет известные значения секретов, `Authorization`, `Bearer`, `Basic`, `access_token`, `api_key`, `client_secret` и пароли из строк ошибок и будущих логов. Содержимое промптов и тело ответа не логируются.
+- `MockLLMProvider` позволяет тестировать gateway без сети; интеграционные тесты адаптера используют `httpx.MockTransport`.
+
 ### Лимиты
 
 Все значения параметризованы конфигом `plans`:

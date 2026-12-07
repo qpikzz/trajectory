@@ -49,6 +49,11 @@ uv run pytest -q
 | `ONBOARDING_STUDY_COMMENT_MAX`, `ONBOARDING_EXTRA_INFO_MAX` | Комментарий и доп. информация | 300 / 1000 |
 | `ONBOARDING_RESTART_HOURS` | Пауза между перепрохождениями | 24 |
 | `RATE_ONBOARDING_SAVE` | Сохранений шага в минуту на пользователя | 60 |
+| `LLM_MODEL_FREE`, `LLM_MODEL_PLUS`, `LLM_MODEL_PRO` | Имена моделей GigaChat для планов; пусто до заполнения человеком | пусто |
+| `GIGACHAT_FREE_MODEL_SET` | Бесплатный набор моделей в порядке от самой дешёвой | пусто |
+| `GIGACHAT_CREDENTIALS` | Значение Basic-заголовка OAuth GigaChat | пусто |
+| `GIGACHAT_SCOPE`, `GIGACHAT_AUTH_URL`, `GIGACHAT_API_URL` | OAuth scope и фиксированные адреса GigaChat | `GIGACHAT_API_PERS`, официальные URL |
+| `GIGACHAT_TIMEOUT_SECONDS`, `GIGACHAT_CA_BUNDLE` | Таймаут запросов и путь к PEM-цепочке GigaChat | 30 / системные CA |
 
 Для изменяющих запросов в production настройте доверенные origin в
 `ALLOWED_ORIGINS`. В dev при пустом списке принимается origin самого API.
@@ -96,6 +101,11 @@ uv run pytest -q
   `student_profile` с `source=fallback`.
 - Свободные тексты нормализуются NFKC, очищаются от управляющих и
   zero-width/bidi символов, проверяются по лимитам и фильтру инъекций.
+- LLM-адаптер GigaChat (`BE-06-08-001`) реализует `complete` и
+  `structured_complete` с одной повторной генерацией при невалидной
+  Pydantic-схеме, реестр моделей по плану, OAuth-токен по окружению,
+  таймауты и нормализацию ошибок. Для тестов есть `MockLLMProvider`;
+  `SecretScrubber` удаляет токены, ключи и пароли из ошибок и логов.
 
 Для проверки паролей используется список SHA-256 от 10 000 распространённых
 паролей (casefold). Источник — SecLists, `Passwords/Common-Credentials/10k-most-common.txt`,
@@ -109,6 +119,12 @@ uv run pytest -q
   репозитории. RLS-политики требуют отдельной миграции.
 - Rate limiting из `security-baseline.md` и загрузка документов (`BE-08-10-003`)
   в этот блок не входят.
+- LLM-адаптер пока не подключён к чату, лимитам и согласиям: `get_mentor_provider`
+  остаётся `None`, а реальный вызов требует согласия `ai_provider_processing`
+  и учёта usage из следующих блоков. Имена моделей и фактический состав
+  бесплатного набора должен утвердить человек; до этого `LLM_MODEL_*` пусты.
+- Для GigaChat может понадобиться `GIGACHAT_CA_BUNDLE` с доверенной цепочкой;
+  TLS-проверка не отключается.
 - LLM-части анкеты (`BE-07-07-004`), `age_refusal`, `llm_cache` и
   `onboarding_clarification` в этот блок не входят: цель предлагается
   вручную, уточнения и классификация через GigaChat будут добавлены позже.
