@@ -198,7 +198,6 @@ export function HomePage() {
     actionKey: string
     path: string
     illustration: ReactNode
-    offset?: boolean
   }> = [
     {
       titleKey: 'dashboard.plan',
@@ -213,7 +212,6 @@ export function HomePage() {
       actionKey: 'dashboard.openProgress',
       path: '/progress',
       illustration: <BalanceIllustration />,
-      offset: true,
     },
     {
       titleKey: 'dashboard.skills',
@@ -260,18 +258,14 @@ export function HomePage() {
         )}
       >
         {cards.map((card) => (
-          <div
+          <DashboardCard
             key={card.titleKey}
-            className={card.offset ? 'lg:translate-y-6' : undefined}
-          >
-            <DashboardCard
-              titleKey={card.titleKey}
-              descriptionKey={card.descriptionKey}
-              actionKey={card.actionKey}
-              onAction={() => navigate(card.path)}
-              illustration={card.illustration}
-            />
-          </div>
+            titleKey={card.titleKey}
+            descriptionKey={card.descriptionKey}
+            actionKey={card.actionKey}
+            onAction={() => navigate(card.path)}
+            illustration={card.illustration}
+          />
         ))}
       </div>
     </div>

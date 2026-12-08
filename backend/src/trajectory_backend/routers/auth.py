@@ -48,6 +48,7 @@ async def age_check(
 async def register(
     payload: RegisterRequest,
     request: Request,
+    response: Response,
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> dict:
@@ -64,7 +65,15 @@ async def register(
         session, settings, request.app.state.password_hasher, payload, email,
     )
     if payload.test_registration:
-        return {"status": "registered"}
+        user = await session.scalar(select(User).where(User.username == normalize_username(payload.username)))
+        if user is None:
+            raise auth_error(500, "INTERNAL_ERROR")
+        await sessions.issue_session(session, request, response, user, settings)
+        completed = await onboarding_service.is_completed(session, user.id)
+        return {
+            "status": "registered",
+            "user": accounts.public_user(user, onboarding_completed=completed),
+        }
     return {
         "status": "pending_verification",
         "challenge_id": challenge,

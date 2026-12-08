@@ -10,25 +10,12 @@ import { Icon } from '../ui/Icon'
 import { LanguageSwitcher } from '../ui/LanguageSwitcher'
 import { useToast } from '../ui/useToast'
 import { MobileNavDrawer } from './MobileNavDrawer'
+import { ResizableSidebar } from './ResizableSidebar'
 import { Sidebar } from './Sidebar'
 import { TabBar } from './TabBar'
 
-export const NAV_COLLAPSED_STORAGE_KEY = 'trajectory.nav-collapsed'
-
 interface AppShellProps {
   children: ReactNode | ((actions: { openTab: (path: string) => boolean; refreshNotes: () => void }) => ReactNode)
-}
-
-function readCollapsedPreference(): boolean {
-  if (typeof window === 'undefined') {
-    return false
-  }
-
-  try {
-    return window.localStorage.getItem(NAV_COLLAPSED_STORAGE_KEY) === '1'
-  } catch {
-    return false
-  }
 }
 
 export function AppShell({ children }: AppShellProps) {
@@ -43,7 +30,6 @@ export function AppShell({ children }: AppShellProps) {
   const reportTitle = useCallback((id: string, title: string) => {
     setNoteTitles((previous) => previous[id] === title ? previous : { ...previous, [id]: title })
   }, [])
-  const [collapsed, setCollapsed] = useState(readCollapsedPreference)
   const [mobileOpen, setMobileOpen] = useState(false)
 
   const refreshNotes = () => setNotesRevision((value) => value + 1)
@@ -80,17 +66,6 @@ export function AppShell({ children }: AppShellProps) {
     tabs.closeTab(path)
   }
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        NAV_COLLAPSED_STORAGE_KEY,
-        collapsed ? '1' : '0',
-      )
-    } catch {
-      return
-    }
-  }, [collapsed])
-
   const handleNavigate = useCallback(
     (path: string) => {
       const routePath = normalizePath(path.split('?')[0])
@@ -125,15 +100,10 @@ export function AppShell({ children }: AppShellProps) {
       </a>
 
       <div className="flex min-h-screen">
-        <div className="hidden md:block">
-          <Sidebar
-            activePath={pathname}
-            collapsed={collapsed}
-            showCollapseToggle
-            onToggleCollapsed={() => setCollapsed((value) => !value)}
-            onNavigate={handleNavigate}
-          />
-        </div>
+        <ResizableSidebar
+          activePath={pathname}
+          onNavigate={handleNavigate}
+        />
 
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex min-h-14 items-end border-b border-border-subtle bg-bg-base">

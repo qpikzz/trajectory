@@ -84,6 +84,10 @@ def validate_password(password: str, username: str, email: str) -> None:
     email_parts = {local, local.split("+", 1)[0]}
     if (
         not 10 <= len(password) <= 128
+        or not any(character.isdigit() for character in password)
+        or not any(character.isupper() for character in password)
+        or not any(character.islower() for character in password)
+        or not any(not character.isalnum() for character in password)
         or username in folded
         or any(folded == part or (len(part) >= 3 and part in folded) for part in email_parts)
         or hashlib.sha256(folded.encode()).digest() in common_passwords()

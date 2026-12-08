@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     argon2_hash_len: int = 32
     argon2_salt_len: int = 16
     onboarding_age_min: int = 14
+    onboarding_age_max: int = 100
     onboarding_age_tz: str = "Europe/Moscow"
     onboarding_age_refusal_limit: int = 3
     onboarding_age_block_hours: int = 24
@@ -124,12 +125,8 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         return self.app_env.lower() in {"prod", "production"}
 
-    def allows_test_registration(self, client_ip: str) -> bool:
-        return (
-            self.auth_enable_test_registration
-            and self.app_env.lower() == "dev"
-            and client_ip in {"127.0.0.1", "::1"}
-        )
+    def allows_test_registration(self, _client_ip: str) -> bool:
+        return self.auth_enable_test_registration and self.app_env.lower() == "dev"
 
     @property
     def session_cookie_name(self) -> str:

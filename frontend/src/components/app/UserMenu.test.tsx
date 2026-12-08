@@ -47,13 +47,13 @@ describe('UserMenu', () => {
       screen.getByRole('button', { name: 'Меню пользователя' }),
     )
     const dialog = screen.getByRole('dialog', { name: 'Меню пользователя' })
-    const language = within(dialog).getByRole('combobox', { name: 'Язык' })
+    const language = within(dialog).getByRole('group', { name: 'Язык' })
 
-    expect(within(language).getByRole('option', { name: 'Русский' })).toHaveAttribute('lang', 'ru')
-    expect(within(language).getByRole('option', { name: 'English' })).toHaveAttribute('lang', 'en')
-    expect(within(language).getByRole('option', { name: '中文' })).toHaveAttribute('lang', 'zh')
+    expect(within(language).getByRole('button', { name: 'Русский' })).toHaveAttribute('lang', 'ru')
+    expect(within(language).getByRole('button', { name: 'English' })).toHaveAttribute('lang', 'en')
+    expect(within(language).getByRole('button', { name: '中文' })).toHaveAttribute('lang', 'zh')
 
-    fireEvent.change(language, { target: { value: 'en' } })
+    fireEvent.click(within(language).getByRole('button', { name: 'English' }))
 
     expect(document.documentElement.lang).toBe('en')
   })

@@ -27,8 +27,9 @@ export function AuthPageLayout({
         <Link to="/" className="inline-flex min-h-11 items-center rounded-sm focus-ring">
           <BrandLogo />
         </Link>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 rounded-pill border border-border-subtle bg-surface/80 p-1 shadow-1 backdrop-blur">
           <ThemeToggle />
+          <span aria-hidden="true" className="h-5 w-px bg-border-subtle" />
           <LanguageSwitcher />
         </div>
       </header>

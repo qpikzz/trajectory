@@ -28,6 +28,10 @@
   transition: width var(--dur-fast) var(--ease-standard);
 }
 
+.nav-width-resizing {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nav-width {
     transition: none;

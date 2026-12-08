@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../auth/useAuth'
 import { Button, Skeleton } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
@@ -70,6 +70,7 @@ export function OnboardingPage() {
   const [resultError, setResultError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [canComplete, setCanComplete] = useState(false)
+  const savingStep = useRef(false)
 
   const handleAuthError = useCallback((error: unknown): boolean => {
     if (!(error instanceof ApiError) || error.status !== 401) return false
@@ -145,31 +146,32 @@ export function OnboardingPage() {
     setResultError(undefined)
   }, [])
 
-  async function handleNext() {
-    if (saving || !catalogs) return
-    const nextErrors = validateStep(step, answers)
+  async function submitStep(currentStep: number, currentAnswers: OnboardingAnswers) {
+    if (savingStep.current || !catalogs) return
+    const nextErrors = validateStep(currentStep, currentAnswers)
     if (hasErrors(nextErrors)) {
       setErrors(nextErrors)
       focusFirstInvalid()
       return
     }
 
+    savingStep.current = true
     setSaving(true)
     setSaved(false)
     setFormError(undefined)
     try {
-      const response = await saveStep(step, stepPayload(step, answers))
+      const response = await saveStep(currentStep, stepPayload(currentStep, currentAnswers))
       setSaved(true)
       setCanComplete(response.can_complete)
 
-      if (step < LIMITS.totalSteps) {
+      if (currentStep < LIMITS.totalSteps) {
         setErrors({})
-        setStep(step + 1)
+        setStep(currentStep + 1)
         return
       }
 
       if (!response.can_complete) {
-        setStep(findIncompleteStep(answers))
+        setStep(findIncompleteStep(currentAnswers))
         setFormError('onboarding.error.onboarding_incomplete')
         return
       }
@@ -180,7 +182,7 @@ export function OnboardingPage() {
       setMode('review')
     } catch (error) {
       if (handleAuthError(error)) return
-      const fieldErrors = fieldErrorsFor(error, step)
+      const fieldErrors = fieldErrorsFor(error, currentStep)
       if (hasErrors(fieldErrors)) {
         setErrors(fieldErrors)
         focusFirstInvalid()
@@ -188,8 +190,19 @@ export function OnboardingPage() {
         setFormError(apiErrorKey(error))
       }
     } finally {
+      savingStep.current = false
       setSaving(false)
     }
+  }
+
+  function handleNext() {
+    void submitStep(step, answers)
+  }
+
+  function handleAnswerSelect(patch: Partial<OnboardingAnswers>) {
+    const nextAnswers = { ...answers, ...patch }
+    updateAnswers(patch)
+    void submitStep(step, nextAnswers)
   }
 
   function handleBack() {
@@ -237,16 +250,11 @@ export function OnboardingPage() {
     setBusy(true)
     setResultError(undefined)
     try {
-      const response = await completeOnboarding()
+      await completeOnboarding()
       if (user) {
         signIn({ ...user, onboardingCompleted: true })
       }
-      const nextSummary = summary
-        ? { ...summary, completed_at: response.onboarding_completed_at }
-        : await getSummary()
-      setSummary(nextSummary)
-      setCanComplete(false)
-      setMode('completed')
+      navigate('/', { replace: true })
     } catch (error) {
       if (handleAuthError(error)) return
       if (error instanceof ApiError && error.code === 'ONBOARDING_ALREADY_COMPLETED') {
@@ -256,7 +264,7 @@ export function OnboardingPage() {
           if (user) {
             signIn({ ...user, onboardingCompleted: true })
           }
-          setMode('completed')
+          navigate('/', { replace: true })
           return
         } catch {
           setResultError('onboarding.error.generic')
@@ -329,8 +337,9 @@ export function OnboardingPage() {
           overLimit={stepOverLimit(step, answers)}
           formError={formError}
           onAnswersChange={updateAnswers}
+          onAnswerSelect={handleAnswerSelect}
           onBack={handleBack}
-          onNext={() => void handleNext()}
+          onNext={handleNext}
         />
       )
     }

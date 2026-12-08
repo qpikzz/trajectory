@@ -6,7 +6,11 @@ services:
       - "127.0.0.1:8000:8000"
     environment:
       STORAGE_DOCUMENT_ROOT: /var/lib/trajectory-documents
+      DATABASE_URL: sqlite+aiosqlite:////var/lib/trajectory/trajectory.db
+      APP_ENV: dev
+      AUTH_ENABLE_TEST_REGISTRATION: "true"
     volumes:
+      - ./backend/data:/var/lib/trajectory
       - document-objects:/var/lib/trajectory-documents/objects
       - document-incoming:/var/lib/trajectory-documents/incoming
       - document-results:/var/lib/trajectory-documents/results

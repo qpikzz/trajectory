@@ -1,0 +1,253 @@
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
+
+export const NAV_WIDTH_STORAGE_KEY = 'trajectory.nav-width'
+export const NAV_COLLAPSED_STORAGE_KEY = 'trajectory.nav-collapsed'
+
+export const NAV_DEFAULT_WIDTH = 264
+export const NAV_MIN_WIDTH = 232
+export const NAV_MAX_WIDTH = 384
+export const NAV_RAIL_WIDTH = 72
+export const NAV_KEYBOARD_STEP = 16
+
+const NAV_COLLAPSE_THRESHOLD = 216
+const NAV_EXPAND_DRAG_DISTANCE = 24
+
+interface DragState {
+  pointerId: number
+  startX: number
+  startWidth: number
+  expanded: boolean
+}
+
+function clampWidth(value: number) {
+  return Math.round(
+    Math.min(NAV_MAX_WIDTH, Math.max(NAV_MIN_WIDTH, value)),
+  )
+}
+
+function readStoredWidth() {
+  if (typeof window === 'undefined') {
+    return NAV_DEFAULT_WIDTH
+  }
+
+  try {
+    const stored = Number(window.localStorage.getItem(NAV_WIDTH_STORAGE_KEY))
+    return Number.isFinite(stored) && stored > 0
+      ? clampWidth(stored)
+      : NAV_DEFAULT_WIDTH
+  } catch {
+    return NAV_DEFAULT_WIDTH
+  }
+}
+
+function readCollapsedPreference() {
+  if (typeof window === 'undefined') {
+    return false
+  }
+
+  try {
+    return window.localStorage.getItem(NAV_COLLAPSED_STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function useSidebarResize() {
+  const [width, setWidthState] = useState(readStoredWidth)
+  const [collapsed, setCollapsedState] = useState(readCollapsedPreference)
+  const [isResizing, setIsResizing] = useState(false)
+  const widthRef = useRef(width)
+  const collapsedRef = useRef(collapsed)
+  const dragRef = useRef<DragState | null>(null)
+  const detachRef = useRef<(() => void) | null>(null)
+
+  const applyWidth = useCallback((nextWidth: number) => {
+    const next = clampWidth(nextWidth)
+    widthRef.current = next
+    setWidthState(next)
+  }, [])
+
+  const applyCollapsed = useCallback((nextCollapsed: boolean) => {
+    collapsedRef.current = nextCollapsed
+    setCollapsedState(nextCollapsed)
+  }, [])
+
+  const persist = useCallback(() => {
+    try {
+      window.localStorage.setItem(
+        NAV_WIDTH_STORAGE_KEY,
+        String(widthRef.current),
+      )
+      window.localStorage.setItem(
+        NAV_COLLAPSED_STORAGE_KEY,
+        collapsedRef.current ? '1' : '0',
+      )
+    } catch {
+      return
+    }
+  }, [])
+
+  const detach = useCallback(() => {
+    detachRef.current?.()
+    detachRef.current = null
+  }, [])
+
+  useEffect(() => detach, [detach])
+
+  const onPointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (event.button !== 0) {
+        return
+      }
+
+      event.preventDefault()
+      event.currentTarget.focus()
+
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId)
+      } catch {
+        // Pointer capture is unavailable in older browsers and test DOM.
+      }
+
+      const startCollapsed = collapsedRef.current
+
+      dragRef.current = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startWidth: startCollapsed ? NAV_RAIL_WIDTH : widthRef.current,
+        expanded: !startCollapsed,
+      }
+      setIsResizing(true)
+
+      const body = document.body
+      const previousCursor = body.style.cursor
+      const previousUserSelect = body.style.userSelect
+      body.style.cursor = 'col-resize'
+      body.style.userSelect = 'none'
+
+      const onPointerMove = (moveEvent: PointerEvent) => {
+        const drag = dragRef.current
+        if (!drag || moveEvent.pointerId !== drag.pointerId) {
+          return
+        }
+
+        const distance = moveEvent.clientX - drag.startX
+
+        if (!drag.expanded) {
+          if (distance >= NAV_EXPAND_DRAG_DISTANCE) {
+            drag.expanded = true
+            drag.startX = moveEvent.clientX
+            drag.startWidth = widthRef.current
+            applyCollapsed(false)
+          }
+          return
+        }
+
+        const nextWidth = drag.startWidth + distance
+
+        if (nextWidth < NAV_COLLAPSE_THRESHOLD) {
+          drag.expanded = false
+          drag.startX = moveEvent.clientX
+          drag.startWidth = NAV_RAIL_WIDTH
+          applyCollapsed(true)
+          return
+        }
+
+        applyWidth(nextWidth)
+      }
+
+      const finish = () => {
+        detach()
+        dragRef.current = null
+        setIsResizing(false)
+        persist()
+      }
+
+      const cleanup = () => {
+        window.removeEventListener('pointermove', onPointerMove)
+        window.removeEventListener('pointerup', finish)
+        window.removeEventListener('pointercancel', finish)
+        window.removeEventListener('blur', finish)
+        body.style.cursor = previousCursor
+        body.style.userSelect = previousUserSelect
+      }
+
+      detachRef.current = cleanup
+      window.addEventListener('pointermove', onPointerMove)
+      window.addEventListener('pointerup', finish)
+      window.addEventListener('pointercancel', finish)
+      window.addEventListener('blur', finish)
+    },
+    [applyCollapsed, applyWidth, detach, persist],
+  )
+
+  const onKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        applyCollapsed(!collapsedRef.current)
+        persist()
+        return
+      }
+
+      if (event.key === 'Home' || event.key === 'End') {
+        event.preventDefault()
+        applyCollapsed(false)
+        applyWidth(event.key === 'Home' ? NAV_MIN_WIDTH : NAV_MAX_WIDTH)
+        persist()
+        return
+      }
+
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+        return
+      }
+
+      event.preventDefault()
+
+      if (event.key === 'ArrowRight') {
+        if (collapsedRef.current) {
+          applyCollapsed(false)
+        } else {
+          applyWidth(widthRef.current + NAV_KEYBOARD_STEP)
+        }
+        persist()
+        return
+      }
+
+      if (collapsedRef.current) {
+        return
+      }
+
+      if (widthRef.current <= NAV_MIN_WIDTH) {
+        applyCollapsed(true)
+      } else {
+        applyWidth(widthRef.current - NAV_KEYBOARD_STEP)
+      }
+      persist()
+    },
+    [applyCollapsed, applyWidth, persist],
+  )
+
+  const onDoubleClick = useCallback(() => {
+    applyCollapsed(false)
+    applyWidth(NAV_DEFAULT_WIDTH)
+    persist()
+  }, [applyCollapsed, applyWidth, persist])
+
+  return {
+    width,
+    collapsed,
+    isResizing,
+    renderedWidth: collapsed ? NAV_RAIL_WIDTH : width,
+    onPointerDown,
+    onKeyDown,
+    onDoubleClick,
+  }
+}

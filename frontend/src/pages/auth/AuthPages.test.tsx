@@ -45,6 +45,10 @@ function submit(name: string) {
   fireEvent.click(screen.getByRole('button', { name }))
 }
 
+function strongPassword() {
+  return 'Strong!Pass1-' + crypto.randomUUID()
+}
+
 async function reachAccountStep() {
   await screen.findByRole('heading', { name: 'Подтвердите возраст' })
   fill('Дата рождения', '2000-10-19')
@@ -126,7 +130,18 @@ describe('public authentication routes', () => {
     await screen.findByRole('heading', { name: 'Подтвердите возраст' })
     const date = fill('Дата рождения', '2022-10-19')
     submit('Продолжить')
-    expect(await screen.findByRole('alert')).toHaveTextContent('Регистрация доступна с 14 лет')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Возраст должен быть от 14 до 100 лет')
+    expect(date).toHaveValue('')
+    expect(screen.queryByLabelText(/^Электронная почта/)).not.toBeInTheDocument()
+  })
+
+  it('rejects a birth date older than the maximum only after submit', async () => {
+    setup('/register')
+    await screen.findByRole('heading', { name: 'Подтвердите возраст' })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    const date = fill('Дата рождения', '1900-01-01')
+    submit('Продолжить')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Возраст должен быть от 14 до 100 лет')
     expect(date).toHaveValue('')
     expect(screen.queryByLabelText(/^Электронная почта/)).not.toBeInTheDocument()
   })
@@ -141,24 +156,27 @@ describe('public authentication routes', () => {
     expect(screen.getByRole('button', { name: 'Зарегистрироваться' })).toBeDisabled()
   })
 
-  it('allows local test registration and opens login after creating the account', async () => {
+  it('allows local test registration and signs the user in automatically', async () => {
     const fetchMock = setup('/register', (url) => {
       if (url.endsWith('/age-check')) {
         return Response.json({ eligible: true, age_token: 'age-fixture', test_registration_enabled: true })
       }
-      if (url.endsWith('/register')) return Response.json({ status: 'registered' }, { status: 202 })
+      if (url.endsWith('/register')) {
+        return Response.json({ status: 'registered', user }, { status: 202 })
+      }
     })
     await reachAccountStep()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     fill('Электронная почта', 'fixture@example.ru')
     fill('Имя пользователя', 'fresh_student')
     fill('Как к вам обращаться', 'Мария Ли')
-    const secret = crypto.randomUUID()
+    const secret = strongPassword()
     fill('Пароль', secret)
     fill('Повторите пароль', secret)
     submit('Зарегистрироваться')
 
-    await screen.findByRole('heading', { name: 'Аккаунт создан' })
+    await screen.findByRole('navigation', { name: 'Боковая навигация' })
+    expect(window.location.pathname).toBe('/')
     const sent = fetchMock.mock.calls.find(([url]) => url.endsWith('/register'))?.[1]
     expect(JSON.parse(sent?.body as string)).toMatchObject({
       test_registration: true,
@@ -168,8 +186,6 @@ describe('public authentication routes', () => {
       terms_document_version: null,
       ai_provider_consent: false,
     })
-    fireEvent.click(screen.getByRole('link', { name: 'Перейти ко входу' }))
-    await screen.findByRole('heading', { name: 'Вход' })
   })
 
   it('keeps the password controls independent and submits versioned consents into pending state', async () => {
@@ -182,7 +198,7 @@ describe('public authentication routes', () => {
     fill('Электронная почта', 'fixture@example.ru')
     fill('Имя пользователя', 'fresh_student')
     fill('Как к вам обращаться', 'Мария Ли')
-    const secret = crypto.randomUUID()
+    const secret = strongPassword()
     const first = fill('Пароль', secret)
     const second = fill('Повторите пароль', secret)
     fireEvent.click(screen.getAllByRole('button', { name: 'Показать пароль' })[0]!)

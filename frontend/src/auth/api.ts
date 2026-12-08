@@ -133,10 +133,17 @@ export async function getUsernameAvailability(username: string, signal?: AbortSi
   return body.available
 }
 
-export async function registerAccount(payload: RegistrationRequest) {
-  const body = await readJson<{ status: string }>(await postAuth('/register', payload))
-  if (body.status !== 'pending_verification' && body.status !== 'registered') {
-    throw new ApiError(202, 'INVALID_RESPONSE')
+export type RegistrationResult =
+  | { status: 'pending_verification' }
+  | { status: 'registered'; user: AuthUser }
+
+export async function registerAccount(payload: RegistrationRequest): Promise<RegistrationResult> {
+  const body = await readJson<{ status: string; user?: ApiUser }>(await postAuth('/register', payload))
+  if (body.status === 'registered') {
+    if (!body.user) throw new ApiError(202, 'INVALID_RESPONSE')
+    clearCsrfToken()
+    return { status: 'registered', user: readUser(body.user) }
   }
-  return body.status
+  if (body.status !== 'pending_verification') throw new ApiError(202, 'INVALID_RESPONSE')
+  return { status: 'pending_verification' }
 }

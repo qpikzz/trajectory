@@ -29,6 +29,7 @@ async def require_eligible_age(request: Request, value: str, settings: Settings)
     subject = subject_ip(request, truncate=True)
     birthday_passed = (today.month, today.day) >= (birth_date.month, birth_date.day)
     age = today.year - birth_date.year - int(not birthday_passed)
+    eligible = settings.onboarding_age_min <= age <= settings.onboarding_age_max
     async with request.app.state.sessionmaker.begin() as session:
         state = await attempt_state(session, settings, "age.refusals", subject)
         if state.locked_until > timestamp:
@@ -38,10 +39,10 @@ async def require_eligible_age(request: Request, value: str, settings: Settings)
                 "auth.error.age_attempts_blocked",
                 headers={"Retry-After": str(state.locked_until - timestamp)},
             )
-        if age < settings.onboarding_age_min:
+        if not eligible:
             fail_attempt(
                 state, timestamp, threshold=settings.onboarding_age_refusal_limit,
                 window_seconds=seconds, initial_lock=seconds,
             )
-    if age < settings.onboarding_age_min:
+    if not eligible:
         raise auth_error(403, "AGE_RESTRICTED")
