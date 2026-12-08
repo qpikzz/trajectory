@@ -24,8 +24,8 @@ const navIcons: Record<string, IconName> = {
 export interface SidebarProps {
   activePath: string
   collapsed?: boolean
-  showCollapseToggle?: boolean
-  onToggleCollapsed?: () => void
+  width?: number
+  resizing?: boolean
   onNavigate: (path: string) => boolean
   onAfterNavigate?: () => void
 }
@@ -33,8 +33,8 @@ export interface SidebarProps {
 export function Sidebar({
   activePath,
   collapsed = false,
-  showCollapseToggle = false,
-  onToggleCollapsed,
+  width,
+  resizing = false,
   onNavigate,
   onAfterNavigate,
 }: SidebarProps) {
@@ -80,13 +80,14 @@ export function Sidebar({
     <aside
       className={cn(
         'nav-width relative flex h-full w-66 shrink-0 flex-col overflow-y-auto bg-bg-raised p-2',
-        collapsed ? 'md:w-18' : 'md:w-66',
+        resizing ? 'nav-width-resizing' : '',
       )}
+      style={width === undefined ? undefined : { width }}
     >
       <div
         className={cn(
           'flex items-center gap-2 px-2 pb-4 pt-2',
-          collapsed ? 'md:flex-col' : 'justify-between',
+          collapsed ? 'md:justify-center md:px-0' : '',
         )}
       >
         <a
@@ -96,19 +97,6 @@ export function Sidebar({
         >
           <BrandLogo size="sm" showName={!collapsed} />
         </a>
-        {showCollapseToggle ? (
-          <button
-            type="button"
-            aria-label={t(
-              collapsed ? 'app.nav.expand' : 'app.nav.collapse',
-            )}
-            title={t(collapsed ? 'app.nav.expand' : 'app.nav.collapse')}
-            onClick={onToggleCollapsed}
-            className="focus-ring motion-standard flex min-h-11 min-w-11 items-center justify-center rounded-sm text-ink-2 hover:bg-teal-100 hover:text-teal-500"
-          >
-            <Icon name={collapsed ? 'chevronRight' : 'chevronLeft'} size={20} />
-          </button>
-        ) : null}
       </div>
 
       <nav

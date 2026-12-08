@@ -8,6 +8,11 @@ Markdown-заметки (блок `BE-04-10-001`).
 Из корня репозитория frontend и backend можно запустить вместе командой
 `docker compose up --build`. Backend будет доступен на `http://localhost:8000`.
 
+В Compose база пользователей и серверных сессий — SQLite-файл
+`backend/data/trajectory.db`; он смонтирован в контейнер и переживает
+пересоздание backend. Пароли хранятся только как Argon2id-хеши. Для production
+используй PostgreSQL через `DATABASE_URL`.
+
 Локально из каталога `backend`:
 
 ```powershell

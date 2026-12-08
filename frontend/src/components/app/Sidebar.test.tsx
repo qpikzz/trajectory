@@ -56,23 +56,4 @@ describe('Sidebar', () => {
     expect(onNavigate).toHaveBeenCalledWith('/settings')
     expect(onAfterNavigate).not.toHaveBeenCalled()
   })
-
-  it('toggles the collapsed navigation state', () => {
-    const onToggleCollapsed = vi.fn()
-
-    renderWithProviders(
-      <Sidebar
-        activePath="/"
-        collapsed={false}
-        showCollapseToggle
-        onToggleCollapsed={onToggleCollapsed}
-        onNavigate={vi.fn(() => true)}
-      />,
-    )
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Свернуть навигацию' }),
-    )
-    expect(onToggleCollapsed).toHaveBeenCalledTimes(1)
-  })
 })

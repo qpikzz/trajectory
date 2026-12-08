@@ -118,6 +118,59 @@ def test_test_registration_creates_a_local_account_without_consent_records(tmp_p
         assert client.post("/api/v1/auth/login", headers=headers, json=payload).status_code == 401
 
 
+def test_test_registration_account_survives_backend_restart(tmp_path):
+    database = tmp_path / "persistent.db"
+    settings = Settings(
+        database_url=f"sqlite+aiosqlite:///{database}",
+        auth_enable_test_registration=True,
+        argon2_memory_kib=1024,
+    )
+    password = strong_password()
+
+    with TestClient(create_app(settings), client=("127.0.0.1", 50000)) as client:
+        headers = {
+            "Origin": "http://testserver",
+            "X-CSRF-Token": client.get("/api/v1/auth/csrf").json()["csrf_token"],
+        }
+        age = client.post(
+            "/api/v1/auth/age-check", headers=headers, json={"birth_date": "2003-10-19"},
+        ).json()
+        registered = client.post("/api/v1/auth/register", headers=headers, json={
+            "age_token": age["age_token"],
+            "test_registration": True,
+            "email": "persistent@example.ru",
+            "username": "persistent_user",
+            "display_name": "Persistent User",
+            "password": password,
+            "password_confirm": password,
+        })
+        assert registered.status_code == 202
+        assert registered.json()["status"] == "registered"
+
+    assert database.exists()
+
+    with TestClient(create_app(settings), client=("127.0.0.1", 50001)) as client:
+        headers = {
+            "Origin": "http://testserver",
+            "X-CSRF-Token": client.get("/api/v1/auth/csrf").json()["csrf_token"],
+        }
+        login = client.post("/api/v1/auth/login", headers=headers, json={
+            "identifier": "persistent_user",
+            "password": password,
+        })
+        assert login.status_code == 200
+        assert login.json()["user"]["username"] == "persistent_user"
+        assert client.get("/api/v1/auth/me").json()["user"]["username"] == "persistent_user"
+
+        async def inspect():
+            async with client.app.state.sessionmaker() as session:
+                user = await session.scalar(select(User).where(User.username == "persistent_user"))
+                assert user is not None
+                assert user.password_hash.startswith("$argon2id$")
+
+        client.portal.call(inspect)
+
+
 def test_test_registration_is_rejected_when_disabled(client, auth_headers, registration):
     response = client.post("/api/v1/auth/register", headers=auth_headers, json=registration | {
         "test_registration": True,

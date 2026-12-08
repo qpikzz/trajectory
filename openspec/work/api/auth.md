@@ -10,6 +10,7 @@
 - Схемы запросов: `extra=forbid`; поля `role`, `plan`, `user_id`, `type_id` запрещены.
 - Лимиты — из `security-baseline.md` (ключи `RATE_*`). Превышение — `429 RATE_LIMITED` с `Retry-After`.
 - Все ответы с персональными данными — `Cache-Control: no-store`.
+- Аккаунты и серверные сессии сохраняются в БД и переживают перезапуск backend. В dev Compose это SQLite-файл `backend/data/trajectory.db`; пароли хранятся только как Argon2id-хеши. Production использует PostgreSQL через `DATABASE_URL`.
 
 ## POST /api/v1/auth/age-check
 
