@@ -14,15 +14,11 @@
     },
     "register": {
       "title": "注册",
-      "doneStep": "完成",
-      "doneTitle": "账户已创建",
-      "doneMessage": "现在可以使用用户名和密码登录。",
       "testMode": "本地测试注册，请使用虚构信息。",
       "steps": "注册步骤",
       "step": {
         "age": "年龄",
-        "account": "账户",
-        "pending": "验证"
+        "account": "账户"
       },
       "heading": {
         "age": "确认年龄",
@@ -47,11 +43,19 @@
         "taken": "用户名已被使用",
         "unavailable": "无法检查用户名"
       },
-      "passwordHint": "请输入 10–128 个字符。",
+      "passwordHint": "请设置符合以下要求的强密码。",
+      "passwordRules": {
+        "length": "{min}–{max} 个字符",
+        "digit": "至少一个数字",
+        "upper": "至少一个大写字母",
+        "lower": "至少一个小写字母",
+        "special": "至少一个特殊字符"
+      },
       "continue": "继续",
       "back": "返回",
       "submit": "注册",
-      "goToLogin": "前往登录",
+      "haveAccount": "已有账户？",
+      "signIn": "登录",
       "documentsUnavailable": "必需文件暂不可用，注册暂时关闭。",
       "pendingMessage": "验证电子邮箱后即可登录。"
     },

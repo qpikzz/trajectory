@@ -47,7 +47,7 @@
 | `email` | string | 3–254; зоны `.ru`, `.рф` (`xn--p1ai`), `.su`; нормализация |
 | `username` | string | `^[a-z][a-z0-9_]{2,19}$` |
 | `display_name` | string | 1–40; допустимые символы |
-| `password` | string | 10–128; не топ-10000; не равен username/части email |
+| `password` | string | 10–128; минимум 1 цифра, 1 заглавная, 1 строчная, 1 спецсимвол; не топ-10000; не равен username/части email |
 | `password_confirm` | string | совпадает с `password` |
 | `pd_consent` | boolean | `true` |
 | `terms_accepted` | boolean | `true` |
@@ -63,7 +63,7 @@
 {"status": "pending_verification", "challenge_id": "opaque-token", "expires_in": 600}
 ```
 
-- Локальный тестовый режим. При `APP_ENV=dev` и `AUTH_ENABLE_TEST_REGISTRATION=true` запрос с loopback может передать `test_registration: true` и опустить поля согласий. Возрастной допуск, CSRF, валидация и лимиты действуют. Ответ `202 {"status":"registered"}` означает, что аккаунт сразу доступен для локального входа. У аккаунта отсутствуют записи согласий и подтверждение почты, доступ зависит от того же локального режима.
+- Локальный тестовый режим. При `APP_ENV=dev` и `AUTH_ENABLE_TEST_REGISTRATION=true` запрос с loopback может передать `test_registration: true` и опустить поля согласий. Возрастной допуск, CSRF, валидация и лимиты действуют. Ответ `202 {"status":"registered","user":{...}}` дополнительно создаёт сессию (`Set-Cookie`) и возвращает публичный профиль пользователя, чтобы клиент сразу открыл `/` или `/onboarding`. У аккаунта отсутствуют записи согласий и подтверждение почты, доступ зависит от того же локального режима.
 
 - Одинаковый ответ для нового email, занятого email и pending email.
 - Если `ai_provider_consent=false`, аккаунт создаётся без AI-consent записи, и LLM-функции остаются заблокированы до отдельного согласия в `privacy-consent`.

@@ -24,6 +24,28 @@ export const initialAccountValues: AccountValues = {
   honeypot: '',
 }
 
+export const PASSWORD_MIN_LENGTH = 10
+export const PASSWORD_MAX_LENGTH = 128
+
+export interface PasswordRuleState {
+  length: boolean
+  digit: boolean
+  upper: boolean
+  lower: boolean
+  special: boolean
+}
+
+export function passwordRuleState(password: string): PasswordRuleState {
+  const characters = Array.from(password)
+  return {
+    length: characters.length >= PASSWORD_MIN_LENGTH && characters.length <= PASSWORD_MAX_LENGTH,
+    digit: /\p{Nd}/u.test(password),
+    upper: /\p{Lu}/u.test(password),
+    lower: /\p{Ll}/u.test(password),
+    special: /[^\p{L}\p{N}]/u.test(password),
+  }
+}
+
 const usernamePattern = /^[A-Za-z][A-Za-z0-9_]{2,19}$/
 const reservedUsernames = new Set(
   ('admin administrator root superuser superadmin support help moderator moder moderators '
@@ -97,9 +119,11 @@ export function validateAccount(values: AccountValues, requireConsents: boolean)
   const password = values.password.toLowerCase()
   const local = values.email.normalize('NFKC').trim().toLowerCase().split('@')[0] ?? ''
   const parts = [values.username.trim().toLowerCase(), local, local.split('+')[0] ?? '']
-  if (Array.from(password).length < 10 || Array.from(password).length > 128) {
+  const rules = passwordRuleState(values.password)
+  if (!rules.length) {
     errors.password = passwordLengthError
-  } else if (parts.some((part) => part && (password === part || (part.length >= 3 && password.includes(part))))) {
+  } else if (!rules.digit || !rules.upper || !rules.lower || !rules.special
+    || parts.some((part) => part && (password === part || (part.length >= 3 && password.includes(part))))) {
     errors.password = weakPasswordError
   }
 

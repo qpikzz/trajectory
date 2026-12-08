@@ -11,6 +11,10 @@ from trajectory_backend.config import Settings
 from trajectory_backend.main import create_app
 
 
+def strong_password() -> str:
+    return "Strong!" + secrets.token_hex(6) + "aZ1"
+
+
 @pytest.fixture
 def auth_headers(client):
     return {
@@ -21,7 +25,7 @@ def auth_headers(client):
 
 @pytest.fixture
 def registration(client, auth_headers):
-    password = secrets.token_urlsafe(24)
+    password = strong_password()
     age = client.post("/api/v1/auth/age-check", headers=auth_headers, json={"birth_date": "2003-10-19"})
     assert age.status_code == 200
     return {
@@ -73,7 +77,7 @@ def test_test_registration_creates_a_local_account_without_consent_records(tmp_p
         headers = {"Origin": "http://testserver", "X-CSRF-Token": client.get("/api/v1/auth/csrf").json()["csrf_token"]}
         age = client.post("/api/v1/auth/age-check", headers=headers, json={"birth_date": "2003-10-19"}).json()
         assert age["test_registration_enabled"] is True
-        password = secrets.token_urlsafe(24)
+        password = strong_password()
         response = client.post("/api/v1/auth/register", headers=headers, json={
             "age_token": age["age_token"],
             "test_registration": True,
@@ -84,7 +88,11 @@ def test_test_registration_creates_a_local_account_without_consent_records(tmp_p
             "password_confirm": password,
         })
         assert response.status_code == 202
-        assert response.json() == {"status": "registered"}
+        registered = response.json()
+        assert registered["status"] == "registered"
+        assert registered["user"]["username"] == "preview_user"
+        assert client.get("/api/v1/auth/me").status_code == 200
+        headers["X-CSRF-Token"] = client.cookies["csrf"]
 
         payload = {"identifier": "preview_user", "password": password}
         first = client.post("/api/v1/auth/login", headers=headers, json=payload)
@@ -126,6 +134,10 @@ def test_test_registration_is_rejected_when_disabled(client, auth_headers, regis
     ({"age_token": None}, "AGE_RESTRICTED"),
     ({"email": "student@example.com"}, "EMAIL_DOMAIN_NOT_ALLOWED"),
     (dict.fromkeys(("password", "password_confirm"), "qwerty" + "uiop"), "PASSWORD_WEAK"),
+    (dict.fromkeys(("password", "password_confirm"), "NoDigits!!Aa"), "PASSWORD_WEAK"),
+    (dict.fromkeys(("password", "password_confirm"), "nouppercase1!"), "PASSWORD_WEAK"),
+    (dict.fromkeys(("password", "password_confirm"), "NOLOWERCASE1!"), "PASSWORD_WEAK"),
+    (dict.fromkeys(("password", "password_confirm"), "NoSpecial123"), "PASSWORD_WEAK"),
 ])
 def test_registration_rejects_bad_data(client, auth_headers, registration, fields, code):
     response = client.post("/api/v1/auth/register", headers=auth_headers, json=registration | fields)

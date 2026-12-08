@@ -1,25 +1,29 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { checkAge, prepareAuth } from '../../auth/api'
+import { checkAge, prepareAuth, type RegistrationResult } from '../../auth/api'
+import { useAuth } from '../../auth/useAuth'
 import { useRetryLimit } from '../../auth/useRetryLimit'
 import { Button, Input } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
 import { ApiError } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { Link } from '../../router/Link'
+import { useRouter } from '../../router/useRouter'
 import { AuthPageLayout } from './AuthPageLayout'
 import { RegistrationDetails } from './RegistrationDetails'
 import { initialAccountValues, isValidBirthDate, todayInMoscow } from './registrationValidation'
 
-const steps = ['age', 'account', 'pending'] as const
+const steps = ['age', 'account'] as const
 type Step = typeof steps[number]
 
 export function RegisterPage() {
   const { t, locale } = useI18n()
+  const { signIn } = useAuth()
+  const { navigate } = useRouter()
   const [step, setStep] = useState<Step>('age')
   const [date, setDate] = useState('')
   const [ageToken, setAgeToken] = useState('')
   const [testRegistration, setTestRegistration] = useState(false)
-  const [registered, setRegistered] = useState(false)
+  const [pending, setPending] = useState(false)
   const [values, setValues] = useState(initialAccountValues)
   const [ageError, setAgeError] = useState<string>()
   const [loading, setLoading] = useState(false)
@@ -88,26 +92,31 @@ export function RegisterPage() {
 
   function goToAge(expired = false) {
     setAgeToken('')
+    setPending(false)
     setAgeError(expired ? 'auth.error.age_expired' : undefined)
     setStep('age')
   }
 
-  function finish(status: 'pending_verification' | 'registered') {
-    setRegistered(status === 'registered')
+  function finish(result: RegistrationResult) {
+    if (result.status === 'registered') {
+      signIn(result.user)
+      navigate(result.user.onboardingCompleted ? '/' : '/onboarding', { replace: true })
+      return
+    }
+    setPending(true)
     setValues(initialAccountValues)
     setAgeToken('')
     setDate('')
-    setStep('pending')
   }
 
   return (
     <AuthPageLayout title={t('auth.register.title')}>
-      <ol aria-label={t('auth.register.steps')} className="mb-6 grid grid-cols-3 gap-2">
+      <ol aria-label={t('auth.register.steps')} className="mb-6 grid grid-cols-2 gap-2">
         {steps.map((item, index) => {
           const currentIndex = steps.indexOf(step)
           const current = step === item
           const completed = index < currentIndex
-          const canGoBack = completed && step !== 'pending'
+          const canGoBack = completed && !pending
           return (
             <li key={item}>
               <button
@@ -149,7 +158,7 @@ export function RegisterPage() {
                           : 'text-ink-muted',
                     )}
                   >
-                    {t(item === 'pending' && testRegistration ? 'auth.register.doneStep' : 'auth.register.step.' + item)}
+                    {t('auth.register.step.' + item)}
                   </span>
                 </span>
               </button>
@@ -158,7 +167,7 @@ export function RegisterPage() {
         })}
       </ol>
       <h2 tabIndex={-1} ref={stepHeading} className="mb-4 type-h4">
-        {t(step === 'pending' && registered ? 'auth.register.doneTitle' : 'auth.register.heading.' + step)}
+        {t(pending ? 'auth.register.heading.pending' : 'auth.register.heading.' + step)}
       </h2>
 
       {step === 'age' ? (
@@ -195,26 +204,32 @@ export function RegisterPage() {
       ) : null}
 
       {step === 'account' ? (
-        <RegistrationDetails
-          ageToken={ageToken}
-          testRegistration={testRegistration}
-          values={values}
-          setValues={setValues}
-          onBack={() => goToAge()}
-          onExpired={() => goToAge(true)}
-          onSuccess={finish}
-        />
+        pending ? (
+          <p role="status" className="type-body text-ink-2">
+            {t('auth.register.pendingMessage')}
+          </p>
+        ) : (
+          <RegistrationDetails
+            ageToken={ageToken}
+            testRegistration={testRegistration}
+            values={values}
+            setValues={setValues}
+            onBack={() => goToAge()}
+            onExpired={() => goToAge(true)}
+            onSuccess={finish}
+          />
+        )
       ) : null}
 
-      {step === 'pending' ? (
-        <p role="status" className="type-body text-ink-2">
-          {t(registered ? 'auth.register.doneMessage' : 'auth.register.pendingMessage')}
-        </p>
-      ) : null}
-
-      <Link to="/login" className="mt-5 inline-flex min-h-11 items-center rounded-sm type-body-sm font-medium text-teal-500 hover:underline focus-ring">
-        {t('auth.register.goToLogin')}
-      </Link>
+      <p className="mt-5 type-body-sm text-ink-2">
+        {t('auth.register.haveAccount')}{' '}
+        <Link
+          to="/login"
+          className="inline-flex min-h-11 items-center rounded-sm font-semibold text-teal-500 hover:underline focus-ring"
+        >
+          {t('auth.register.signIn')}
+        </Link>
+      </p>
     </AuthPageLayout>
   )
 }

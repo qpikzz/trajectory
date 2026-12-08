@@ -19,6 +19,7 @@ export type IconName =
   | 'plans'
   | 'menu'
   | 'close'
+  | 'check'
   | 'plus'
   | 'notePlus'
   | 'chatPlus'
@@ -120,6 +121,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   ),
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  check: <path d="m5 12 4 4L19 6" />,
   plus: <path d="M12 5v14M5 12h14" />,
   notePlus: (
     <>
