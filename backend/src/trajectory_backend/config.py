@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     argon2_hash_len: int = 32
     argon2_salt_len: int = 16
     onboarding_age_min: int = 14
+    onboarding_age_max: int = 100
     onboarding_age_tz: str = "Europe/Moscow"
     onboarding_age_refusal_limit: int = 3
     onboarding_age_block_hours: int = 24

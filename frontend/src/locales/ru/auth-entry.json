@@ -70,7 +70,7 @@
     "error": {
       "email_unavailable": "Этот email уже используется",
       "invalid_date": "Укажите корректную дату рождения",
-      "age_restricted": "Регистрация доступна с 14 лет",
+      "age_restricted": "Возраст должен быть от 14 до 100 лет",
       "age_expired": "Повторите проверку возраста",
       "age_attempts_blocked": "Слишком много попыток. Попробуйте позже",
       "email_invalid": "Введите корректный email",

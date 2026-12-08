@@ -70,7 +70,7 @@
     "error": {
       "email_unavailable": "此邮箱已被使用",
       "invalid_date": "请输入有效的出生日期",
-      "age_restricted": "注册年龄须满 14 岁",
+      "age_restricted": "年龄须在 14 至 100 岁之间",
       "age_expired": "请重新确认年龄",
       "age_attempts_blocked": "尝试次数过多，请稍后再试",
       "email_invalid": "请输入有效的电子邮箱地址",

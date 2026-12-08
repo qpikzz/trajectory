@@ -26,6 +26,8 @@ export const initialAccountValues: AccountValues = {
 
 export const PASSWORD_MIN_LENGTH = 10
 export const PASSWORD_MAX_LENGTH = 128
+export const AGE_MIN = 14
+export const AGE_MAX = 100
 
 export interface PasswordRuleState {
   length: boolean
@@ -74,6 +76,19 @@ export function isValidBirthDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000') || value > todayInMoscow()) return false
   const date = new Date(value)
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
+
+export function ageFromBirthDate(value: string): number | null {
+  if (!isValidBirthDate(value)) return null
+  const [year, month, day] = value.split('-').map(Number)
+  const [todayYear, todayMonth, todayDay] = todayInMoscow().split('-').map(Number)
+  const birthdayPassed = todayMonth > month || (todayMonth === month && todayDay >= day)
+  return todayYear - year - (birthdayPassed ? 0 : 1)
+}
+
+export function isEligibleBirthDate(value: string): boolean {
+  const age = ageFromBirthDate(value)
+  return age !== null && age >= AGE_MIN && age <= AGE_MAX
 }
 
 function emailError(value: string): string | undefined {

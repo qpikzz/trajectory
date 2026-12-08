@@ -250,16 +250,11 @@ export function OnboardingPage() {
     setBusy(true)
     setResultError(undefined)
     try {
-      const response = await completeOnboarding()
+      await completeOnboarding()
       if (user) {
         signIn({ ...user, onboardingCompleted: true })
       }
-      const nextSummary = summary
-        ? { ...summary, completed_at: response.onboarding_completed_at }
-        : await getSummary()
-      setSummary(nextSummary)
-      setCanComplete(false)
-      setMode('completed')
+      navigate('/', { replace: true })
     } catch (error) {
       if (handleAuthError(error)) return
       if (error instanceof ApiError && error.code === 'ONBOARDING_ALREADY_COMPLETED') {
@@ -269,7 +264,7 @@ export function OnboardingPage() {
           if (user) {
             signIn({ ...user, onboardingCompleted: true })
           }
-          setMode('completed')
+          navigate('/', { replace: true })
           return
         } catch {
           setResultError('onboarding.error.generic')

@@ -10,7 +10,12 @@ import { Link } from '../../router/Link'
 import { useRouter } from '../../router/useRouter'
 import { AuthPageLayout } from './AuthPageLayout'
 import { RegistrationDetails } from './RegistrationDetails'
-import { initialAccountValues, isValidBirthDate, todayInMoscow } from './registrationValidation'
+import {
+  initialAccountValues,
+  isEligibleBirthDate,
+  isValidBirthDate,
+  todayInMoscow,
+} from './registrationValidation'
 
 const steps = ['age', 'account'] as const
 type Step = typeof steps[number]
@@ -56,6 +61,13 @@ export function RegisterPage() {
     setAgeError(undefined)
     if (!isValidBirthDate(date)) {
       setAgeError('auth.error.invalid_date')
+      dateRef.current?.focus()
+      return
+    }
+    if (!isEligibleBirthDate(date)) {
+      setAgeError('auth.error.age_restricted')
+      setDate('')
+      setValues(initialAccountValues)
       dateRef.current?.focus()
       return
     }

@@ -286,7 +286,7 @@ describe('OnboardingPage', () => {
       .toBe(false)
   })
 
-  it('completes onboarding from the review screen', async () => {
+  it('completes onboarding and opens the app without an extra click', async () => {
     const fetchMock = setup({
       initialState: makeState({
         current_step: 9,
@@ -309,10 +309,8 @@ describe('OnboardingPage', () => {
       .toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Завершить' }))
 
-    expect(await screen.findByText('Анкета завершена. Ответы можно изменить позже.'))
-      .toBeInTheDocument()
-    expect(screen.getByText('Урбанистика')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Перейти в приложение' })).toBeInTheDocument()
+    await waitFor(() => expect(window.location.pathname).toBe('/'))
+    expect(screen.queryByRole('button', { name: 'Перейти в приложение' })).not.toBeInTheDocument()
     expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/onboarding/complete'))
       .toBe(true)
   })

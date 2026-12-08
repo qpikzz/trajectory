@@ -5,9 +5,10 @@ import type {
   OnboardingCatalogs,
 } from '../../onboarding/types'
 import { LIMITS, type FieldErrors } from '../../onboarding/validation'
-import { Button, Chip, Icon, ProgressBar } from '../../components/ui'
+import { Button, Icon, ProgressBar } from '../../components/ui'
 import { OptionGroup } from '../../components/onboarding/OptionGroup'
 import { TextField } from '../../components/onboarding/TextField'
+import { cn } from '../../lib/cn'
 import { charCount } from '../../lib/text'
 
 interface OnboardingWizardProps {
@@ -182,8 +183,8 @@ export function OnboardingWizard({
           <p className="type-body-sm text-ink-muted">
             {t('onboarding.steps.interests.hint', { max: LIMITS.interestMax })}
           </p>
-          <div className="rounded-md border border-border-subtle bg-teal-100 p-4 sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="grid gap-3 border-b border-border-subtle pb-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="grid gap-1">
                 <p className="type-body-sm font-semibold text-ink">
                   {t('onboarding.steps.interests.selectedTitle')}
@@ -210,49 +211,51 @@ export function OnboardingWizard({
               ) : null}
             </div>
             <ProgressBar
-              className="mt-3"
               value={totalInterests}
               max={LIMITS.interestMax}
               label={t('onboarding.steps.interests.selectedTitle')}
               showValue={false}
             />
             {hasSelection ? (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <ul className="flex flex-wrap gap-x-5 gap-y-1">
                 {selectedAreas.map((area) => (
-                  <button
-                    key={area.id}
-                    type="button"
-                    onClick={() => toggleInterest(area.id)}
-                    aria-label={t('onboarding.steps.interests.remove', {
-                      name: t(area.name_key),
-                    })}
-                    className="motion-standard focus-ring inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-pill bg-teal-500 px-3 type-body-sm font-medium text-ink-on-teal hover:bg-primary-hover"
-                  >
-                    <span className="truncate">{t(area.name_key)}</span>
-                    <Icon name="close" size={16} />
-                  </button>
+                  <li key={area.id}>
+                    <button
+                      type="button"
+                      onClick={() => toggleInterest(area.id)}
+                      aria-label={t('onboarding.steps.interests.remove', {
+                        name: t(area.name_key),
+                      })}
+                      className="motion-standard focus-ring inline-flex min-h-9 max-w-full items-center gap-1 type-body-sm font-medium text-teal-500 hover:text-primary-hover hover:underline"
+                    >
+                      <span className="truncate">{t(area.name_key)}</span>
+                      <Icon name="close" size={16} />
+                    </button>
+                  </li>
                 ))}
                 {customInterest ? (
-                  <button
-                    type="button"
-                    onClick={() => onAnswersChange({ custom_interest: null })}
-                    aria-label={t('onboarding.steps.interests.remove', {
-                      name: customInterest,
-                    })}
-                    className="motion-standard focus-ring inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-pill bg-teal-500 px-3 type-body-sm font-medium text-ink-on-teal hover:bg-primary-hover"
-                  >
-                    <span className="truncate">{customInterest}</span>
-                    <Icon name="close" size={16} />
-                  </button>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => onAnswersChange({ custom_interest: null })}
+                      aria-label={t('onboarding.steps.interests.remove', {
+                        name: customInterest,
+                      })}
+                      className="motion-standard focus-ring inline-flex min-h-9 max-w-full items-center gap-1 type-body-sm font-medium text-teal-500 hover:text-primary-hover hover:underline"
+                    >
+                      <span className="truncate">{customInterest}</span>
+                      <Icon name="close" size={16} />
+                    </button>
+                  </li>
                 ) : null}
-              </div>
+              </ul>
             ) : (
-              <p className="mt-3 type-body-sm text-ink-muted">
+              <p className="type-body-sm text-ink-muted">
                 {t('onboarding.steps.interests.selectedEmpty')}
               </p>
             )}
             {atLimit ? (
-              <p role="status" className="mt-3 type-caption text-warning">
+              <p role="status" className="type-caption text-warning">
                 {t('onboarding.steps.interests.limit', { max: LIMITS.interestMax })}
               </p>
             ) : null}
@@ -268,45 +271,64 @@ export function OnboardingWizard({
               {t(errors.interest_area_ids)}
             </p>
           ) : null}
-          <div className="grid gap-3">
-            {filteredGroups.map(({ group, areas }) => {
+          <div className="grid gap-5">
+            {filteredGroups.map(({ group, areas }, index) => {
               const groupSelected = areas.filter((area) => selectedIds.includes(area.id)).length
+              const headingId = `interest-group-${group}`
               return (
-                <fieldset
+                <section
                   key={group}
-                  className="rounded-md border border-border-subtle bg-bg-raised p-4 sm:p-5"
+                  aria-labelledby={headingId}
+                  className={cn('grid gap-3', index > 0 && 'border-t border-border-subtle pt-5')}
                 >
-                  <legend className="flex items-center gap-2 px-2">
-                    <span className="type-title text-ink">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 id={headingId} className="type-body font-semibold text-ink">
                       {t(`catalog.interest_group.${group}`)}
-                    </span>
+                    </h3>
                     {groupSelected > 0 ? (
-                      <span className="rounded-pill bg-teal-100 px-2 py-0.5 type-caption font-semibold text-teal-500">
+                      <span className="type-caption font-semibold text-teal-500">
                         {t('onboarding.steps.interests.groupCount', { count: groupSelected })}
                       </span>
                     ) : null}
-                  </legend>
-                  <div className="flex flex-wrap gap-2">
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
                     {areas.map((area) => {
                       const selected = selectedIds.includes(area.id)
                       return (
-                        <Chip
+                        <button
                           key={area.id}
-                          className="min-h-11 px-4"
-                          selected={selected}
+                          type="button"
+                          aria-pressed={selected}
                           disabled={!selected && atLimit}
                           onClick={() => toggleInterest(area.id)}
+                          className={cn(
+                            'motion-standard focus-ring flex min-h-11 items-center gap-2.5 rounded-sm border px-3 py-2 text-left type-body-sm',
+                            selected
+                              ? 'border-teal-500 bg-teal-100 font-medium text-ink'
+                              : 'border-border-subtle bg-transparent text-ink-2 hover:border-teal-500 hover:bg-teal-100/60 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50',
+                          )}
                         >
-                          {t(area.name_key)}
-                        </Chip>
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              'flex size-4 shrink-0 items-center justify-center rounded-xs border',
+                              selected
+                                ? 'border-teal-500 bg-teal-500 text-ink-on-teal'
+                                : 'border-border-subtle',
+                            )}
+                          >
+                            {selected ? <Icon name="check" size={16} /> : null}
+                          </span>
+                          <span className="min-w-0 flex-1 break-words">{t(area.name_key)}</span>
+                        </button>
                       )
                     })}
                   </div>
-                </fieldset>
+                </section>
               )
             })}
             {filteredGroups.length === 0 ? (
-              <div className="rounded-md border border-border-subtle bg-bg-raised p-4">
+              <div className="py-6 text-center">
                 <p className="type-body text-ink">{t('onboarding.steps.interests.noResults')}</p>
                 <p className="mt-1 type-body-sm text-ink-muted">
                   {t('onboarding.steps.interests.noResultsHint')}
@@ -314,7 +336,7 @@ export function OnboardingWizard({
               </div>
             ) : null}
           </div>
-          <div className="rounded-md border border-dashed border-border bg-bg-raised p-4 sm:p-5">
+          <div className="border-t border-border-subtle pt-5">
             <TextField
               label={t('onboarding.steps.interests.customLabel')}
               value={answers.custom_interest ?? ''}

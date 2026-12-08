@@ -154,6 +154,15 @@ def test_age_barrier_rejects_and_blocks_repeated_attempts(client, auth_headers):
     assert response.json()["error"]["code"] == "AGE_ATTEMPTS_BLOCKED"
 
 
+def test_age_barrier_rejects_over_maximum(client, auth_headers):
+    response = client.post(
+        "/api/v1/auth/age-check", headers=auth_headers, json={"birth_date": "1900-01-01"},
+    )
+    assert response.status_code == 403
+    assert "age_token" not in response.json()
+    assert response.json()["error"]["code"] == "AGE_RESTRICTED"
+
+
 def test_registration_unique_username_and_opaque_email_response(client, auth_headers, registration):
     endpoint = "/api/v1/auth/register"
     first = client.post(endpoint, headers=auth_headers, json=registration)

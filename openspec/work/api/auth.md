@@ -15,12 +15,12 @@
 
 - Доступ: anonymous.
 - Лимит: `RATE_AGE_CHECK` (10/час на IP).
-- Назначение: возрастной барьер до создания аккаунта; логика — `goals-onboarding.AgePolicy`.
+- Назначение: возрастной барьер до создания аккаунта; логика — `goals-onboarding.AgePolicy`, допустимый возраст 14–100 лет.
 - Запрос:
 
 | Поле | Тип | Ограничения |
 |---|---|---|
-| `birth_date` | string | `YYYY-MM-DD`, не в будущем; расчёт в `Europe/Moscow` |
+| `birth_date` | string | `YYYY-MM-DD`, не в будущем; возраст 14–100 лет; расчёт в `Europe/Moscow` |
 
 - Ответ `200`:
 
@@ -30,7 +30,7 @@
 | `age_token` | string | одноразовый токен, TTL 15 мин |
 | `expires_in` | integer | 900 |
 
-- Ошибки: `422 INVALID_DATE`, `422 VALIDATION_ERROR`, `403 AGE_RESTRICTED` (возраст < 14), `429 AGE_ATTEMPTS_BLOCKED`, `429 RATE_LIMITED`.
+- Ошибки: `422 INVALID_DATE`, `422 VALIDATION_ERROR`, `403 AGE_RESTRICTED` (возраст < 14 или > 100), `429 AGE_ATTEMPTS_BLOCKED`, `429 RATE_LIMITED`.
 - Пример: `{"eligible": true, "age_token": "eyJ...", "expires_in": 900}`.
 
 ## POST /api/v1/auth/register
