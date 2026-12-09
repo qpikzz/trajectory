@@ -1,0 +1,48 @@
+{
+  "title": "聊天",
+  "tabs": "聊天",
+  "log": "消息记录",
+  "untitled": "未命名",
+  "mentor": {
+    "name": "导师"
+  },
+  "role": {
+    "user": "你",
+    "assistant": "导师"
+  },
+  "input": {
+    "label": "给导师的消息",
+    "placeholder": "输入消息…",
+    "hint": "Enter 发送，Shift+Enter 换行",
+    "send": "发送"
+  },
+  "empty": {
+    "title": "开始对话",
+    "body": "可以询问学习、计划或资料相关的问题。"
+  },
+  "states": {
+    "sending": "导师正在输入…"
+  },
+  "usage": {
+    "label": "剩余令牌",
+    "remaining": "剩余 {remaining}，共 {limit}",
+    "reset": "{time} 重置",
+    "ownKey": "使用自己的服务商密钥：平台限额不适用。"
+  },
+  "limit": {
+    "title": "已达到限额",
+    "reset": "限额将于 {time} 重置。",
+    "retry": "请稍后再试。"
+  },
+  "readonly": "归档聊天仅供只读查看。",
+  "errors": {
+    "request": "请求未能完成。",
+    "session": "会话已过期，请重新登录。",
+    "missing": "未找到该聊天。",
+    "tooLong": "消息过长。",
+    "limit": "每日令牌限额已用完。",
+    "cooldown": "当前处于安全冷却期。",
+    "rate": "请求过多，请稍后再试。",
+    "provider": "AI 服务商不可用，请稍后再试。"
+  }
+}

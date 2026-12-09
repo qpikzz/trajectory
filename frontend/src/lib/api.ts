@@ -35,7 +35,7 @@ function retrySeconds(value: string | null) {
 
 export async function apiRequest(path: string, options?: RequestInit): Promise<Response> {
   const headers = new Headers(options?.headers)
-  headers.set('Accept', 'application/json')
+  if (!headers.has('Accept')) headers.set('Accept', 'application/json')
   const response = await fetch('/api/v1' + path, {
     ...options,
     headers,

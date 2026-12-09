@@ -2,6 +2,7 @@ import { authEntryCatalogs } from './auth-entry-catalogs'
 import appEn from '../locales/en/app.json'
 import authEn from '../locales/en/auth.json'
 import catalogEn from '../locales/en/catalog.json'
+import chatEn from '../locales/en/chat.json'
 import commonEn from '../locales/en/common.json'
 import dashboardEn from '../locales/en/dashboard.json'
 import onboardingEn from '../locales/en/onboarding.json'
@@ -10,6 +11,7 @@ import storageEn from '../locales/en/storage.json'
 import appRu from '../locales/ru/app.json'
 import authRu from '../locales/ru/auth.json'
 import catalogRu from '../locales/ru/catalog.json'
+import chatRu from '../locales/ru/chat.json'
 import commonRu from '../locales/ru/common.json'
 import dashboardRu from '../locales/ru/dashboard.json'
 import onboardingRu from '../locales/ru/onboarding.json'
@@ -18,6 +20,7 @@ import storageRu from '../locales/ru/storage.json'
 import appZh from '../locales/zh/app.json'
 import authZh from '../locales/zh/auth.json'
 import catalogZh from '../locales/zh/catalog.json'
+import chatZh from '../locales/zh/chat.json'
 import commonZh from '../locales/zh/common.json'
 import dashboardZh from '../locales/zh/dashboard.json'
 import onboardingZh from '../locales/zh/onboarding.json'
@@ -40,6 +43,7 @@ export const catalogs = {
     profile: profileRu,
     notes: notesRu,
     storage: storageRu,
+    chat: chatRu,
   },
   en: {
     common: commonEn,
@@ -51,6 +55,7 @@ export const catalogs = {
     profile: profileEn,
     notes: notesEn,
     storage: storageEn,
+    chat: chatEn,
   },
   zh: {
     common: commonZh,
@@ -62,6 +67,7 @@ export const catalogs = {
     profile: profileZh,
     notes: notesZh,
     storage: storageZh,
+    chat: chatZh,
   },
 } as const
 
