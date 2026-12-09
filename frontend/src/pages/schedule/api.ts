@@ -46,19 +46,23 @@ export function loadWeek(start: string, end: string, signal: AbortSignal) {
 export async function writeRecord(
   path: string, body: object | undefined, record?: Versioned, method = record ? 'PATCH' : 'POST',
 ) {
+  return writeWithCsrf(path + (record ? '/' + record.id : ''), method, body, record && '"' + record.version + '"')
+}
+
+export async function writeWithCsrf(path: string, method: string, body?: object, etag?: string) {
   const headers = new Headers()
   if (body) headers.set('Content-Type', 'application/json')
-  if (record) headers.set('If-Match', '"' + record.version + '"')
+  if (etag) headers.set('If-Match', etag)
   const send = async () => {
     headers.set('X-CSRF-Token', await prepareAuth())
-    return apiRequest(path + (record ? '/' + record.id : ''), { method, headers, body: body && JSON.stringify(body) })
+    return apiRequest(path, { method, headers, body: body && JSON.stringify(body) })
   }
   try {
-    await send()
+    return await send()
   } catch (error) {
     if (!(error instanceof ApiError) || error.code !== 'CSRF_INVALID') throw error
     clearCsrfToken()
-    await send()
+    return send()
   }
 }
 

@@ -56,6 +56,7 @@ async def init_models(engine: AsyncEngine) -> None:
     from . import onboarding_models  # noqa: F401
     from . import profile_models  # noqa: F401
     from . import schedule_models
+    from .weekly_plan_model import WeeklyPlan
 
     tables = None
     if engine.dialect.name == "postgresql":
@@ -65,7 +66,8 @@ async def init_models(engine: AsyncEngine) -> None:
                 schedule_models.Subject, schedule_models.Semester, schedule_models.SchedulePattern, schedule_models.Deadline,
             )
         }
-        tables = [table for table in Base.metadata.sorted_tables if table not in schedule_tables]
+        protected_tables = schedule_tables | {WeeklyPlan.__table__}
+        tables = [table for table in Base.metadata.sorted_tables if table not in protected_tables]
 
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all, tables=tables)
