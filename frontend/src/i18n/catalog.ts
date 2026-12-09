@@ -9,6 +9,7 @@ import onboardingEn from '../locales/en/onboarding.json'
 import profileEn from '../locales/en/profile.json'
 import scheduleEn from '../locales/en/schedule.json'
 import storageEn from '../locales/en/storage.json'
+import weeklyPlanEn from '../locales/en/weekly-plan.json'
 import appRu from '../locales/ru/app.json'
 import authRu from '../locales/ru/auth.json'
 import catalogRu from '../locales/ru/catalog.json'
@@ -19,6 +20,7 @@ import onboardingRu from '../locales/ru/onboarding.json'
 import profileRu from '../locales/ru/profile.json'
 import scheduleRu from '../locales/ru/schedule.json'
 import storageRu from '../locales/ru/storage.json'
+import weeklyPlanRu from '../locales/ru/weekly-plan.json'
 import appZh from '../locales/zh/app.json'
 import authZh from '../locales/zh/auth.json'
 import catalogZh from '../locales/zh/catalog.json'
@@ -32,6 +34,7 @@ import notesEn from '../locales/en/notes.json'
 import notesRu from '../locales/ru/notes.json'
 import notesZh from '../locales/zh/notes.json'
 import storageZh from '../locales/zh/storage.json'
+import weeklyPlanZh from '../locales/zh/weekly-plan.json'
 
 export const LOCALE_STORAGE_KEY = 'trajectory.locale'
 
@@ -48,6 +51,7 @@ export const catalogs = {
     storage: storageRu,
     chat: chatRu,
     schedule: scheduleRu,
+    weeklyPlan: weeklyPlanRu,
   },
   en: {
     common: commonEn,
@@ -61,6 +65,7 @@ export const catalogs = {
     storage: storageEn,
     chat: chatEn,
     schedule: scheduleEn,
+    weeklyPlan: weeklyPlanEn,
   },
   zh: {
     common: commonZh,
@@ -74,6 +79,7 @@ export const catalogs = {
     storage: storageZh,
     chat: chatZh,
     schedule: scheduleZh,
+    weeklyPlan: weeklyPlanZh,
   },
 } as const
 

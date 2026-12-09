@@ -11,6 +11,7 @@ import { SectionPlaceholderPage } from '../pages/app/SectionPlaceholderPage'
 import { LoginPage } from '../pages/auth/LoginPage'
 import { RegisterPage } from '../pages/auth/RegisterPage'
 import { OnboardingPage } from '../pages/onboarding/OnboardingPage'
+import { WeeklyPlanPage } from '../pages/plan/WeeklyPlanPage'
 import { ProfilePage } from '../pages/profile/ProfilePage'
 import { SchedulePage } from '../pages/schedule/SchedulePage'
 import { SubjectsPage } from '../pages/schedule/SubjectsPage'
@@ -40,7 +41,9 @@ function RouteContent({ route }: { route: RouteDefinition }) {
           <ProfilePage />
         ) : route.id === 'subjects' ? (
           <SubjectsPage />
-        ) : route.id === 'plan' || route.id === 'schedule' ? (
+        ) : route.id === 'plan' ? (
+          <WeeklyPlanPage />
+        ) : route.id === 'schedule' ? (
           <SchedulePage />
         ) : route.id === 'storage' || (route.id === 'notes' && !noteIdFromPath(location.pathname)) ? (
           <StoragePage key={route.id} notesOnly={route.id === 'notes'} openTab={openTab} onChange={refreshNotes} />

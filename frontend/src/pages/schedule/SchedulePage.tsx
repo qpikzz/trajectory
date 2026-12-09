@@ -3,25 +3,11 @@ import { Button, Card, Skeleton } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
 import { Link } from '../../router/Link'
 import { Field, ManualForm, SelectField } from './ManualForms'
+import { monday, shiftDay, todayInBrowser } from './dates'
 import {
   deadlinePath, listPatterns, listSubjects, loadWeek, patternPath, semesterPath,
   type Deadline, type Pattern, type Semester, type Subject, type Week,
 } from './api'
-
-function shiftDay(day: string, count: number) {
-  const date = new Date(day + 'T00:00:00Z')
-  date.setUTCDate(date.getUTCDate() + count)
-  return date.toISOString().slice(0, 10)
-}
-
-function monday(day: string) {
-  return shiftDay(day, -(new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7)
-}
-
-function todayInBrowser() {
-  const date = new Date()
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-}
 
 type Editors = { kind: 'semester'; record?: Semester } | { kind: 'pattern'; record?: Pattern } | { kind: 'deadline'; record?: Deadline }
 
@@ -141,7 +127,10 @@ export function SchedulePage() {
   return <div className="mx-auto w-full max-w-reading space-y-5 px-4 py-6 sm:px-6">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <h1 className="type-h2 text-ink">{t('schedule.planTitle')}</h1>
-      <Link to="/subjects" className="focus-ring type-button text-teal-500">{t('app.sections.subjects')}</Link>
+      <div className="flex flex-wrap gap-3">
+        <Link to="/plan" className="focus-ring type-button text-teal-500">{t('weeklyPlan.title')}</Link>
+        <Link to="/subjects" className="focus-ring type-button text-teal-500">{t('app.sections.subjects')}</Link>
+      </div>
     </header>
     <Card className="space-y-3 border border-border">
       <div className="flex flex-wrap items-end justify-between gap-3">
