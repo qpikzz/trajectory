@@ -121,7 +121,7 @@ export function stepPayload(step: number, answers: OnboardingAnswers): object {
     const goal = normalizeText(answers.goal_text ?? '')
     return {
       goal_text: goal || null,
-      goal_source: goal ? 'user' : null,
+      goal_source: goal ? (answers.goal_source ?? 'user') : null,
     }
   }
   if (step === 5) return { study_time: answers.study_time }

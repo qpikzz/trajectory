@@ -403,7 +403,7 @@ export function OnboardingWizard({
             multiline
             maxLength={LIMITS.goal}
             error={errors.goal_text ? t(errors.goal_text) : undefined}
-            onChange={(value) => onAnswersChange({ goal_text: value })}
+            onChange={(value) => onAnswersChange({ goal_text: value, goal_source: 'user' })}
           />
           {charCount(answers.goal_text ?? '') === 0 ? (
             <p className="type-caption text-ink-muted">

@@ -130,6 +130,7 @@ interface SetupOptions {
   initialSummary?: OnboardingSummary | null
   complete?: boolean
   restart?: boolean
+  suggest?: boolean
 }
 
 function mockApi({
@@ -137,6 +138,7 @@ function mockApi({
   initialSummary = null,
   complete = false,
   restart = false,
+  suggest = false,
 }: SetupOptions = {}) {
   let restarted = false
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
@@ -159,12 +161,20 @@ function mockApi({
       return Response.json(initialSummary)
     }
     if (url === '/api/v1/onboarding/answers') {
-      const body = JSON.parse(init?.body as string) as { step: number }
+      const body = JSON.parse(init?.body as string) as { step: number; data: { goal_text?: string | null } }
       return Response.json({
         status: 'saved',
         current_step: Math.min(body.step + 1, 9),
         can_complete: false,
+        needs_goal_suggestions: suggest && body.step === 4 && body.data.goal_text === 'не знаю',
       })
+    }
+    if (url === '/api/v1/onboarding/goal-suggestions' && suggest) {
+      return Response.json({ suggestions: [
+        { id: 's1', text: 'Собрать портфолио проектов' },
+        { id: 's2', text: 'Подготовиться к поступлению' },
+        { id: 's3', text: 'Попробовать новую специализацию' },
+      ], from_cache: false })
     }
     if (url === '/api/v1/onboarding/complete' && complete) {
       return Response.json({
@@ -201,6 +211,21 @@ afterEach(() => {
 })
 
 describe('OnboardingPage', () => {
+  it('offers goals after a refusal and saves a chosen option as a suggestion', async () => {
+    const fetchMock = setup({
+      suggest: true,
+      initialState: makeState({ current_step: 4, answers: { ...emptyAnswers, goal_text: 'не знаю' } }),
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Далее' }))
+    expect(await screen.findByRole('heading', { name: 'Выбери цель на ближайшие 3–5 лет' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Собрать портфолио проектов' }))
+    expect(await screen.findByRole('heading', { name: 'Сколько времени в день вы готовы уделять учёбе?' })).toBeInTheDocument()
+    const saves = fetchMock.mock.calls.filter(([url]) => url === '/api/v1/onboarding/answers')
+    expect(JSON.parse(saves.at(-1)?.[1]?.body as string)).toEqual({
+      step: 4, data: { goal_text: 'Собрать портфолио проектов', goal_source: 'suggestion' },
+    })
+  })
+
   it('resumes from the saved step and saves the next answer with CSRF', async () => {
     const fetchMock = setup({
       initialState: makeState({
