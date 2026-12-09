@@ -59,6 +59,14 @@ uv run pytest -q
 | `GIGACHAT_CREDENTIALS` | Значение Basic-заголовка OAuth GigaChat | пусто |
 | `GIGACHAT_SCOPE`, `GIGACHAT_AUTH_URL`, `GIGACHAT_API_URL` | OAuth scope и фиксированные адреса GigaChat | `GIGACHAT_API_PERS`, официальные URL |
 | `GIGACHAT_TIMEOUT_SECONDS`, `GIGACHAT_CA_BUNDLE` | Таймаут запросов и путь к PEM-цепочке GigaChat | 30 / системные CA |
+| `APP_DEFAULT_LOCALE` | Язык писем по умолчанию (`ru`, `en`, `zh`) | `ru` |
+| `MAIL_PROVIDER` | Провайдер почты: `mailpit` (dev) или `smtp` (prod) | `mailpit` |
+| `MAIL_SMTP_HOST`, `MAIL_SMTP_PORT` | Адрес SMTP; в Compose для Mailpit — `mailpit`, 1025 | `localhost`, 587 |
+| `MAIL_SMTP_USERNAME`, `MAIL_SMTP_PASSWORD` | Авторизация SMTP; пароль только из окружения | пусто |
+| `MAIL_SMTP_STARTTLS`, `MAIL_SMTP_SSL` | Шифрование SMTP; для Mailpit выключено | true / false |
+| `MAIL_SMTP_TIMEOUT_SECONDS` | Таймаут SMTP | 15 |
+| `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` | Отправитель писем | `no-reply@trajectory.local` / `trajectory` |
+| `MAIL_DAILY_QUOTA`, `MAIL_WARN_THRESHOLD` | Суточная квота и порог предупреждения | 200 / 150 |
 
 Для изменяющих запросов в production настройте доверенные origin в
 `ALLOWED_ORIGINS`. В dev при пустом списке принимается origin самого API.
@@ -77,6 +85,33 @@ uv run pytest -q
 на запрашиваемый username. Пять неудачных входов за 15 минут блокируют IP
 или аккаунт на 15 минут. Последующие блокировки в течение суток удваиваются
 до 24 часов.
+
+## Почта
+
+В Compose письма складываются в Mailpit: SMTP `mailpit:1025`, веб-интерфейс
+`http://127.0.0.1:8025` (порты опубликованы только на localhost). Без Compose
+задайте `MAIL_PROVIDER=mailpit`, `MAIL_SMTP_HOST=127.0.0.1` и
+`MAIL_SMTP_PORT=1025` либо укажите SMTP-провайдера через `MAIL_PROVIDER=smtp`.
+
+Интерфейс находится в `app.state.mail_sender`:
+
+```python
+result = await request.app.state.mail_sender.send(
+    "verify_email",
+    user.email_normalized,
+    {"code": code, "ttl_minutes": 10},
+    "security",
+    locale="ru",
+)
+```
+
+`result.status` — `sent`, `deferred` или `failed`. Ошибка доставки не
+раскрывается клиенту, а только журналируется без кода и полного адреса.
+Шаблоны `verify_email`, `login_code`, `password_reset_code`,
+`password_changed`, `registration_attempt` лежат в
+`src/trajectory_backend/locales/{ru,en,zh}/emails.json`. Генерация кодов и
+вызовы из регистрации/входа подключаются в BE-08-04-006. Провайдер, домен и
+DNS-чек-лист — в `openspec/work/ops/mail.md`.
 
 ## Реализовано
 
@@ -111,6 +146,9 @@ uv run pytest -q
   Pydantic-схеме, реестр моделей по плану, OAuth-токен по окружению,
   таймауты и нормализацию ошибок. Для тестов есть `MockLLMProvider`;
   `SecretScrubber` удаляет токены, ключи и пароли из ошибок и логов.
+- `MailSender` с провайдерами `mailpit`/`smtp`, пять шаблонов писем на
+  `ru`/`en`/`zh` (текст и HTML без трекинговых пикселей), суточный счётчик
+  `email_delivery_log`, порог предупреждения и приоритет `security` для кодов.
 
 Для проверки паролей используется список SHA-256 от 10 000 распространённых
 паролей (casefold). Источник — SecLists, `Passwords/Common-Credentials/10k-most-common.txt`,
@@ -136,3 +174,6 @@ uv run pytest -q
   До этого тип студента всегда получает `source=fallback`.
 - Новые пользователи остаются в `pending` до подтверждения почты из BE-08-04-006.
   До этой задачи вход с обязательным вторым фактором возвращает `503`.
+- Прод-провайдер, домен отправки и DNS-записи не утверждены; реализован только
+  универсальный SMTP-конфиг. Постоянная очередь повторной доставки отложенных
+  писем не реализована: `deferred` журналируется и не повторяется автоматически.

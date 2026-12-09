@@ -169,6 +169,12 @@
 | `AUTH_LOGIN_LOCK_MIN` / `AUTH_LOCK_MULTIPLIER` / `AUTH_LOCK_MAX_MINUTES` | 15 / 2 / 1440 |
 | `AUTH_RESET_TOKEN_TTL_MIN` | 15 |
 | `MAIL_DAILY_QUOTA` / `MAIL_WARN_THRESHOLD` | 200 / 150 |
+| `MAIL_PROVIDER` | `mailpit` в dev, `smtp` в prod |
+| `MAIL_SMTP_HOST` / `MAIL_SMTP_PORT` | `localhost` / 587; в Compose для Mailpit — `mailpit` / 1025 |
+| `MAIL_SMTP_USERNAME` / `MAIL_SMTP_PASSWORD` | пусто; пароль только из окружения |
+| `MAIL_SMTP_STARTTLS` / `MAIL_SMTP_SSL` | true / false; для Mailpit оба выключены |
+| `MAIL_FROM_EMAIL` / `MAIL_FROM_NAME` | `no-reply@trajectory.local` / `trajectory` |
+| `APP_DEFAULT_LOCALE` | `ru` |
 
 ## Данные
 
@@ -254,6 +260,16 @@
 - Суточная квота писем: `MAIL_DAILY_QUOTA=200`; предупреждение в журнале при `MAIL_WARN_THRESHOLD=150`; при исчерпании приоритет у 2FA и восстановления, остальные письма откладываются.
 - Dev-провайдер: Mailpit в Docker Compose. Prod: SMTP-провайдер из конфига; кандидат Yandex Cloud Postbox (2000 писем/мес, стартовая квота 200/сутки, требуется домен с SPF, DKIM, DMARC). DNS-чек-лист: A/AAAA домена, MX, SPF `v=spf1 include:... -all`, DKIM-селектор, DMARC `v=DMARC1; p=quarantine; rua=mailto:...`, PTR для исходящего IP, проверка `mail-tester`.
 - Письма на русском, текст и HTML, без трекинговых пикселей; код не попадает в логи и ответы.
+
+### Почта — реализация BE-08-04-005
+
+- Интерфейс `MailSender.send(template, to, payload, priority, *, locale=None)` возвращает `sent`, `deferred` или `failed`; ошибки доставки не раскрываются клиенту.
+- Провайдер выбирается `MAIL_PROVIDER`: `mailpit` (SMTP без TLS и авторизации, dev) или `smtp` (универсальный SMTP, prod). Конкретный prod-провайдер, домен и DNS-записи остаются решением команды; см. `work/ops/mail.md`.
+- Шаблоны: `verify_email`, `login_code`, `password_reset_code`, `password_changed`, `registration_attempt`. Тексты и HTML лежат в `backend/src/trajectory_backend/locales/{ru,en,zh}/emails.json`; набор ключей одинаков для всех локалей, fallback — `APP_DEFAULT_LOCALE`.
+- Коды подтверждения, входа и восстановления относятся к приоритету `security`; уведомления — к `transactional`. После `MAIL_DAILY_QUOTA` письма `security` продолжают отправляться, `transactional` возвращают `deferred`.
+- Счётчик пишется в `email_delivery_log` с маскированным адресом; при достижении `MAIL_WARN_THRESHOLD` пишется событие `mail.daily_warning`. События `mail.quota_deferred`, `mail.send_failed`, `mail.locale_invalid` не содержат кодов, адресов и текста письма.
+- Отправка выполняется в threadpool вне транзакции регистрации. Генерация кодов и вызов `MailSender` из `register`/`login` подключаются в `BE-08-04-006`.
+- Постоянная очередь повторной доставки отложенных писем не реализована в этом блоке: `deferred` фиксируется событием и не повторяется автоматически.
 
 ## Зависимости
 

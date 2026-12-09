@@ -103,7 +103,7 @@
 
 ### Логи и события безопасности
 
-Структурированные события: `auth.login_failed`, `auth.2fa_failed`, `auth.code_rejected`, `auth.password_reset_requested`, `auth.password_reset_completed`, `auth.session_revoked`, `auth.role_changed`, `auth.admin_bootstrap`, `security.rate_limited`, `security.csrf_failed`, `security.input_rejected`, `profile.share_link_rotated`, `onboarding.llm_rejected`.
+Структурированные события: `auth.login_failed`, `auth.2fa_failed`, `auth.code_rejected`, `auth.password_reset_requested`, `auth.password_reset_completed`, `auth.session_revoked`, `auth.role_changed`, `auth.admin_bootstrap`, `security.rate_limited`, `security.csrf_failed`, `security.input_rejected`, `profile.share_link_rotated`, `onboarding.llm_rejected`, `mail.send_failed`, `mail.quota_deferred`, `mail.daily_warning`, `mail.locale_invalid`.
 
 Никогда не логируются: пароли, коды подтверждения, токены сессий/CSRF/сброса/доверенных устройств, полные email, полные значения свободного текста. Email маскируется (`a***@d***.ru`). IP хранится усечённым до /24 (IPv4) или /48 (IPv6).
 

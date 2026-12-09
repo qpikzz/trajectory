@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import secrets
 from contextlib import asynccontextmanager, suppress
 
@@ -26,7 +27,10 @@ from .routers import storage as storage_router
 from .routers import weekly_plan as weekly_plan_router
 from .services.accounts import password_hasher
 from .services.documents import maintain_documents
+from .services.mail import create_mail_sender
 from .services.onboarding_seed import seed_onboarding
+
+logger = logging.getLogger(__name__)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -61,6 +65,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.onboarding_llm_gateway = LLMGateway(onboarding_provider, ModelRegistry(settings)) if onboarding_provider else None
     app.state.password_hasher = password_hasher(settings)
     app.state.dummy_password_hash = app.state.password_hasher.hash(secrets.token_urlsafe(32))
+    app.state.mail_sender = create_mail_sender(settings, sessionmaker)
+    if settings.is_production and settings.mail_provider == "mailpit":
+        logger.warning("mail.mailpit_in_production")
 
     if settings.allowed_origins:
         app.add_middleware(

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic import PositiveFloat, PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -44,6 +45,21 @@ class Settings(BaseSettings):
     argon2_parallelism: int = 1
     argon2_hash_len: int = 32
     argon2_salt_len: int = 16
+
+    app_default_locale: Literal["ru", "en", "zh"] = "ru"
+    mail_provider: Literal["mailpit", "smtp"] = "mailpit"
+    mail_smtp_host: str = "localhost"
+    mail_smtp_port: int = 587
+    mail_smtp_username: str = ""
+    mail_smtp_password: SecretStr = SecretStr("")
+    mail_smtp_starttls: bool = True
+    mail_smtp_ssl: bool = False
+    mail_smtp_timeout_seconds: PositiveFloat = 15.0
+    mail_from_email: str = "no-reply@trajectory.local"
+    mail_from_name: str = "trajectory"
+    mail_daily_quota: PositiveInt = 200
+    mail_warn_threshold: PositiveInt = 150
+
     onboarding_age_min: int = 14
     onboarding_age_max: int = 100
     onboarding_age_tz: str = "Europe/Moscow"
