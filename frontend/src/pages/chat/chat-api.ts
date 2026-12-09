@@ -1,4 +1,5 @@
 import { clearCsrfToken, prepareAuth } from '../../auth/api'
+import { detectLocale } from '../../i18n/catalog'
 import { ApiError, apiRequest, readJson } from '../../lib/api'
 
 export type ChatRole = 'user' | 'assistant'
@@ -90,7 +91,8 @@ export function retryAt(error: unknown): string | null {
 }
 
 export function listChats(signal?: AbortSignal): Promise<ChatList> {
-  return apiRequest('/chats', { signal }).then(readJson<ChatList>)
+  return apiRequest('/chats', { signal, headers: { 'Accept-Language': detectLocale() } })
+    .then(readJson<ChatList>)
 }
 
 export function getMessages(chatId: string, signal?: AbortSignal): Promise<ChatHistory> {
@@ -111,6 +113,7 @@ async function postMessage(chatId: string, content: string): Promise<Response> {
     const headers = new Headers({
       'Content-Type': 'application/json',
       Accept: 'text/event-stream, application/json',
+      'Accept-Language': detectLocale(),
     })
     headers.set('X-CSRF-Token', await prepareAuth())
     return apiRequest(messageEndpoint(chatId), {
