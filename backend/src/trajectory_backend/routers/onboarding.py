@@ -14,6 +14,15 @@ from ..services.documents import lock_owner
 router = APIRouter(prefix="/api/v1/onboarding", tags=["onboarding"])
 
 
+async def limit_after_auth(
+    request: Request, session: AsyncSession, user_id: str, bucket: str, maximum: int, seconds: int,
+) -> None:
+    # Session renewal may have taken SQLite's write lock. The rate counter
+    # uses its own transaction so it survives a later validation failure.
+    await session.commit()
+    await rate_limit(request, bucket, user_id, maximum, seconds)
+
+
 @router.get("/catalogs")
 async def catalogs(
     request: Request,
@@ -55,10 +64,11 @@ async def save_answers(
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> dict:
-    await rate_limit(
+    await limit_after_auth(
         request,
-        "onboarding.save.minute",
+        session,
         user_id,
+        "onboarding.save.minute",
         settings.rate_onboarding_save,
         60,
     )
@@ -74,7 +84,7 @@ async def goal_suggestions(
     user_id: str = Depends(get_current_user_id), session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> dict:
-    await rate_limit(request, "onboarding.llm.daily", user_id, settings.rate_llm_onboarding, 86400)
+    await limit_after_auth(request, session, user_id, "onboarding.llm.daily", settings.rate_llm_onboarding, 86400)
     return await onboarding_llm.goal_suggestions(session, onboarding_llm.OnboardingLLM(request.app.state, user_id), payload)
 
 
@@ -84,7 +94,7 @@ async def clarifications(
     user_id: str = Depends(get_current_user_id), session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> dict:
-    await rate_limit(request, "onboarding.llm.daily", user_id, settings.rate_llm_onboarding, 86400)
+    await limit_after_auth(request, session, user_id, "onboarding.llm.daily", settings.rate_llm_onboarding, 86400)
     return await onboarding_llm.clarification(session, onboarding_llm.OnboardingLLM(request.app.state, user_id), payload)
 
 
@@ -94,7 +104,7 @@ async def clarification_answer(
     user_id: str = Depends(get_current_user_id), session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> dict:
-    await rate_limit(request, "onboarding.answer.minute", user_id, settings.rate_onboarding_save, 60)
+    await limit_after_auth(request, session, user_id, "onboarding.answer.minute", settings.rate_onboarding_save, 60)
     return await onboarding_llm.answer_question(session, onboarding_llm.OnboardingLLM(request.app.state, user_id), payload)
 
 

@@ -3,9 +3,9 @@ from __future__ import annotations
 import json
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
-from trajectory_backend.auth_models import Consent, User
+from trajectory_backend.auth_models import Consent, ServerSession, User
 from trajectory_backend.llm_gateway import LLMGateway, MockLLMProvider, ModelRegistry
 from trajectory_backend.models import utcnow
 from trajectory_backend.onboarding_llm_models import LLMCache, OnboardingLLMBudget
@@ -181,3 +181,22 @@ def test_due_fallback_is_retried_on_login(client, seed_account, csrf_headers):
                            cookies=auth, headers=csrf_headers)
     assert response.status_code == 200 and "scattered" not in response.text
     assert len(provider.calls) == 2 and profiles(client)[0][1:] == ("scattered", "llm")
+
+
+def test_clarification_answer_after_session_touch_interval(client, auth_a, csrf_headers):
+    setup_answers(client, auth_a, csrf_headers, extra="Не знаю")
+    question = post(client, "/clarifications", auth_a, csrf_headers,
+                    {"field": "extra_info", "text": "Не знаю"}).json()
+    assert question["needs_clarification"]
+
+    async def age_session():
+        async with client.app.state.sessionmaker.begin() as session:
+            owner = await session.scalar(select(User.id).where(User.username == "owner_a"))
+            await session.execute(update(ServerSession).where(ServerSession.user_id == owner)
+                                  .values(last_seen_at=utcnow() - timedelta(minutes=2)))
+
+    client.portal.call(age_session)
+    response = post(client, "/clarifications/answer", auth_a, csrf_headers,
+                    {"clarification_id": question["clarification_id"], "answer": "Не знаю"})
+    assert response.status_code == 200 and response.json() == {"status": "accepted"}
+    assert client.get(PREFIX + "/state", cookies=auth_a).json()["pending_clarification"] is None
