@@ -18,13 +18,13 @@ describe('HomePage', () => {
       screen.getByRole('progressbar', { name: 'Остаток токенов' }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('heading', { name: 'План', level: 3 }),
+      screen.getByRole('heading', { name: 'План', level: 2 }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('heading', { name: 'Баланс', level: 3 }),
+      screen.getByRole('heading', { name: 'Баланс', level: 2 }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('heading', { name: 'Навыки', level: 3 }),
+      screen.getByRole('heading', { name: 'Навыки', level: 2 }),
     ).toBeInTheDocument()
     expect(container.querySelector('.dashboard-intro')).not.toBeNull()
     expect(container.querySelectorAll('.glass')).toHaveLength(3)

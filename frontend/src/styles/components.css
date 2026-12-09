@@ -24,6 +24,29 @@
   background-color: color-mix(in srgb, var(--ink) 50%, transparent);
 }
 
+.safe-viewport {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.safe-viewport-height {
+  min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+
+.safe-sidebar {
+  align-self: flex-start;
+  top: env(safe-area-inset-top);
+  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+
+.offline-page {
+  --offline-padding: calc(var(--spacing) * 4);
+  padding: calc(env(safe-area-inset-top) + var(--offline-padding))
+    calc(env(safe-area-inset-right) + var(--offline-padding))
+    calc(env(safe-area-inset-bottom) + var(--offline-padding))
+    calc(env(safe-area-inset-left) + var(--offline-padding));
+}
+
 .nav-width {
   transition: width var(--dur-fast) var(--ease-standard);
 }

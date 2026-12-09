@@ -41,6 +41,7 @@ function DashboardCard({
     return (
       <GlassCard className={cn('dashboard-card h-full', className)}>
         <EmptyState
+          titleLevel="h2"
           illustration={illustration}
           title={t('dashboard.errorTitle')}
           description={t('dashboard.errorDescription')}
@@ -79,6 +80,7 @@ function DashboardCard({
   return (
     <GlassCard className={cn('dashboard-card h-full', className)}>
       <EmptyState
+        titleLevel="h2"
         illustration={illustration}
         title={t(titleKey)}
         description={t(descriptionKey)}
@@ -227,7 +229,7 @@ export function HomePage() {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <h1 className="type-h1 text-ink">{greeting}</h1>
+        <h1 className="type-h1 min-w-0 wrap-anywhere text-ink">{greeting}</h1>
         <div className="flex flex-wrap items-center gap-4">
           <div
             aria-label={t('dashboard.coins')}
