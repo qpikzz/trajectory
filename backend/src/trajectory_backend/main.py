@@ -14,6 +14,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .config import Settings
 from .db import create_engine, create_sessionmaker, init_models
 from .errors import ApiError
+from .llm_gateway import GigaChatProvider, LLMGateway, ModelRegistry
 from .routers import auth as auth_router
 from .routers import chats as chats_router
 from .routers import documents as documents_router
@@ -35,6 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     engine = create_engine(settings)
     sessionmaker = create_sessionmaker(engine)
+    onboarding_provider = GigaChatProvider.from_settings(settings) if settings.gigachat_credentials.get_secret_value() else None
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
@@ -48,12 +50,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             maintenance.cancel()
             with suppress(asyncio.CancelledError):
                 await maintenance
+            if onboarding_provider is not None:
+                await onboarding_provider.aclose()
             await engine.dispose()
 
     app = FastAPI(title="trajectory API", lifespan=lifespan)
     app.state.settings = settings
     app.state.engine = engine
     app.state.sessionmaker = sessionmaker
+    app.state.onboarding_llm_gateway = LLMGateway(onboarding_provider, ModelRegistry(settings)) if onboarding_provider else None
     app.state.password_hasher = password_hasher(settings)
     app.state.dummy_password_hash = app.state.password_hasher.hash(secrets.token_urlsafe(32))
 

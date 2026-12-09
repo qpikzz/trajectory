@@ -1,4 +1,12 @@
 {
+  "followUp": {
+    "goals": "选择未来 3–5 年的目标",
+    "ownGoal": "填写自己的目标",
+    "skipGoal": "暂不设置目标",
+    "question": "补充问题",
+    "answer": "提交回答",
+    "skipQuestion": "跳过问题"
+  },
   "title": "入学问卷",
   "intro": "回答几个问题，我们会据此调整学习节奏和建议。",
   "progress": "第 {current} 步，共 {total} 步",
