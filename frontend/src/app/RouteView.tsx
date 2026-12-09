@@ -5,6 +5,7 @@ import { AppLoading } from '../components/app/AppLoading'
 import { useI18n } from '../i18n/useI18n'
 import { AdminPlaceholderPage } from '../pages/app/AdminPlaceholderPage'
 import { HomePage } from '../pages/app/HomePage'
+import { ChatPage } from '../pages/chat/ChatPage'
 import { noteIdFromPath } from '../pages/app/note-path'
 import { SectionPlaceholderPage } from '../pages/app/SectionPlaceholderPage'
 import { LoginPage } from '../pages/auth/LoginPage'
@@ -31,6 +32,8 @@ function RouteContent({ route }: { route: RouteDefinition }) {
       <AppShell>
         {({ openTab, refreshNotes }) => route.id === 'home' ? (
           <HomePage />
+        ) : route.id === 'chat' ? (
+          <ChatPage />
         ) : route.id === 'profile' ? (
           <ProfilePage />
         ) : route.id === 'storage' || (route.id === 'notes' && !noteIdFromPath(location.pathname)) ? (

@@ -1,0 +1,48 @@
+{
+  "title": "Chats",
+  "tabs": "Chats",
+  "log": "Message history",
+  "untitled": "Untitled",
+  "mentor": {
+    "name": "Mentor"
+  },
+  "role": {
+    "user": "You",
+    "assistant": "Mentor"
+  },
+  "input": {
+    "label": "Message to the mentor",
+    "placeholder": "Write a message…",
+    "hint": "Enter to send, Shift+Enter for a new line",
+    "send": "Send"
+  },
+  "empty": {
+    "title": "Start the conversation",
+    "body": "Ask about your studies, plan, or materials."
+  },
+  "states": {
+    "sending": "The mentor is typing…"
+  },
+  "usage": {
+    "label": "Remaining tokens",
+    "remaining": "{remaining} of {limit} left",
+    "reset": "Resets {time}",
+    "ownKey": "Using your own provider key: the platform limit does not apply."
+  },
+  "limit": {
+    "title": "Limit reached",
+    "reset": "The limit resets {time}.",
+    "retry": "Please try again later."
+  },
+  "readonly": "Archived chats are read-only.",
+  "errors": {
+    "request": "The request could not be completed.",
+    "session": "Your session has expired. Sign in again.",
+    "missing": "The chat was not found.",
+    "tooLong": "The message is too long.",
+    "limit": "The daily token limit is exhausted.",
+    "cooldown": "A safety cooldown is active.",
+    "rate": "Too many requests. Please try again later.",
+    "provider": "The AI provider is unavailable. Please try again later."
+  }
+}
