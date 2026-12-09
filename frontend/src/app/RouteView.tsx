@@ -12,6 +12,8 @@ import { LoginPage } from '../pages/auth/LoginPage'
 import { RegisterPage } from '../pages/auth/RegisterPage'
 import { OnboardingPage } from '../pages/onboarding/OnboardingPage'
 import { ProfilePage } from '../pages/profile/ProfilePage'
+import { SchedulePage } from '../pages/schedule/SchedulePage'
+import { SubjectsPage } from '../pages/schedule/SubjectsPage'
 import { StoragePage } from '../pages/storage/StoragePage'
 import { UiKitPage } from '../pages/dev/UiKitPage'
 import { ForbiddenPage, NotFoundPage } from '../pages/errors/ErrorPages'
@@ -36,6 +38,10 @@ function RouteContent({ route }: { route: RouteDefinition }) {
           <ChatPage />
         ) : route.id === 'profile' ? (
           <ProfilePage />
+        ) : route.id === 'subjects' ? (
+          <SubjectsPage />
+        ) : route.id === 'plan' || route.id === 'schedule' ? (
+          <SchedulePage />
         ) : route.id === 'storage' || (route.id === 'notes' && !noteIdFromPath(location.pathname)) ? (
           <StoragePage key={route.id} notesOnly={route.id === 'notes'} openTab={openTab} onChange={refreshNotes} />
         ) : route.id === 'notes' ? (
