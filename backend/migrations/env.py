@@ -41,14 +41,13 @@ ONBOARDING_TABLES = {
     model.__tablename__
     for model in (
         InterestArea, StudentType, OnboardingProgress, OnboardingAnswers,
-        UserGoal, StudentProfile,
+        UserGoal, StudentProfile, OnboardingClarification, OnboardingLLMBudget, LLMCache,
     )
 }
 MIGRATED_TABLES = AUTH_TABLES | ONBOARDING_TABLES | {
     Chat.__tablename__, Message.__tablename__, UserProfile.__tablename__,
     StoredDocument.__tablename__, DocumentReservation.__tablename__,
     Subject.__tablename__, Semester.__tablename__, SchedulePattern.__tablename__, Deadline.__tablename__,
-    LLMCache.__tablename__, OnboardingClarification.__tablename__, OnboardingLLMBudget.__tablename__,
 }
 
 

@@ -130,6 +130,7 @@
 | Поле | Тип | Ограничения |
 |---|---|---|
 | `force_refresh` | boolean | по умолчанию `false`; игнорирует кэш |
+| `locale` | string | `ru`, `en`, `zh`; по умолчанию `ru` |
 
 - Ответ `200`:
 
@@ -138,7 +139,8 @@
 ```
 
 - Ровно 3 варианта; тексты ≤500 символов; ответ LLM провалидирован схемой.
-- Ошибки: `422 VALIDATION_ERROR`, `503 LLM_UNAVAILABLE`, `429 LLM_BUDGET_EXCEEDED`, `422 TEXT_REJECTED` (если для генерации не хватает данных и сработал фильтр), `429 RATE_LIMITED`, `401 UNAUTHENTICATED`, `403 CSRF_INVALID`.
+- При недоступном провайдере, отсутствующем согласии или исчерпанном бюджете текущего прохождения возвращаются локальные варианты с `from_cache=false`.
+- Ошибки: `422 VALIDATION_ERROR`, `422 ONBOARDING_INCOMPLETE`, `429 RATE_LIMITED`, `401 UNAUTHENTICATED`, `403 CSRF_INVALID`.
 
 ## POST /api/v1/onboarding/clarifications
 
@@ -152,6 +154,7 @@
 |---|---|---|
 | `field` | string | `goal`, `custom_interest`, `extra_info`, `study_comment` |
 | `text` | string | длина по полю |
+| `locale` | string | `ru`, `en`, `zh`; по умолчанию `ru` |
 
 - Ответ `200`:
 
@@ -161,7 +164,8 @@
 
 - Если эвристика не сработала: `{"needs_clarification": false, "clarification_id": null, "question": null, "allowed_to_skip": true}`.
 - Максимум 2 уточнения за прохождение; при исчерпании — `needs_clarification=false`.
-- Ошибки: `422 VALIDATION_ERROR`, `422 TEXT_REJECTED`, `503 LLM_UNAVAILABLE`, `429 LLM_BUDGET_EXCEEDED`, `429 RATE_LIMITED`, `401 UNAUTHENTICATED`, `403 CSRF_INVALID`.
+- Текст сверяется с сохранённым полем. При отсутствии доступа к провайдеру вопрос формируется локально. Незакрытый вопрос возвращается в `pending_clarification` в состоянии анкеты на девятом шаге.
+- Ошибки: `422 VALIDATION_ERROR`, `422 ONBOARDING_INCOMPLETE`, `422 TEXT_REJECTED`, `429 RATE_LIMITED`, `401 UNAUTHENTICATED`, `403 CSRF_INVALID`.
 
 ## POST /api/v1/onboarding/clarifications/answer
 
