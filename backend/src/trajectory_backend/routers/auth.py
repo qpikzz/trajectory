@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
@@ -11,6 +11,7 @@ from ..config import Settings
 from ..deps import get_session, get_settings, require_csrf
 from ..services import accounts, sessions
 from ..services import onboarding as onboarding_service
+from ..services.onboarding_llm import OnboardingLLM, update_classification
 from ..services.age_policy import require_eligible_age
 from ..services.auth_rate import rate_limit, subject_ip
 from ..services.auth_validation import auth_error, normalize_email, normalize_username, username_reserved
@@ -102,6 +103,7 @@ async def login(
     payload: LoginRequest,
     request: Request,
     response: Response,
+    background_tasks: BackgroundTasks,
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> dict:
@@ -115,6 +117,8 @@ async def login(
 
     await sessions.issue_session(session, request, response, user, settings)
     completed = await onboarding_service.is_completed(session, user.id)
+    if completed and request.app.state.onboarding_llm_gateway is not None:
+        background_tasks.add_task(update_classification, OnboardingLLM(request.app.state, user.id), after_login=True)
     return {
         "status": "authenticated",
         "user": accounts.public_user(user, onboarding_completed=completed),

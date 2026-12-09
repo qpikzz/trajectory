@@ -19,6 +19,7 @@ from trajectory_backend.config import Settings
 from trajectory_backend.db import Base, create_engine, normalize_database_url
 from trajectory_backend.document_models import DocumentReservation, StoredDocument
 from trajectory_backend.profile_models import UserProfile
+from trajectory_backend.onboarding_llm_models import LLMCache, OnboardingClarification, OnboardingLLMBudget
 from trajectory_backend.schedule_models import Deadline, SchedulePattern, Semester, Subject
 from trajectory_backend.onboarding_models import (
     InterestArea,
@@ -47,6 +48,7 @@ MIGRATED_TABLES = AUTH_TABLES | ONBOARDING_TABLES | {
     Chat.__tablename__, Message.__tablename__, UserProfile.__tablename__,
     StoredDocument.__tablename__, DocumentReservation.__tablename__,
     Subject.__tablename__, Semester.__tablename__, SchedulePattern.__tablename__, Deadline.__tablename__,
+    LLMCache.__tablename__, OnboardingClarification.__tablename__, OnboardingLLMBudget.__tablename__,
 }
 
 

@@ -70,6 +70,12 @@ class Settings(BaseSettings):
         "хз",
         "n/a",
         "none",
+        "no",
+        "i don't know",
+        "not sure",
+        "不知道",
+        "不确定",
+        "没有目标",
         "-",
     )
     onboarding_generic_words: tuple[str, ...] = (
