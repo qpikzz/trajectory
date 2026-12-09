@@ -109,3 +109,11 @@
 - `work/modules/llm-gateway.md`
 - `work/modules/ai-safety.md`
 - `work/modules/privacy-consent.md`
+
+### Суточное и месячное окна в BE-07-08-002
+
+Основные поля относятся к суткам. Поле `monthly` возвращает `period_start`, `reset_at`,
+`tokens_used`, `tokens_limit`, `tokens_remaining` за локальный календарный месяц.
+`tokens_used` в обоих окнах включает активные резервы, пока вызовы выполняются.
+При `LLM_LIMIT_EXCEEDED` сервер передаёт `error.fields.reset_at` и `Retry-After`.
+Если оба окна блокируют запрос, возвращается более поздний момент сброса.
