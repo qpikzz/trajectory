@@ -1,0 +1,27 @@
+{
+  "verify_email": {
+    "subject": "验证邮箱 — trajectory",
+    "text": "您好！\n\n邮箱验证码：$code\n\n验证码 $ttl_minutes 分钟内有效。如果您没有注册 trajectory，请忽略这封邮件。\n\ntrajectory",
+    "html": "<!doctype html>\n<html lang=\"zh\">\n<body style=\"margin:0;padding:24px;background:#f4f6fb;font-family:Arial,Helvetica,'Microsoft YaHei',sans-serif;color:#1f2937;\">\n<div style=\"max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px;\">\n<p style=\"margin:0 0 16px;font-size:16px;\">您好！</p>\n<p style=\"margin:0 0 8px;font-size:16px;\">邮箱验证码：</p>\n<p style=\"margin:0 0 16px;font-size:32px;font-weight:700;letter-spacing:6px;\">$code</p>\n<p style=\"margin:0;font-size:14px;line-height:1.5;color:#4b5563;\">验证码 $ttl_minutes 分钟内有效。如果您没有注册 trajectory，请忽略这封邮件。</p>\n</div>\n<p style=\"max-width:480px;margin:16px auto 0;font-size:12px;color:#6b7280;text-align:center;\">trajectory</p>\n</body>\n</html>"
+  },
+  "login_code": {
+    "subject": "登录验证码 — trajectory",
+    "text": "您好！\n\n登录验证码：$code\n\n验证码 $ttl_minutes 分钟内有效。如果不是您本人操作，请修改密码并检查当前会话。\n\ntrajectory",
+    "html": "<!doctype html>\n<html lang=\"zh\">\n<body style=\"margin:0;padding:24px;background:#f4f6fb;font-family:Arial,Helvetica,'Microsoft YaHei',sans-serif;color:#1f2937;\">\n<div style=\"max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px;\">\n<p style=\"margin:0 0 16px;font-size:16px;\">您好！</p>\n<p style=\"margin:0 0 8px;font-size:16px;\">登录验证码：</p>\n<p style=\"margin:0 0 16px;font-size:32px;font-weight:700;letter-spacing:6px;\">$code</p>\n<p style=\"margin:0;font-size:14px;line-height:1.5;color:#4b5563;\">验证码 $ttl_minutes 分钟内有效。如果不是您本人操作，请修改密码并检查当前会话。</p>\n</div>\n<p style=\"max-width:480px;margin:16px auto 0;font-size:12px;color:#6b7280;text-align:center;\">trajectory</p>\n</body>\n</html>"
+  },
+  "password_reset_code": {
+    "subject": "找回密码 — trajectory",
+    "text": "您好！\n\n密码找回验证码：$code\n\n验证码 $ttl_minutes 分钟内有效。如果您没有申请找回密码，请忽略这封邮件。\n\ntrajectory",
+    "html": "<!doctype html>\n<html lang=\"zh\">\n<body style=\"margin:0;padding:24px;background:#f4f6fb;font-family:Arial,Helvetica,'Microsoft YaHei',sans-serif;color:#1f2937;\">\n<div style=\"max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px;\">\n<p style=\"margin:0 0 16px;font-size:16px;\">您好！</p>\n<p style=\"margin:0 0 8px;font-size:16px;\">密码找回验证码：</p>\n<p style=\"margin:0 0 16px;font-size:32px;font-weight:700;letter-spacing:6px;\">$code</p>\n<p style=\"margin:0;font-size:14px;line-height:1.5;color:#4b5563;\">验证码 $ttl_minutes 分钟内有效。如果您没有申请找回密码，请忽略这封邮件。</p>\n</div>\n<p style=\"max-width:480px;margin:16px auto 0;font-size:12px;color:#6b7280;text-align:center;\">trajectory</p>\n</body>\n</html>"
+  },
+  "password_changed": {
+    "subject": "密码已修改 — trajectory",
+    "text": "您好！\n\n您的 trajectory 账户密码已修改。\n\n如果不是您本人操作，请立即找回访问权限并检查当前会话。如果是您本人修改的，无需进行其他操作。\n\ntrajectory",
+    "html": "<!doctype html>\n<html lang=\"zh\">\n<body style=\"margin:0;padding:24px;background:#f4f6fb;font-family:Arial,Helvetica,'Microsoft YaHei',sans-serif;color:#1f2937;\">\n<div style=\"max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px;\">\n<p style=\"margin:0 0 16px;font-size:16px;\">您好！</p>\n<p style=\"margin:0 0 16px;font-size:16px;\">您的 trajectory 账户密码已修改。</p>\n<p style=\"margin:0;font-size:14px;line-height:1.5;color:#4b5563;\">如果不是您本人操作，请立即找回访问权限并检查当前会话。如果是您本人修改的，无需进行其他操作。</p>\n</div>\n<p style=\"max-width:480px;margin:16px auto 0;font-size:12px;color:#6b7280;text-align:center;\">trajectory</p>\n</body>\n</html>"
+  },
+  "registration_attempt": {
+    "subject": "注册尝试 — trajectory",
+    "text": "您好！\n\n有人尝试使用此邮箱注册新的 trajectory 账户。\n\n账户未创建：该邮箱已被使用。如果不是您本人操作，无需进行其他操作。如果您忘记了密码，请使用找回密码功能。\n\ntrajectory",
+    "html": "<!doctype html>\n<html lang=\"zh\">\n<body style=\"margin:0;padding:24px;background:#f4f6fb;font-family:Arial,Helvetica,'Microsoft YaHei',sans-serif;color:#1f2937;\">\n<div style=\"max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px;\">\n<p style=\"margin:0 0 16px;font-size:16px;\">您好！</p>\n<p style=\"margin:0 0 16px;font-size:16px;\">有人尝试使用此邮箱注册新的 trajectory 账户。</p>\n<p style=\"margin:0;font-size:14px;line-height:1.5;color:#4b5563;\">账户未创建：该邮箱已被使用。如果不是您本人操作，无需进行其他操作。如果您忘记了密码，请使用找回密码功能。</p>\n</div>\n<p style=\"max-width:480px;margin:16px auto 0;font-size:12px;color:#6b7280;text-align:center;\">trajectory</p>\n</body>\n</html>"
+  }
+}
