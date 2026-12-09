@@ -55,9 +55,20 @@ async def init_models(engine: AsyncEngine) -> None:
     from . import models  # noqa: F401
     from . import onboarding_models  # noqa: F401
     from . import profile_models  # noqa: F401
+    from . import schedule_models
+
+    tables = None
+    if engine.dialect.name == "postgresql":
+        # Alembic creates these tables and their RLS policies together.
+        schedule_tables = {
+            model.__table__ for model in (
+                schedule_models.Subject, schedule_models.Semester, schedule_models.SchedulePattern, schedule_models.Deadline,
+            )
+        }
+        tables = [table for table in Base.metadata.sorted_tables if table not in schedule_tables]
 
     async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
+        await connection.run_sync(Base.metadata.create_all, tables=tables)
 
 
 async def session_scope(sessionmaker: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncSession]:

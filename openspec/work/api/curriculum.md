@@ -51,6 +51,12 @@
 - Response `200`.
 - Errors `404 NOT_FOUND`, `409 CURRICULUM_VERSION_CONFLICT`, `422 CURRICULUM_VALIDATION_ERROR`.
 
+В ручном минимуме DEV-08-11-001 доступны `name` и целочисленный `priority_weight` 1–5. Результат включает `version`. Для PATCH передаётся `If-Match: "<version>"`, при устаревшей версии возвращается `409 SCHEDULE_VERSION_CONFLICT`.
+
+## DELETE /api/v1/curriculum/subjects/{subject_id}
+
+- Auth + CSRF. Ответ `204`, если на предмет нет ссылок из занятий и дедлайнов. Иначе `409 SUBJECT_IN_USE`. Чужой предмет возвращает `404 NOT_FOUND`.
+
 ## POST /api/v1/curriculum/subjects/{subject_id}/topics
 
 - Auth + CSRF; body `{name,parent_id?,source_fragment_id?}`; parent must be same subject.

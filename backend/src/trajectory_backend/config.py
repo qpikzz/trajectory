@@ -103,6 +103,15 @@ class Settings(BaseSettings):
     chat_message_max_chars: PositiveInt = 4000
     chat_context_window: PositiveInt = 12
 
+    schedule_timezone: str = "Europe/Moscow"
+    schedule_max_range_days: PositiveInt = 31
+    schedule_semester_limit: PositiveInt = 8
+    schedule_pattern_limit: PositiveInt = 250
+    schedule_deadline_limit: PositiveInt = 500
+    curriculum_subject_limit: PositiveInt = 50
+    rate_schedule_read: PositiveInt = 120
+    rate_schedule_write: PositiveInt = 60
+
     storage_document_root: Path = Path("storage-documents")
     storage_max_file_bytes: PositiveInt = 25 * 1024 * 1024
     storage_quota_free: PositiveInt = 100 * 1024 * 1024
