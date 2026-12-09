@@ -124,6 +124,9 @@ class Settings(BaseSettings):
 
     chat_message_max_chars: PositiveInt = 4000
     chat_context_window: PositiveInt = 12
+    chat_max_output_tokens: PositiveInt = 800
+    rate_chat_message: PositiveInt = 20
+    chat_crisis_contacts: dict[str, tuple[str, ...]] = {}
 
     schedule_timezone: str = "Europe/Moscow"
     schedule_max_range_days: PositiveInt = 31
