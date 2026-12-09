@@ -14,6 +14,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .config import Settings
 from .db import create_engine, create_sessionmaker, init_models
 from .errors import ApiError
+from .llm_gateway import GigaChatProvider, LLMGateway, ModelRegistry
+from .llm_gateway.usage import TokenUsage
 from .routers import auth as auth_router
 from .routers import chats as chats_router
 from .routers import documents as documents_router
@@ -22,6 +24,7 @@ from .routers import onboarding as onboarding_router
 from .routers import profile as profile_router
 from .routers import schedule as schedule_router
 from .routers import storage as storage_router
+from .routers import usage as usage_router
 from .routers import weekly_plan as weekly_plan_router
 from .services.accounts import password_hasher
 from .services.documents import maintain_documents
@@ -42,9 +45,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async with sessionmaker.begin() as session:
             await seed_onboarding(session)
         maintenance = asyncio.create_task(maintain_documents(sessionmaker, settings.storage_document_root))
+        provider = None
         try:
+            if settings.gigachat_credentials.get_secret_value():
+                provider = GigaChatProvider.from_settings(settings)
+                application.state.llm_gateway = LLMGateway(provider, ModelRegistry(settings), application.state.token_usage)
             yield
         finally:
+            if provider is not None:
+                await provider.aclose()
             maintenance.cancel()
             with suppress(asyncio.CancelledError):
                 await maintenance
@@ -54,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.sessionmaker = sessionmaker
+    app.state.token_usage = TokenUsage(sessionmaker, settings)
     app.state.password_hasher = password_hasher(settings)
     app.state.dummy_password_hash = app.state.password_hasher.hash(secrets.token_urlsafe(32))
 
@@ -127,6 +137,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(profile_router.router)
     app.include_router(schedule_router.router)
     app.include_router(weekly_plan_router.router)
+    app.include_router(usage_router.router)
     return app
 
 

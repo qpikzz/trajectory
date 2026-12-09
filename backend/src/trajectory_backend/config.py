@@ -92,6 +92,14 @@ class Settings(BaseSettings):
     llm_model_free: str = ""
     llm_model_plus: str = ""
     llm_model_pro: str = ""
+    llm_daily_tokens_free: PositiveInt = 20_000
+    llm_daily_tokens_plus: PositiveInt = 60_000
+    llm_daily_tokens_pro: PositiveInt = 100_000
+    llm_monthly_tokens_free: PositiveInt = 120_000
+    llm_monthly_tokens_plus: PositiveInt = 240_000
+    llm_monthly_tokens_pro: PositiveInt = 480_000
+    llm_reservation_ttl_seconds: PositiveInt = 300
+    rate_llm_usage_read: PositiveInt = 120
     gigachat_free_model_set: tuple[str, ...] = ()
     gigachat_credentials: SecretStr = SecretStr("")
     gigachat_scope: str = "GIGACHAT_API_PERS"

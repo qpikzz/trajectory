@@ -4,12 +4,14 @@ import json
 from collections.abc import Mapping
 from typing import Any, Literal, TypeVar
 
+from anyio import CancelScope, fail_after
 from pydantic import BaseModel, ValidationError
 
 from ..config import Settings
 from .errors import LLMConfigurationError, LLMValidationError
 from .provider import LLMProvider
 from .schemas import LLMMessage, LLMText
+from .usage import TokenUsage
 
 Plan = Literal["free", "plus", "pro"]
 SchemaT = TypeVar("SchemaT", bound=BaseModel)
@@ -48,9 +50,12 @@ class ModelRegistry:
 
 
 class LLMGateway:
-    def __init__(self, provider: LLMProvider, registry: ModelRegistry) -> None:
+    def __init__(
+        self, provider: LLMProvider, registry: ModelRegistry, usage: TokenUsage | None = None,
+    ) -> None:
         self._provider = provider
         self._registry = registry
+        self._usage = usage
 
     async def complete(
         self,
@@ -60,6 +65,7 @@ class LLMGateway:
         max_tokens: int,
         *,
         plan: str = "free",
+        user_id: str | None = None,
         temperature: float | None = None,
     ) -> LLMText:
         if max_tokens <= 0:
@@ -70,12 +76,35 @@ class LLMGateway:
         rendered = _render_payload(payload)
         if rendered:
             messages.append(LLMMessage(role="user", content=rendered))
-        return await self._provider.complete(
-            model=self._registry.model_for(plan),
-            messages=messages,
-            max_tokens=max_tokens,
-            temperature=temperature,
+        if self._usage is None:
+            return await self._provider.complete(
+                model=self._registry.model_for(plan), messages=messages,
+                max_tokens=max_tokens, temperature=temperature,
+            )
+        if user_id is None:
+            raise LLMConfigurationError("Metered gateway requires a server-side user ID")
+
+        # UTF-8 bytes plus fixed framing overhead is a conservative estimate for text.
+        input_tokens = sum(len(message.content.encode("utf-8")) + 16 for message in messages) + 32
+        request_id, model = await self._usage.reserve(
+            user_id, purpose, self._provider.provider_name, self._registry.model_for,
+            input_tokens + max_tokens,
         )
+        try:
+            with fail_after(self._usage.call_timeout):
+                response = await self._provider.complete(
+                    model=model, messages=messages, max_tokens=max_tokens, temperature=temperature,
+                )
+        except BaseException:
+            with CancelScope(shield=True):
+                await self._usage.release(user_id, request_id)
+            raise
+        with CancelScope(shield=True):
+            await self._usage.settle(
+                user_id, request_id, response.tokens_in or input_tokens,
+                response.tokens_out or len(response.content.encode("utf-8")),
+            )
+        return response
 
     async def structured_complete(
         self,
@@ -87,6 +116,7 @@ class LLMGateway:
         validation_retries: int = 1,
         *,
         plan: str = "free",
+        user_id: str | None = None,
         temperature: float | None = None,
     ) -> SchemaT:
         if validation_retries not in {0, 1}:
@@ -105,6 +135,7 @@ class LLMGateway:
                 purpose,
                 max_tokens,
                 plan=plan,
+                user_id=user_id,
                 temperature=temperature,
             )
             try:

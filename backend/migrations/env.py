@@ -20,6 +20,7 @@ from trajectory_backend.db import Base, create_engine, normalize_database_url
 from trajectory_backend.document_models import DocumentReservation, StoredDocument
 from trajectory_backend.profile_models import UserProfile
 from trajectory_backend.schedule_models import Deadline, SchedulePattern, Semester, Subject
+from trajectory_backend.usage_models import Usage, UsagePreference
 from trajectory_backend.weekly_plan_model import WeeklyPlan
 from trajectory_backend.onboarding_models import (
     InterestArea,
@@ -48,7 +49,7 @@ MIGRATED_TABLES = AUTH_TABLES | ONBOARDING_TABLES | {
     Chat.__tablename__, Message.__tablename__, UserProfile.__tablename__,
     StoredDocument.__tablename__, DocumentReservation.__tablename__,
     Subject.__tablename__, Semester.__tablename__, SchedulePattern.__tablename__, Deadline.__tablename__,
-    WeeklyPlan.__tablename__,
+    WeeklyPlan.__tablename__, Usage.__tablename__, UsagePreference.__tablename__,
 }
 
 
