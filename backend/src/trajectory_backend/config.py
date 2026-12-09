@@ -118,6 +118,14 @@ class Settings(BaseSettings):
     rate_schedule_read: PositiveInt = 120
     rate_schedule_write: PositiveInt = 60
 
+    plan_daily_max_minutes: PositiveInt = 180
+    plan_focus_block_minutes: PositiveInt = 30
+    plan_break_minutes: PositiveInt = 10
+    plan_light_day_max_minutes: PositiveInt = 30
+    rate_plan_read: PositiveInt = 120
+    rate_plan_generate: PositiveInt = 12
+    rate_plan_write: PositiveInt = 30
+
     storage_document_root: Path = Path("storage-documents")
     storage_max_file_bytes: PositiveInt = 25 * 1024 * 1024
     storage_quota_free: PositiveInt = 100 * 1024 * 1024

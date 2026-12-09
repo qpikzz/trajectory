@@ -4,7 +4,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "0008_onboarding_llm"
-down_revision = "0007_manual_schedule"
+down_revision = "0008_weekly_plan"
 branch_labels = None
 depends_on = None
 
