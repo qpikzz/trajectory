@@ -1,4 +1,12 @@
 {
+  "followUp": {
+    "goals": "Choose a goal for the next 3–5 years",
+    "ownGoal": "Write my own goal",
+    "skipGoal": "Continue without a goal",
+    "question": "One more detail",
+    "answer": "Submit answer",
+    "skipQuestion": "Skip question"
+  },
   "title": "Onboarding",
   "intro": "Answer a few questions so we can match the pace and advice to you.",
   "progress": "Step {current} of {total}",

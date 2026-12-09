@@ -64,12 +64,26 @@ export interface OnboardingState {
   can_complete: boolean
   completed_at: string | null
   last_restart_at: string | null
+  pending_clarification?: (ClarificationQuestion & { field: string }) | null
 }
 
 export interface SaveStepResponse {
   status: 'saved'
   current_step: number
   can_complete: boolean
+  needs_goal_suggestions: boolean
+}
+
+export type ClarificationField = 'goal' | 'custom_interest' | 'study_comment' | 'extra_info'
+
+export interface GoalOption {
+  id: string
+  text: string
+}
+
+export interface ClarificationQuestion {
+  id: string
+  text: string
 }
 
 export interface CompleteResponse {
