@@ -1,5 +1,6 @@
 import { ApiError, apiRequest, readJson } from '../../lib/api'
 import { writeWithCsrf } from '../schedule/api'
+import { monday, shiftDay } from '../schedule/dates'
 
 export interface Item {
   id: string
@@ -46,6 +47,46 @@ export async function loadPlan(from: string, to: string, signal: AbortSignal) {
     ? await apiRequest(proposalEndpoint(plan.proposal_id), { signal }).then(readJson<Proposal>)
     : null
   return { plan, draft }
+}
+
+export async function loadPlanRange(from: string, to: string, signal: AbortSignal) {
+  const weeks: Array<{ start: string; end: string }> = []
+  let cursor = monday(from)
+  while (cursor <= to) {
+    const end = shiftDay(cursor, 6)
+    weeks.push({ start: cursor, end: end > to ? to : end })
+    cursor = shiftDay(cursor, 7)
+  }
+
+  const parts = await Promise.all(weeks.map((week) => loadPlan(week.start, week.end, signal)))
+  if (signal.aborted || !parts.length) return null
+
+  const base = parts[0].plan
+  const tasks = parts.flatMap((part) => (part.draft ?? part.plan).tasks)
+  const taskIds = new Set<string>()
+  const uniqueTasks = tasks.filter((task) => {
+    if (taskIds.has(task.id)) return false
+    taskIds.add(task.id)
+    return true
+  })
+  const itemIds = new Set<string>()
+  const unscheduled = parts
+    .flatMap((part) => part.plan.unscheduled_tasks)
+    .filter((item) => {
+      if (itemIds.has(item.id)) return false
+      itemIds.add(item.id)
+      return true
+    })
+
+  return {
+    plan: {
+      ...base,
+      tasks: uniqueTasks,
+      rest_windows: parts.flatMap((part) => part.plan.rest_windows),
+      unscheduled_tasks: unscheduled,
+    } satisfies Plan,
+    draft: parts.find((part) => part.draft)?.draft ?? null,
+  }
 }
 
 export function generatePlan(from: string, to: string, base_version: number) {

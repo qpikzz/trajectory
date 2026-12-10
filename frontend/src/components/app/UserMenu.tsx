@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
 import { clearStoredTabs } from '../../app/tabs'
 import { logout } from '../../auth/api'
 import { clearDevAuth } from '../../auth/dev-auth'
@@ -7,12 +7,16 @@ import { useI18n } from '../../i18n/useI18n'
 import { useRouter } from '../../router/useRouter'
 import { cn } from '../../lib/cn'
 import { isStaticPrecache } from '../../pwa/cache'
-import { Icon } from '../ui/Icon'
-import { LanguageSwitcher } from '../ui/LanguageSwitcher'
-import { ThemeToggle } from '../ui/ThemeToggle'
+import { Icon, type IconName } from '../ui/Icon'
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+const accountLinks: Array<{ path: string; labelKey: string; icon: IconName }> = [
+  { path: '/profile', labelKey: 'app.sections.profile', icon: 'profile' },
+  { path: '/settings', labelKey: 'app.sections.settings', icon: 'settings' },
+  { path: '/plans', labelKey: 'app.sections.plans', icon: 'plans' },
+]
 
 async function clearServiceWorkerCaches() {
   if (typeof caches === 'undefined') {
@@ -95,6 +99,25 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
 
   const initials = getInitials(user.displayName, locale)
 
+  const handleAccountNavigate = (
+    event: MouseEvent<HTMLAnchorElement>,
+    path: string,
+  ) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return
+    }
+    event.preventDefault()
+    setOpen(false)
+    navigate(path)
+  }
+
   const handleLogout = async () => {
     if (signingOut) {
       return
@@ -165,8 +188,8 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
           role="dialog"
           aria-label={t('app.user.menu')}
           className={cn(
-            'absolute bottom-16 left-0 z-30 flex w-66 flex-col gap-4 rounded-md border border-border-subtle bg-surface p-4 shadow-2',
-            collapsed ? 'md:bottom-0 md:left-full' : 'max-w-full',
+            'absolute bottom-full left-0 z-30 mb-2 flex w-66 flex-col gap-4 rounded-md border border-border-subtle bg-surface p-4 shadow-2',
+            collapsed ? 'md:bottom-0 md:left-full md:mb-0 md:ml-2' : 'max-w-full',
           )}
         >
           <div className="flex items-center gap-3 border-b border-border-subtle pb-3">
@@ -186,9 +209,19 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
             </span>
           </div>
 
-          <ThemeToggle />
-
-          <LanguageSwitcher />
+          <div className="flex flex-col gap-1 border-b border-border-subtle pb-3">
+            {accountLinks.map((link) => (
+              <a
+                key={link.path}
+                href={link.path}
+                onClick={(event) => handleAccountNavigate(event, link.path)}
+                className="focus-ring motion-standard flex min-h-11 items-center gap-2 rounded-sm px-3 type-button text-ink-2 hover:bg-teal-100 hover:text-teal-500"
+              >
+                <Icon name={link.icon} size={20} />
+                {t(link.labelKey)}
+              </a>
+            ))}
+          </div>
 
           <button
             type="button"
