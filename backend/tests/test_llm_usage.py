@@ -14,6 +14,7 @@ from trajectory_backend.llm_gateway.usage import usage_windows
 from trajectory_backend.usage_models import Usage, UsagePreference
 
 from .conftest import USER_A, USER_B
+from .test_chats import CHATS, mentor_id
 
 USAGE_URL = "/api/v1/llm/usage"
 
@@ -67,6 +68,30 @@ def test_usage_is_private_and_reports_local_calendar(client, auth_a, auth_b, mon
 def test_daily_boundaries_respect_dst():
     _, (start, end, _, _) = usage_windows(datetime(2026, 3, 8, 12, tzinfo=UTC), "America/New_York")
     assert end.astimezone(UTC) - start.astimezone(UTC) == timedelta(hours=23)
+
+
+def test_mentor_route_accounts_for_provider_tokens(client, auth_a, csrf_headers):
+    client.portal.call(configure, client)
+    state = client.app.state
+    provider = MockLLMProvider([
+        LLMText(content="Start with a weekly review.", model="test-lite", provider="mock",
+                tokens_in=24, tokens_out=7),
+    ])
+    state.llm_gateway = LLMGateway(provider, ModelRegistry(state.settings), state.token_usage)
+    url = f"{CHATS}/{mentor_id(client, auth_a)}/messages"
+
+    response = client.post(url, json={"content": "How can I study consistently?"},
+                           cookies=auth_a, headers=csrf_headers)
+    assert response.status_code == 200, response.text
+    assert response.json()["assistant_message"]["content"] == "Start with a weekly review."
+    assert client.get(USAGE_URL, cookies=auth_a).json()["tokens_used"] == 31
+
+    state.settings.llm_daily_tokens_free = 31
+    blocked = client.post(url, json={"content": "What should I review next?"},
+                          cookies=auth_a, headers=csrf_headers)
+    assert blocked.status_code == 429
+    assert blocked.json()["error"]["code"] == "LLM_LIMIT_EXCEEDED"
+    assert len(provider.calls) == 1
 
 
 def test_atomic_reservations_fail_closed_and_reconcile(client, auth_a):

@@ -115,6 +115,22 @@ def test_obsolete_consent_does_not_send_text_and_returns_local_options(client, a
     assert profiles(client)[0][1:] == ("diligent", "fallback")
 
 
+def test_missing_model_uses_local_options_and_allows_completion(client, auth_a, csrf_headers):
+    provider = mock_gateway(client, [])
+    settings = client.app.state.settings
+    settings.llm_model_free = ""
+    settings.gigachat_free_model_set = ()
+    grant_consent(client, "owner_a")
+    setup_answers(client, auth_a, csrf_headers)
+
+    goals = post(client, "/goal-suggestions", auth_a, csrf_headers, {"locale": "en"})
+    assert goals.status_code == 200
+    assert len(goals.json()["suggestions"]) == 3
+    assert post(client, "/complete", auth_a, csrf_headers, {}).status_code == 200
+    assert provider.calls == []
+    assert profiles(client)[0][2] == "fallback"
+
+
 def test_clarifications_filter_inputs_are_optional_and_budget_is_durable(client, auth_a, auth_b, csrf_headers):
     provider = mock_gateway(client, [
         OPTIONS, {"question": "Can you describe the difficulty?"},
