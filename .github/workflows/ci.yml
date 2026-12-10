@@ -56,6 +56,12 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
+      - name: Check SQLite migrations
+        run: |
+          export DATABASE_URL="sqlite+aiosqlite:///${RUNNER_TEMP}/trajectory-migrations.db"
+          uv run --locked alembic upgrade head
+          uv run --locked alembic check
+
       - name: Backend tests
         run: uv run pytest -q
 

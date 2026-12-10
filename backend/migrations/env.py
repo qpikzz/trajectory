@@ -52,7 +52,7 @@ MIGRATED_TABLES = AUTH_TABLES | ONBOARDING_TABLES | {
     StoredDocument.__tablename__, DocumentReservation.__tablename__,
     Subject.__tablename__, Semester.__tablename__, SchedulePattern.__tablename__, Deadline.__tablename__,
     WeeklyPlan.__tablename__, Usage.__tablename__, UsagePreference.__tablename__,
-    WeeklyPlan.__tablename__, EmailDeliveryLog.__tablename__,
+    EmailDeliveryLog.__tablename__,
 }
 
 

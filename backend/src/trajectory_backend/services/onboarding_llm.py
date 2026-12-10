@@ -13,7 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from ..auth_models import AuthRateCounter, Consent, User
 from ..db import insert_with_conflict_handling
 from ..errors import ApiError, not_found, validation_error
-from ..llm_gateway import LLMGatewayError, ModelRegistry
+from ..llm_gateway import LLMConfigurationError, LLMGatewayError, ModelRegistry
 from ..models import utcnow
 from ..onboarding_llm_models import LLMCache, OnboardingClarification, OnboardingLLMBudget
 from ..onboarding_models import InterestArea, OnboardingAnswers, OnboardingProgress, StudentProfile
@@ -108,8 +108,8 @@ class OnboardingLLM:
         if plan is not None:
             try:
                 return plan, ModelRegistry(self.settings).model_for(plan)
-            except LLMGatewayError:
-                pass
+            except LLMConfigurationError:
+                return None
         return None
 
     async def reserve(self, attempt: int, kind: str) -> bool:
@@ -178,7 +178,7 @@ class OnboardingLLM:
                 prompt, "<onboarding-data>\n" + data + "\n</onboarding-data>", schema,
                 "onboarding_" + kind, 650, validation_retries=0, plan=plan, temperature=0,
             )
-        except LLMGatewayError:
+        except (LLMConfigurationError, LLMGatewayError):
             logger.info("onboarding.llm_fallback", extra={"onboarding_task": kind})
             return None
 
