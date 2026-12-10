@@ -28,9 +28,8 @@ Config = Annotated[Settings, Depends(get_settings)]
 Match = Annotated[str | None, Header(alias="If-Match")]
 
 
-async def read_owner(request: Request, session: Session, settings: Config, user_id: str = Depends(get_current_user_id)) -> str:
+async def read_owner(request: Request, settings: Config, user_id: str = Depends(get_current_user_id)) -> str:
     await rate_limit(request, "schedule.read", user_id, settings.rate_schedule_read, 60)
-    await service.set_owner_context(session, user_id)
     return user_id
 
 
@@ -40,7 +39,6 @@ async def write_owner(
 ) -> str:
     await rate_limit(request, "schedule.write", user_id, settings.rate_schedule_write, 60)
     await lock_owner(session, user_id)
-    await service.set_owner_context(session, user_id)
     return user_id
 
 

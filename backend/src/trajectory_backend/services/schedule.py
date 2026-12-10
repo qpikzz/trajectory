@@ -4,11 +4,12 @@ from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.exc import StaleDataError
 
+from ..db import set_database_owner
 from ..errors import ApiError, not_found, validation_error
 from ..schedule_models import Deadline, SchedulePattern, Semester, Subject
 from .onboarding import normalize_text
@@ -28,11 +29,6 @@ def clean_label(value: str, *, optional: bool = False) -> str:
     if len(cleaned) > 120 or (not optional and not cleaned):
         raise validation_error()
     return cleaned
-
-
-async def set_owner_context(session: AsyncSession, user_id: str) -> None:
-    if session.get_bind().dialect.name == "postgresql":
-        await session.execute(text("SELECT set_config('trajectory.schedule_user_id', :owner, true)"), {"owner": user_id})
 
 
 def etag(record) -> str:
@@ -169,7 +165,7 @@ async def read_occurrences(session, user_id: str, start: date, end: date) -> lis
 async def get_busy_intervals(session, user_id: str, start: date, end: date, zone: ZoneInfo) -> list[dict]:
     """Read-only schedule input for the weekly planner."""
     validate_dates(start, end, 31)
-    await set_owner_context(session, user_id)
+    await set_database_owner(session, user_id)
     slots = await read_occurrences(session, user_id, start, end)
     return [
         {

@@ -11,7 +11,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.exc import SQLAlchemyError
 
 from ..auth_models import AuthRateCounter, Consent, User
-from ..db import insert_with_conflict_handling
+from ..db import insert_with_conflict_handling, set_database_owner
 from ..errors import ApiError, not_found, validation_error
 from ..llm_gateway import LLMConfigurationError, LLMGatewayError, ModelRegistry
 from ..models import utcnow
@@ -115,6 +115,7 @@ class OnboardingLLM:
     async def reserve(self, attempt: int, kind: str) -> bool:
         # A failed or cancelled provider call still spends its reserved slot.
         async with self.sessionmaker.begin() as session:
+            await set_database_owner(session, self.owner)
             await lock_owner(session, self.owner)
             progress = await session.get(OnboardingProgress, self.owner)
             if (progress is None or progress.attempt != attempt
@@ -375,6 +376,7 @@ async def finish(session, llm: OnboardingLLM) -> dict:
 async def update_classification(llm: OnboardingLLM, *, after_login: bool = False) -> None:
     try:
         async with llm.sessionmaker() as session:
+            await set_database_owner(session, llm.owner)
             if after_login:
                 await lock_owner(session, llm.owner)
             progress, answers = await input_for_attempt(session, llm.owner)

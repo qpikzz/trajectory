@@ -14,7 +14,7 @@ from ..deps import get_current_user_id, get_session, get_settings, require_csrf
 from ..errors import not_found
 from ..models import new_id
 from ..schemas import StrictModel
-from ..services import schedule, weekly_plan as service
+from ..services import weekly_plan as service
 from ..services.auth_rate import rate_limit
 from ..services.documents import lock_owner
 from ..weekly_plan_model import WeeklyPlan
@@ -36,7 +36,6 @@ async def prepare(request: Request, session: Session, owner: str, action: str, l
     await rate_limit(request, "plan." + action, owner, limit, 60)
     if action != "read":
         await lock_owner(session, owner)
-    await schedule.set_owner_context(session, owner)
 
 
 async def find_week(session: Session, owner: str, start: date) -> WeeklyPlan | None:

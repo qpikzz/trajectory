@@ -16,7 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from ..auth_models import AgeVerificationToken, Consent, EmailVerificationChallenge, User
 from ..auth_schemas import RegisterRequest
 from ..config import Settings
-from ..db import insert_with_conflict_handling
+from ..db import insert_with_conflict_handling, set_database_owner
 from ..errors import ApiError
 from ..models import new_id, utcnow
 from .auth_rate import attempt_state, auth_digest, fail_attempt, subject_ip
@@ -133,6 +133,7 @@ async def register_account(
         statement.on_conflict_do_nothing().returning(User.id)
     )).scalar_one_or_none()
     if user_id is not None:
+        await set_database_owner(session, user_id)
         session.add_all(
             Consent(user_id=user_id, consent_type=kind, document_version=version)
             for kind, version in consents.items()

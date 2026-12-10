@@ -6,11 +6,12 @@ from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel
-from sqlalchemy import case, delete, func, or_, select, text, update
+from sqlalchemy import case, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from ..auth_models import Consent, User
 from ..config import Settings
+from ..db import set_database_owner
 from ..errors import ApiError, not_found
 from ..models import new_id, utcnow
 from ..usage_models import Usage, UsagePreference
@@ -45,14 +46,6 @@ def usage_windows(now: datetime, timezone: str | None) -> tuple[ZoneInfo, tuple[
     return zone, tuple(datetime.combine(day, time.min, tzinfo=zone) for day in boundaries)
 
 
-async def set_usage_owner(session: AsyncSession, user_id: str) -> None:
-    if session.get_bind().dialect.name == "postgresql":
-        await session.execute(
-            text("SELECT set_config('trajectory.llm_user_id', :owner, true)"),
-            {"owner": user_id},
-        )
-
-
 class TokenUsage:
     def __init__(self, sessionmaker: async_sessionmaker[AsyncSession], settings: Settings) -> None:
         self.sessionmaker = sessionmaker
@@ -61,7 +54,7 @@ class TokenUsage:
 
     async def summary(self, user_id: str) -> UsageSummary:
         async with self.sessionmaker.begin() as session:
-            await set_usage_owner(session, user_id)
+            await set_database_owner(session, user_id)
             user = await session.get(User, user_id)
             if user is None:
                 raise not_found()
@@ -106,8 +99,8 @@ class TokenUsage:
             user = await self._lock_user(session, user_id)
             if user is None:
                 raise not_found()
+            await set_database_owner(session, user_id)
             await self._require_consent(session, user_id)
-            await set_usage_owner(session, user_id)
             now = utcnow()
             summary = await self._summary(session, user, now)
             exceeded = [p for p in (summary, summary.monthly) if tokens > p.tokens_remaining]
@@ -156,7 +149,7 @@ class TokenUsage:
         async with self.sessionmaker.begin() as session:
             if await self._lock_user(session, user_id) is None:
                 return
-            await set_usage_owner(session, user_id)
+            await set_database_owner(session, user_id)
             await session.execute(
                 update(Usage).where(
                     Usage.id == request_id, Usage.user_id == user_id, Usage.expires_at.is_not(None),
@@ -165,7 +158,7 @@ class TokenUsage:
 
     async def release(self, user_id: str, request_id: str) -> None:
         async with self.sessionmaker.begin() as session:
-            await set_usage_owner(session, user_id)
+            await set_database_owner(session, user_id)
             await session.execute(delete(Usage).where(
                 Usage.id == request_id, Usage.user_id == user_id, Usage.expires_at.is_not(None),
             ))

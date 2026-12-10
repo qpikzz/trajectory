@@ -6,16 +6,28 @@ import secrets
 from datetime import timedelta
 
 from fastapi import Request, Response
-from sqlalchemy import and_, or_, select, update
+from sqlalchemy import and_, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth_models import ServerSession, User
 from ..config import Settings
+from ..db import set_database_owner
 from ..errors import ApiError
 from ..models import utcnow
 from .auth_rate import subject_ip
 
 SESSION_TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
+
+
+async def lookup_session_token(session: AsyncSession, digest: str, query):
+    # Before authentication this grants read access only to the presented hash.
+    if session.get_bind().dialect.name != "postgresql":
+        return await session.execute(query)
+    setting = text("SELECT set_config('trajectory.session_token_hash', :digest, true)")
+    await session.execute(setting, {"digest": digest})
+    result = await session.execute(query)
+    await session.execute(setting, {"digest": ""})
+    return result
 
 
 def token_hash(token: str | None) -> str | None:
@@ -42,10 +54,18 @@ async def issue_session(
     now = utcnow()
     presented = token_hash(request.cookies.get(settings.session_cookie_name))
     if presented is not None:
-        await session.execute(update(ServerSession).where(
-            ServerSession.token_hash == presented, ServerSession.revoked_at.is_(None)
-        ).values(revoked_at=now))
+        previous = await lookup_session_token(session, presented, select(ServerSession.user_id).where(
+            ServerSession.token_hash == presented, ServerSession.revoked_at.is_(None),
+        ))
+        previous_owner = previous.scalar_one_or_none()
+        if previous_owner is not None:
+            await set_database_owner(session, previous_owner)
+            await session.execute(update(ServerSession).where(
+                ServerSession.user_id == previous_owner, ServerSession.token_hash == presented,
+                ServerSession.revoked_at.is_(None),
+            ).values(revoked_at=now))
 
+    await set_database_owner(session, user.id)
     token = secrets.token_urlsafe(32)
     lifetime = (
         timedelta(hours=settings.auth_admin_absolute_hours)
@@ -103,17 +123,18 @@ async def active_session(
     )
     if not settings.allows_test_registration(subject_ip(request)):
         query = query.where(User.email_verified_at.is_not(None))
-    match = (await session.execute(query)).one_or_none()
+    match = (await lookup_session_token(session, digest, query)).one_or_none()
     if match is None:
         raise unauthorized
 
     record, user = match
+    await set_database_owner(session, user.id)
     last_seen = record.last_seen_at
     if last_seen.tzinfo is None:
         last_seen = last_seen.replace(tzinfo=now.tzinfo)
     if touch and last_seen <= now - timedelta(minutes=1):
         renewed = await session.execute(update(ServerSession).where(
-            ServerSession.id == record.id,
+            ServerSession.id == record.id, ServerSession.user_id == user.id,
             ServerSession.revoked_at.is_(None),
             ServerSession.last_seen_at == record.last_seen_at,
         ).values(last_seen_at=now).execution_options(synchronize_session=False))
@@ -127,7 +148,7 @@ async def revoke_session(
 ) -> None:
     record, _ = await active_session(request, session, touch=False)
     await session.execute(update(ServerSession).where(
-        ServerSession.id == record.id, ServerSession.revoked_at.is_(None)
+        ServerSession.id == record.id, ServerSession.user_id == record.user_id, ServerSession.revoked_at.is_(None)
     ).values(revoked_at=utcnow()))
     await session.commit()
     for name in (settings.session_cookie_name, settings.csrf_cookie_name, settings.trusted_device_cookie_name):

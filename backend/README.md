@@ -37,7 +37,7 @@ docker compose exec -T postgres psql -U trajectory_admin -d trajectory -c "SELEC
 Get-Content .github/scripts/smoke_postgres.py -Raw | docker compose exec -T backend /app/.venv/bin/python -
 ```
 
-Ожидается завершение `migrate` с кодом `0`, ревизия `0010_merge_mail_llm_usage`
+Ожидается завершение `migrate` с кодом `0`, ревизия `0012_user_rls`
 с меткой `head` и сообщение `PostgreSQL smoke passed`. Скрипт предназначен для
 локального тестового Compose: создаёт два синтетических аккаунта и удаляет их
 после проверки. В Linux подай файл на stdin через `< .github/scripts/smoke_postgres.py`.
@@ -183,8 +183,10 @@ DNS-чек-лист — в `openspec/work/ops/mail.md`.
 ## Ограничения
 
 - Для auth есть миграция Alembic. Схема заметок и хранилища создаётся через `create_all`.
-- PostgreSQL RLS включена для ручного расписания, недельного плана и учёта
-  токенов. Расширение RLS на остальные пользовательские таблицы ведётся в `BE-10-08-001`.
+- PostgreSQL RLS включена для таблиц с `user_id`. Миграция `0012_user_rls`
+  требует роль, владеющую этими таблицами. Если заметки были созданы старым
+  backend во внешней PostgreSQL, перед обновлением проверь владельцев `note`,
+  `note_version`, `note_link` и `storage_node` в `pg_tables`.
 - Rate limiting из `security-baseline.md` и загрузка документов (`BE-08-10-003`)
   в этот блок не входят.
 - LLM-адаптер пока не подключён к чату, лимитам и согласиям: `get_mentor_provider`

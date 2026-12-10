@@ -4,7 +4,6 @@ import asyncio
 import logging
 from datetime import timedelta
 from pathlib import Path
-from uuid import UUID
 
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import SQLAlchemyError
@@ -12,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth_models import User
 from ..config import Settings
+from ..db import set_database_owner
 from ..document_files import FORMATS, TEXT_LIMIT, document_path, publish_job, read_result
 from ..document_models import DocumentReservation, StoredDocument
 from ..errors import ApiError, not_found
@@ -36,7 +36,7 @@ async def quota(session: AsyncSession, settings: Settings, user_id: str, plan: s
     }[plan]
     used = await session.scalar(
         select(func.coalesce(func.sum(StoredDocument.size_bytes), 0))
-        .join(StorageNode, StorageNode.id == StoredDocument.node_id)
+        .join(StorageNode, (StorageNode.id == StoredDocument.node_id) & (StorageNode.user_id == user_id))
         .where(StoredDocument.user_id == user_id, StorageNode.deleted_at.is_(None))
     )
     reserved = await session.scalar(
@@ -54,6 +54,7 @@ async def reserve(sessionmaker, settings: Settings, user: User, size: int) -> st
         id=new_id(), user_id=user.id, size_bytes=size, expires_at=utcnow() + timedelta(minutes=5),
     )
     async with sessionmaker.begin() as session:
+        await set_database_owner(session, user.id)
         await lock_owner(session, user.id)
         current = await quota(session, settings, user.id, user.plan)
         if current["used_bytes"] + current["reserved_bytes"] + size > current["limit_bytes"]:
@@ -64,6 +65,7 @@ async def reserve(sessionmaker, settings: Settings, user: User, size: int) -> st
 
 async def release(sessionmaker, user_id: str, document_id: str) -> bool:
     async with sessionmaker.begin() as session:
+        await set_database_owner(session, user_id)
         removed = await session.scalar(delete(DocumentReservation).where(
             DocumentReservation.id == document_id, DocumentReservation.user_id == user_id,
         ).returning(DocumentReservation.id))
@@ -75,6 +77,7 @@ async def create_document(
     parent_id: str | None, document_type: str, extension: str, media_type: str, checksum: str,
 ) -> StoredDocument:
     async with sessionmaker.begin() as session:
+        await set_database_owner(session, user_id)
         await lock_owner(session, user_id)
         reservation = await session.scalar(select(DocumentReservation).where(
             DocumentReservation.id == document_id, DocumentReservation.user_id == user_id,
@@ -123,41 +126,35 @@ def forget_files(root: Path, document_id: str, *, original: bool = False) -> Non
         document_path(root, "results", document_id, suffix).unlink(missing_ok=True)
 
 
-async def collect_results(sessionmaker, root: Path) -> None:
-    for path in list((root / "results").glob("*.json"))[:50]:
-        try:
-            if str(UUID(path.stem)) != path.stem:
-                continue
-        except ValueError:
-            continue
-        try:
-            payload = await asyncio.to_thread(read_result, path)
-        except FileNotFoundError:
-            continue
-        except (OSError, ValueError):
-            payload = {}
-        async with sessionmaker.begin() as session:
-            document = await session.get(StoredDocument, path.stem)
-            if document is not None and document.status in PENDING:
-                text = payload.get("text")
-                if payload.get("status") == "ready" and isinstance(text, str) and len(text) <= TEXT_LIMIT:
-                    document.status = "ready"
-                    document.extracted_text = text
-                elif payload.get("status") == "quarantined":
-                    document.status = "quarantined"
-                    document.failure_code = "DOCUMENT_QUARANTINED"
-                else:
-                    document.status = "failed"
-                    document.failure_code = "DOCUMENT_PROCESSING_FAILED"
-        await asyncio.to_thread(forget_files, root, path.stem)
+async def apply_result(document: StoredDocument, path: Path) -> bool:
+    try:
+        payload = await asyncio.to_thread(read_result, path)
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError):
+        payload = {}
+    text = payload.get("text")
+    if payload.get("status") == "ready" and isinstance(text, str) and len(text) <= TEXT_LIMIT:
+        document.status = "ready"
+        document.extracted_text = text
+    elif payload.get("status") == "quarantined":
+        document.status = "quarantined"
+        document.failure_code = "DOCUMENT_QUARANTINED"
+    else:
+        document.status = "failed"
+        document.failure_code = "DOCUMENT_PROCESSING_FAILED"
+    return True
 
 
-async def prepare_pending(sessionmaker, root: Path) -> None:
+async def prepare_pending(sessionmaker, root: Path, user_id: str) -> None:
+    completed = []
     async with sessionmaker.begin() as session:
+        await set_database_owner(session, user_id)
         query = (
             select(StoredDocument)
             .join(StorageNode, StorageNode.id == StoredDocument.node_id)
-            .where(StoredDocument.status.in_(PENDING), StorageNode.deleted_at.is_(None))
+            .where(StoredDocument.user_id == user_id, StorageNode.user_id == user_id,
+                   StoredDocument.status.in_(PENDING), StorageNode.deleted_at.is_(None))
             .order_by(StoredDocument.created_at)
             .limit(50)
         )
@@ -165,6 +162,9 @@ async def prepare_pending(sessionmaker, root: Path) -> None:
             queued = document_path(root, "incoming", document.id, document.extension)
             result = document_path(root, "results", document.id, "json")
             phase = document_path(root, "results", document.id, "phase")
+            if await apply_result(document, result):
+                completed.append(document.id)
+                continue
             if not queued.exists() and not result.exists():
                 try:
                     await asyncio.to_thread(publish_job, root, document.id, document.extension)
@@ -178,22 +178,30 @@ async def prepare_pending(sessionmaker, root: Path) -> None:
                     continue
                 if state in ("scanning", "parsing"):
                     await session.execute(update(StoredDocument).where(
-                        StoredDocument.id == document.id, StoredDocument.status.in_(PENDING),
+                        StoredDocument.id == document.id, StoredDocument.user_id == user_id,
+                        StoredDocument.status.in_(PENDING),
                     ).values(status=state))
+    for document_id in completed:
+        await asyncio.to_thread(forget_files, root, document_id)
 
 
-async def cleanup_deleted(sessionmaker, root: Path) -> None:
+async def cleanup_deleted(sessionmaker, root: Path, user_id: str) -> None:
     async with sessionmaker.begin() as session:
+        await set_database_owner(session, user_id)
         now = utcnow()
         expired = (await session.scalars(
-            select(DocumentReservation.id).where(DocumentReservation.expires_at <= now).limit(50)
+            select(DocumentReservation.id).where(DocumentReservation.user_id == user_id,
+                                                  DocumentReservation.expires_at <= now).limit(50)
         )).all()
         for document_id in expired:
-            await session.execute(delete(DocumentReservation).where(DocumentReservation.id == document_id))
+            await session.execute(delete(DocumentReservation).where(
+                DocumentReservation.id == document_id, DocumentReservation.user_id == user_id,
+            ))
             await asyncio.to_thread(forget_files, root, document_id, original=True)
         query = (
             select(StoredDocument).join(StorageNode, StorageNode.id == StoredDocument.node_id)
-            .where(StorageNode.deleted_at.is_not(None)).limit(50)
+            .where(StoredDocument.user_id == user_id, StorageNode.user_id == user_id,
+                   StorageNode.deleted_at.is_not(None)).limit(50)
         )
         for document in await session.scalars(query):
             await asyncio.to_thread(forget_files, root, document.id, original=True)
@@ -201,11 +209,19 @@ async def cleanup_deleted(sessionmaker, root: Path) -> None:
 
 
 async def maintain_documents(sessionmaker, root: Path) -> None:
+    cursor = ""
     while True:
         try:
-            await collect_results(sessionmaker, root)
-            await prepare_pending(sessionmaker, root)
-            await cleanup_deleted(sessionmaker, root)
+            async with sessionmaker() as session:
+                owners = (await session.scalars(
+                    select(User.id).where(User.id > cursor).order_by(User.id).limit(50)
+                )).all()
+            for owner in owners:
+                cursor = owner
+                await prepare_pending(sessionmaker, root, owner)
+                await cleanup_deleted(sessionmaker, root, owner)
+            if len(owners) < 50:
+                cursor = ""
         except (OSError, ValueError, SQLAlchemyError):
             logger.warning("storage.document_maintenance_failed")
         await asyncio.sleep(0.5)
