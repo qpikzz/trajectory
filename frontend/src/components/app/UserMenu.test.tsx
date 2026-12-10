@@ -63,6 +63,12 @@ describe('UserMenu', () => {
       .mockResolvedValueOnce(Response.json({ csrf_token: 'csrf-fixture' }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
     vi.stubGlobal('fetch', fetchMock)
+    const staticCache = 'trajectory-static-precache-v2-http://localhost/'
+    const deleteCache = vi.fn().mockResolvedValue(true)
+    vi.stubGlobal('caches', {
+      keys: vi.fn().mockResolvedValue([staticCache, 'legacy-cache']),
+      delete: deleteCache,
+    })
     window.sessionStorage.setItem(TABS_STORAGE_KEY, 'stored-tabs')
     window.sessionStorage.setItem('other', 'value')
 
@@ -90,6 +96,7 @@ describe('UserMenu', () => {
     expect(new Headers(logoutRequest.headers).get('X-CSRF-Token')).toBe('csrf-fixture')
     expect(window.sessionStorage.getItem(TABS_STORAGE_KEY)).toBeNull()
     expect(window.sessionStorage.getItem('other')).toBeNull()
+    expect(deleteCache).toHaveBeenCalledExactlyOnceWith('legacy-cache')
   })
 
   it('still clears local state and caches when the logout request fails', async () => {

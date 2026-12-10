@@ -16,7 +16,7 @@ export function AuthPageLayout({
   const { t } = useI18n()
 
   return (
-    <div className="relative isolate flex min-h-dvh flex-col overflow-x-clip bg-bg-base text-ink">
+    <div className="safe-viewport relative isolate flex min-h-dvh flex-col overflow-x-clip bg-bg-base text-ink">
       <a
         href="#auth-main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 focus-ring"

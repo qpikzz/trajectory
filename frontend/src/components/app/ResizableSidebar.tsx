@@ -26,7 +26,7 @@ export function ResizableSidebar(props: ResizableSidebarProps) {
   const interactive = isResizing
 
   return (
-    <div className="hidden h-screen shrink-0 md:sticky md:top-0 md:flex">
+    <div className="safe-sidebar hidden shrink-0 md:sticky md:flex">
       <Sidebar
         {...props}
         collapsed={collapsed}

@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/useAuth'
 import { useI18n } from '../../i18n/useI18n'
 import { useRouter } from '../../router/useRouter'
 import { cn } from '../../lib/cn'
+import { isStaticPrecache } from '../../pwa/cache'
 import { Icon } from '../ui/Icon'
 import { LanguageSwitcher } from '../ui/LanguageSwitcher'
 import { ThemeToggle } from '../ui/ThemeToggle'
@@ -20,7 +21,7 @@ async function clearServiceWorkerCaches() {
 
   try {
     const keys = await caches.keys()
-    await Promise.all(keys.map((key) => caches.delete(key)))
+    await Promise.all(keys.filter((key) => !isStaticPrecache(key)).map((key) => caches.delete(key)))
   } catch {
     return
   }
@@ -163,7 +164,10 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
           id={panelId}
           role="dialog"
           aria-label={t('app.user.menu')}
-          className="absolute bottom-16 left-0 z-30 flex w-66 max-w-full flex-col gap-4 rounded-md border border-border-subtle bg-surface p-4 shadow-2"
+          className={cn(
+            'absolute bottom-16 left-0 z-30 flex w-66 flex-col gap-4 rounded-md border border-border-subtle bg-surface p-4 shadow-2',
+            collapsed ? 'md:bottom-0 md:left-full' : 'max-w-full',
+          )}
         >
           <div className="flex items-center gap-3 border-b border-border-subtle pb-3">
             <span

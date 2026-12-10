@@ -32,6 +32,18 @@ export function AppShell({ children }: AppShellProps) {
   }, [])
   const [mobileOpen, setMobileOpen] = useState(false)
 
+  useEffect(() => {
+    const desktopNav = window.matchMedia('(width >= 48rem)')
+    const syncNavigation = () => {
+      if (desktopNav.matches) setMobileOpen(false)
+    }
+    syncNavigation()
+    desktopNav.addEventListener('change', syncNavigation)
+    return () => {
+      desktopNav.removeEventListener('change', syncNavigation)
+    }
+  }, [])
+
   const refreshNotes = () => setNotesRevision((value) => value + 1)
   const onDirty = useCallback((id: string, dirty: boolean) => {
     setDirtyNotes((previous) => {
@@ -91,7 +103,7 @@ export function AppShell({ children }: AppShellProps) {
   }, [])
 
   return (
-    <div className="min-h-screen bg-bg-base text-ink">
+    <div className="safe-viewport relative min-h-dvh bg-bg-base text-ink">
       <a
         href="#main-content"
         className="focus-ring sr-only rounded-sm bg-surface px-4 py-2 type-button focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10"
@@ -99,7 +111,7 @@ export function AppShell({ children }: AppShellProps) {
         {t('app.shell.skipToContent')}
       </a>
 
-      <div className="flex min-h-screen">
+      <div className="safe-viewport-height flex">
         <ResizableSidebar
           activePath={pathname}
           onNavigate={handleNavigate}
@@ -112,7 +124,7 @@ export function AppShell({ children }: AppShellProps) {
               aria-label={t('app.nav.openMenu')}
               title={t('app.nav.openMenu')}
               onClick={() => setMobileOpen(true)}
-              className="focus-ring flex h-10 w-10 shrink-0 items-center justify-center self-center text-ink-2 hover:text-ink md:hidden"
+              className="focus-ring flex h-11 w-11 shrink-0 items-center justify-center self-center text-ink-2 hover:text-ink md:hidden"
             >
               <Icon name="menu" size={20} />
             </button>
@@ -130,19 +142,19 @@ export function AppShell({ children }: AppShellProps) {
             </div>
           </div>
 
-          <main
-            id="main-content"
-            role="tabpanel"
-            aria-labelledby={
-              tabs.activeTab ? getTabDomId(tabs.activeTab.routeKey) : undefined
-            }
-            aria-label={
-              tabs.activeTab ? undefined : t('app.shell.content')
-            }
-            tabIndex={-1}
-            className="min-w-0 flex-1 p-4 md:p-8"
-          >
-            <div className="mx-auto max-w-dashboard">
+          <main className="min-w-0 flex-1 p-4 md:p-8">
+            <div
+              id="main-content"
+              role="tabpanel"
+              aria-labelledby={
+                tabs.activeTab ? getTabDomId(tabs.activeTab.routeKey) : undefined
+              }
+              aria-label={
+                tabs.activeTab ? undefined : t('app.shell.content')
+              }
+              tabIndex={-1}
+              className="mx-auto max-w-dashboard"
+            >
               {typeof children === 'function' ? children({ openTab: tabs.openTab, refreshNotes }) : children}
               {tabs.tabs.map((tab) => {
                 const noteId = noteIdFromPath(tab.path)

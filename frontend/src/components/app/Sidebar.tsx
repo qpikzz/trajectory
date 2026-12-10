@@ -86,7 +86,7 @@ export function Sidebar({
     >
       <div
         className={cn(
-          'flex items-center gap-2 px-2 pb-4 pt-2',
+          'flex shrink-0 items-center gap-2 px-2 pb-4 pt-2',
           collapsed ? 'md:justify-center md:px-0' : '',
         )}
       >
@@ -101,7 +101,7 @@ export function Sidebar({
 
       <nav
         aria-label={t('app.shell.navigation')}
-        className="flex flex-col gap-1"
+        className="flex min-h-0 flex-col gap-1 overflow-y-auto p-1"
       >
         {navRoutes.map((route) => {
           const active =
@@ -117,7 +117,7 @@ export function Sidebar({
               aria-current={active ? 'page' : undefined}
               title={collapsed ? label : undefined}
               className={cn(
-                'focus-ring motion-standard flex h-10 shrink-0 items-center gap-3 rounded-sm px-3 type-button',
+                'focus-ring motion-standard flex h-11 shrink-0 items-center gap-3 rounded-sm px-3 type-button',
                 collapsed ? 'md:justify-center md:px-0' : '',
                 active
                   ? 'bg-teal-100 text-teal-500'
@@ -133,7 +133,7 @@ export function Sidebar({
         })}
       </nav>
 
-      <div className="mt-4 flex flex-col gap-1 border-t border-border-subtle pt-3">
+      <div className="mt-auto flex shrink-0 flex-col gap-1 border-t border-border-subtle pt-3">
         <p
           className={cn(
             'px-3 type-caption text-ink-muted',
@@ -151,7 +151,7 @@ export function Sidebar({
               onClick={(event) => handleLinkClick(event, action.path)}
               title={collapsed ? label : undefined}
               className={cn(
-                'focus-ring motion-standard flex h-10 shrink-0 items-center gap-3 rounded-sm px-3 type-button text-ink-2 hover:bg-teal-100 hover:text-teal-500',
+                'focus-ring motion-standard flex h-11 shrink-0 items-center gap-3 rounded-sm px-3 type-button text-ink-2 hover:bg-teal-100 hover:text-teal-500',
                 collapsed ? 'md:justify-center md:px-0' : '',
               )}
             >
@@ -164,7 +164,7 @@ export function Sidebar({
         })}
       </div>
 
-      <div className="mt-auto border-t border-border-subtle pt-3">
+      <div className="shrink-0 border-t border-border-subtle pt-3">
         <UserMenu collapsed={collapsed} />
       </div>
     </aside>

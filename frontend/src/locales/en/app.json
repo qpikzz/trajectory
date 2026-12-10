@@ -52,6 +52,8 @@
     "logout": "Sign out"
   },
   "offline": {
+    "title": "You’re offline",
+    "description": "Check your internet connection and try again.",
     "unavailable": "This action requires a network connection."
   },
   "errors": {
