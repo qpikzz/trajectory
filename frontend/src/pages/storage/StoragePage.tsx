@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Button, Input, Modal } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
+import { useRouter } from '../../router/useRouter'
 import { notePath } from '../app/note-path'
 import { getStorage, getStorageNodes, type Quota, type StorageNode } from './api'
 import { DocumentUpload, DocumentStatus } from './DocumentUpload'
@@ -22,10 +23,12 @@ export function StoragePage({ notesOnly = false, openTab, onChange }: {
   onChange: () => void
 }) {
   const { t } = useI18n()
+  const { location, navigate } = useRouter()
   const [folders, setFolders] = useState<StorageNode[]>([])
   const parentId = folders.at(-1)?.id ?? null
   const [entries, setEntries] = useState<Entry[]>([])
   const [uploadActive, setUploadActive] = useState(false)
+  const [uploadRequest, setUploadRequest] = useState(false)
   const [quota, setQuota] = useState<Quota | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -38,6 +41,24 @@ export function StoragePage({ notesOnly = false, openTab, onChange }: {
   const treeRef = useRef<HTMLUListElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const requestFocus = useRef(false)
+
+  useEffect(() => {
+    if (notesOnly) return
+    const params = new URLSearchParams(location.search)
+    const next = params.get('new')
+    if (next === 'note' || next === 'folder') {
+      setName('')
+      setActionError('')
+      setAction({ kind: next === 'note' ? 'new-note' : 'new-folder' })
+      navigate('/storage', { replace: true })
+      return
+    }
+    if (params.get('upload') === '1') {
+      setUploadRequest(true)
+      navigate('/storage', { replace: true })
+      window.setTimeout(() => setUploadRequest(false), 1000)
+    }
+  }, [location.search, navigate, notesOnly])
 
   useEffect(() => {
     const request = new AbortController()
@@ -211,7 +232,8 @@ export function StoragePage({ notesOnly = false, openTab, onChange }: {
       </div>
       {!notesOnly && (
         <DocumentUpload key={parentId ?? 'root'} parentId={parentId ?? undefined}
-          quota={loading || error ? null : quota} onUploaded={reload} onUploadingChange={setUploadActive} />
+          quota={loading || error ? null : quota} onUploaded={() => { reload(); onChange() }} onUploadingChange={setUploadActive}
+          autoOpen={uploadRequest} />
       )}
       <nav aria-label={t('storage.folderPath')} className="flex flex-wrap gap-2">
         <Button size="sm" variant="ghost" disabled={uploadActive || !parentId} onClick={() => goToFolder([])}>

@@ -20,6 +20,33 @@
     "title": "Interest tags",
     "empty": "No tags yet"
   },
+  "achievements": {
+    "title": "Achievements",
+    "description": "Rewards for consistent learning.",
+    "hint": "Earned achievements will appear here.",
+    "items": {
+      "course_defined": {
+        "title": "Course defined",
+        "description": "Complete onboarding and choose your learning goals."
+      },
+      "first_topic_mastered": {
+        "title": "First topic",
+        "description": "Master your first topic."
+      },
+      "steady_rhythm": {
+        "title": "Steady rhythm",
+        "description": "Study several days in a row."
+      },
+      "no_debts": {
+        "title": "No debts",
+        "description": "Submit every assignment on time."
+      },
+      "balance": {
+        "title": "Balance",
+        "description": "Combine theory and practice."
+      }
+    }
+  },
   "error": {
     "display_name_invalid": "Enter a valid name between 1 and 40 characters.",
     "avatar_invalid": "Choose one of the available avatars.",

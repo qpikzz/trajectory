@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Card, Skeleton } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
+import { cn } from '../../lib/cn'
 import { Link } from '../../router/Link'
+import { loadPlanRange, type Plan } from '../plan/api'
 import { Field, ManualForm, SelectField } from './ManualForms'
-import { monday, shiftDay, todayInBrowser } from './dates'
+import {
+  monday, monthEnd, monthStart, rangeDays, shiftDay, shiftMonth, todayInBrowser,
+} from './dates'
 import {
   deadlinePath, listPatterns, listSubjects, loadWeek, patternPath, semesterPath,
   type Deadline, type Pattern, type Semester, type Subject, type Week,
@@ -74,16 +78,110 @@ function ScheduleEditor({ editor, week, subjects, day, onSaved, onCancel }: {
   </ManualForm>
 }
 
+type ScheduleView = 'week' | 'month' | 'plan'
+
+interface CalendarEvent {
+  id: string
+  label: string
+  meta?: string
+  tone: 'class' | 'deadline' | 'plan'
+  order: string
+}
+
+function Calendar({
+  days,
+  events,
+  view,
+  locale,
+  onPick,
+}: {
+  days: string[]
+  events: Map<string, CalendarEvent[]>
+  view: ScheduleView
+  locale: string
+  onPick: (day: string) => void
+}) {
+  const { t } = useI18n()
+  const weekday = (day: string) => new Intl.DateTimeFormat(locale, {
+    weekday: 'short', timeZone: 'UTC',
+  }).format(new Date(day + 'T00:00:00Z'))
+  const dayNumber = (day: string) => new Intl.DateTimeFormat(locale, {
+    day: 'numeric', timeZone: 'UTC',
+  }).format(new Date(day + 'T00:00:00Z'))
+  const monthKey = days[Math.floor(days.length / 2)]?.slice(0, 7)
+
+  return (
+    <div className="overflow-x-auto">
+      <div className={cn(
+        'grid gap-1',
+        view === 'week' ? 'grid-cols-1 sm:grid-cols-7' : 'min-w-80 grid-cols-7',
+      )}>
+        {days.map((date) => {
+          const items = events.get(date) ?? []
+          const outside = view !== 'week' && date.slice(0, 7) !== monthKey
+          return (
+            <button
+              key={date}
+              type="button"
+              onClick={() => onPick(date)}
+              aria-label={new Intl.DateTimeFormat(locale, {
+                weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',
+              }).format(new Date(date + 'T00:00:00Z'))}
+              className={cn(
+                'focus-ring flex min-h-24 flex-col gap-1 rounded-sm border p-2 text-left transition-colors',
+                outside
+                  ? 'border-transparent bg-bg-base/40 text-ink-muted'
+                  : 'border-border-subtle bg-surface hover:border-teal-500',
+              )}
+            >
+              <span className="flex items-baseline justify-between gap-1">
+                <span className="type-caption text-ink-muted">{weekday(date)}</span>
+                <span className="type-body-sm font-medium text-ink">{dayNumber(date)}</span>
+              </span>
+              {items.slice(0, view === 'week' ? 5 : 3).map((item) => (
+                <span
+                  key={item.id}
+                  className={cn(
+                    'rounded-xs px-1 py-0.5 type-caption',
+                    item.tone === 'class'
+                      ? 'bg-teal-100 text-teal-500'
+                      : item.tone === 'deadline'
+                        ? 'bg-warning-100 text-warning'
+                        : 'bg-coral-100 text-coral-700',
+                  )}
+                >
+                  <span className="block truncate font-medium">{item.label}</span>
+                  {item.meta ? <span className="block truncate opacity-80">{item.meta}</span> : null}
+                </span>
+              ))}
+              {items.length > (view === 'week' ? 5 : 3) ? (
+                <span className="type-caption text-ink-muted">
+                  {t('schedule.calendar')} +{items.length - (view === 'week' ? 5 : 3)}
+                </span>
+              ) : null}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export function SchedulePage() {
   const { t, locale } = useI18n()
+  const [view, setView] = useState<ScheduleView>('week')
   const [day, setDay] = useState(todayInBrowser)
-  const [data, setData] = useState<{ week: Week; subjects: Subject[]; patterns: Pattern[] } | null>(null)
+  const [data, setData] = useState<{ week: Week; subjects: Subject[]; patterns: Pattern[]; plan: Plan | null } | null>(null)
   const [editor, setEditor] = useState<Editors>()
   const [revision, setRevision] = useState(0)
   const [failed, setFailed] = useState(false)
   const editorHeading = useRef<HTMLHeadingElement>(null)
   const first = monday(day)
   const end = shiftDay(first, 6)
+  const rangeStart = view === 'week' ? first : monthStart(day)
+  const rangeEnd = view === 'week' ? end : monthEnd(day)
+  const calendarStart = view === 'week' ? first : monday(monthStart(day))
+  const calendarEnd = view === 'week' ? end : shiftDay(monday(monthEnd(day)), 6)
 
   useEffect(() => {
     if (editor) editorHeading.current?.focus()
@@ -91,14 +189,15 @@ export function SchedulePage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    Promise.all([loadWeek(first, end, controller.signal), listSubjects(controller.signal), listPatterns(controller.signal)])
-      .then(([week, subjects, patterns]) => {
+    const plan = loadPlanRange(rangeStart, rangeEnd, controller.signal).catch(() => null)
+    Promise.all([loadWeek(rangeStart, rangeEnd, controller.signal), listSubjects(controller.signal), listPatterns(controller.signal), plan])
+      .then(([week, subjects, patterns, planData]) => {
         if (controller.signal.aborted) return
-        setData({ week, subjects, patterns })
+        setData({ week, subjects, patterns, plan: planData?.plan ?? null })
         setFailed(false)
       }).catch(() => { if (!controller.signal.aborted) setFailed(true) })
     return () => controller.abort()
-  }, [first, end, revision])
+  }, [rangeStart, rangeEnd, revision])
 
   function navigate(next: string) {
     if (!next || next === day || next < '1970-01-05' || next > '9998-12-24') return
@@ -110,11 +209,22 @@ export function SchedulePage() {
     setDay(next)
   }
 
+  function changeView(next: ScheduleView) {
+    if (next === view) return
+    setView(next)
+    setData(null)
+    setFailed(false)
+    setEditor(undefined)
+  }
+
   const refresh = () => setRevision((value) => value + 1)
   const formatDay = (date: string) => new Intl.DateTimeFormat(locale, {
     weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC',
   }).format(new Date(date + 'T00:00:00Z'))
-  const nameById = new Map(data?.subjects.map((subject) => [subject.id, subject.name]))
+  const nameById = useMemo(
+    () => new Map(data?.subjects.map((subject) => [subject.id, subject.name])),
+    [data],
+  )
   const weekdayNames = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(locale, {
     weekday: 'short', timeZone: 'UTC',
   }).format(new Date(Date.UTC(2026, 0, index + 5))))
@@ -124,24 +234,95 @@ export function SchedulePage() {
     </Button>
   )
 
+  const calendarDays = useMemo(
+    () => rangeDays(calendarStart, calendarEnd),
+    [calendarStart, calendarEnd],
+  )
+  const calendarEvents = useMemo(() => {
+    const events = new Map<string, CalendarEvent[]>()
+    const add = (date: string, event: CalendarEvent) => {
+      const items = events.get(date) ?? []
+      items.push(event)
+      events.set(date, items)
+    }
+    data?.week.patterns.forEach((slot) => add(slot.date, {
+      id: `class-${slot.id}-${slot.date}`,
+      label: nameById.get(slot.subject_id) ?? t('schedule.pattern'),
+      meta: `${slot.start_time}–${slot.end_time}${slot.place ? ` · ${slot.place}` : ''}`,
+      tone: 'class',
+      order: slot.start_time,
+    }))
+    data?.week.deadlines.forEach((deadline) => add(deadline.local_due_at.slice(0, 10), {
+      id: `deadline-${deadline.id}`,
+      label: deadline.title,
+      meta: deadline.local_due_at.slice(11, 16),
+      tone: 'deadline',
+      order: deadline.local_due_at.slice(11, 16),
+    }))
+    data?.plan?.tasks.forEach((task) => add(task.date, {
+      id: `plan-${task.id}-${task.date}`,
+      label: task.title,
+      meta: `${task.subject_name} · ${task.starts_at.slice(11, 16)}–${task.ends_at.slice(11, 16)}`,
+      tone: 'plan',
+      order: task.starts_at.slice(11, 16),
+    }))
+    events.forEach((items) => items.sort((left, right) => left.order.localeCompare(right.order)))
+    return events
+  }, [data, nameById, t])
+
+  const planTasks = useMemo(
+    () => [...(data?.plan?.tasks ?? [])].sort((left, right) =>
+      `${left.date}${left.starts_at}`.localeCompare(`${right.date}${right.starts_at}`)),
+    [data],
+  )
+  const monthLabel = new Intl.DateTimeFormat(locale, {
+    month: 'long', year: 'numeric', timeZone: 'UTC',
+  }).format(new Date(monthStart(day) + 'T00:00:00Z'))
+  const pickDay = (next: string) => {
+    setDay(next)
+    if (view !== 'week') setView('week')
+  }
+  const move = (delta: number) => navigate(
+    view === 'week' ? shiftDay(day, delta * 7) : shiftMonth(day, delta),
+  )
+
   return <div className="mx-auto w-full max-w-reading space-y-5 px-4 py-6 sm:px-6">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <h1 className="type-h2 text-ink">{t('schedule.planTitle')}</h1>
       <div className="flex flex-wrap gap-3">
-        <Link to="/plan" className="focus-ring type-button text-teal-500">{t('weeklyPlan.title')}</Link>
+        <Link to="/plan" className="focus-ring type-button text-teal-500">{t('schedule.openPlan')}</Link>
         <Link to="/subjects" className="focus-ring type-button text-teal-500">{t('app.sections.subjects')}</Link>
       </div>
     </header>
     <Card className="space-y-3 border border-border">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="type-h3 text-ink">{formatDay(first)} – {formatDay(end)}</h2>
-          {data && <p className="type-caption text-ink-2">{data.week.timezone}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="type-h3 text-ink">
+          {view === 'week' ? `${formatDay(first)} – ${formatDay(end)}` : monthLabel}
+        </h2>
+        <div role="group" aria-label={t('schedule.calendar')} className="flex flex-wrap gap-1">
+          {(['week', 'month', 'plan'] as const).map((item) => (
+            <Button
+              key={item}
+              size="sm"
+              variant={view === item ? 'primary' : 'ghost'}
+              aria-pressed={view === item}
+              onClick={() => changeView(item)}
+            >
+              {t(item === 'week' ? 'schedule.viewWeek' : item === 'month' ? 'schedule.viewMonth' : 'schedule.viewPlan')}
+            </Button>
+          ))}
         </div>
+      </div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        {data && <p className="type-caption text-ink-2">{data.week.timezone}</p>}
         <div className="flex flex-wrap items-end gap-2">
-          <Button size="sm" variant="secondary" onClick={() => navigate(shiftDay(day, -7))}>{t('schedule.previous')}</Button>
+          <Button size="sm" variant="secondary" onClick={() => move(-1)}>
+            {t('schedule.previous')}
+          </Button>
           <Button size="sm" variant="ghost" onClick={() => navigate(data?.week.today ?? todayInBrowser())}>{t('schedule.today')}</Button>
-          <Button size="sm" variant="secondary" onClick={() => navigate(shiftDay(day, 7))}>{t('schedule.next')}</Button>
+          <Button size="sm" variant="secondary" onClick={() => move(1)}>
+            {t('schedule.next')}
+          </Button>
           <Field label={t('schedule.pickDate')} type="date" value={day} min="1970-01-05" max="9998-12-24"
             onChange={(event) => navigate(event.currentTarget.value)} />
         </div>
@@ -153,6 +334,38 @@ export function SchedulePage() {
     </div>}
     {!data && !failed && <Skeleton className="h-20 w-full" />}
     {data && <>
+      <Card className="space-y-3 border border-border">
+        <h2 className="type-h3 text-ink">{t('schedule.calendar')}</h2>
+        <Calendar
+          days={calendarDays}
+          events={calendarEvents}
+          view={view}
+          locale={locale}
+          onPick={pickDay}
+        />
+      </Card>
+      {view === 'plan' ? (
+        <Card className="space-y-3 border border-border">
+          <h2 className="type-h3 text-ink">{t('schedule.allPlan')}</h2>
+          {planTasks.length ? (
+            <ul className="divide-y divide-border">
+              {planTasks.map((task) => (
+                <li key={task.id + task.date} className="flex flex-wrap justify-between gap-2 py-2">
+                  <div className="min-w-0">
+                    <p className="break-words type-body text-ink">{task.title}</p>
+                    <p className="break-words type-caption text-ink-2">
+                      {formatDay(task.date)} · {task.starts_at.slice(11, 16)}–{task.ends_at.slice(11, 16)} · {task.subject_name}
+                    </p>
+                  </div>
+                  <span className="type-caption text-ink-muted">
+                    {t('weeklyPlan.minutes', { count: task.estimated_minutes })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="type-body-sm text-ink-2">{t('schedule.noPlanTasks')}</p>}
+        </Card>
+      ) : null}
       <Card className="space-y-3 border border-border">
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" onClick={() => setEditor({ kind: 'semester' })}>{t('schedule.addSemester')}</Button>

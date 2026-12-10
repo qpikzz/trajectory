@@ -4,12 +4,12 @@
     "chat": "Chats",
     "storage": "Storage",
     "notes": "Notes",
-    "plan": "Plan",
+    "plan": "Schedule",
     "schedule": "Schedule",
     "import": "Curriculum import",
     "subjects": "Subjects",
     "knowledgeCheck": "Knowledge check",
-    "progress": "Progress",
+    "progress": "Statistics",
     "achievements": "Achievements",
     "shop": "Shop",
     "profile": "Profile",
@@ -41,6 +41,45 @@
     "title": "Quick actions",
     "newNote": "New note",
     "newChat": "New chat"
+  },
+  "sidebar": {
+    "tabs": {
+      "label": "Navigation modes",
+      "elements": "Elements",
+      "storage": "Storage",
+      "chats": "Chats",
+      "search": "Search"
+    },
+    "storage": {
+      "newNote": "New note",
+      "newFolder": "New folder",
+      "upload": "Upload file",
+      "loading": "Loading storage",
+      "error": "Storage could not be loaded",
+      "retry": "Retry",
+      "empty": "Storage is empty",
+      "expand": "Expand folder",
+      "collapse": "Collapse folder"
+    },
+    "chats": {
+      "title": "My chats",
+      "loading": "Loading chats",
+      "error": "Chats could not be loaded",
+      "retry": "Retry",
+      "empty": "No personal chats yet. Open the mentor chat.",
+      "open": "Open chats"
+    },
+    "search": {
+      "label": "Search the app",
+      "placeholder": "Sections, notes and chats",
+      "hint": "Type at least two characters.",
+      "loading": "Searching…",
+      "empty": "Nothing found.",
+      "error": "Search is temporarily unavailable.",
+      "notes": "Notes",
+      "chats": "Chats",
+      "catalog": "Sections"
+    }
   },
   "tabs": {
     "limit_reached": "The maximum of 12 tabs is open. Close one of the tabs.",

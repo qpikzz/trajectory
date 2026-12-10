@@ -1,5 +1,12 @@
 {
-  "planTitle": "计划与课程表",
+  "planTitle": "日程",
+  "calendar": "日历",
+  "viewWeek": "周",
+  "viewMonth": "月",
+  "viewPlan": "完整计划",
+  "allPlan": "全部计划任务",
+  "noPlanTasks": "此期间没有计划任务。",
+  "openPlan": "每周计划",
   "subjectName": "科目名称",
   "subject": "科目",
   "weight": "权重（1–5）",

@@ -18,6 +18,7 @@ export function ResizableSidebar(props: ResizableSidebarProps) {
     collapsed,
     isResizing,
     renderedWidth,
+    sidebarRef,
     onPointerDown,
     onKeyDown,
     onDoubleClick,
@@ -29,6 +30,7 @@ export function ResizableSidebar(props: ResizableSidebarProps) {
     <div className="safe-sidebar hidden shrink-0 md:sticky md:flex">
       <Sidebar
         {...props}
+        asideRef={sidebarRef}
         collapsed={collapsed}
         width={renderedWidth}
         resizing={isResizing}

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TABS_STORAGE_KEY } from '../../app/tabs'
 import { clearCsrfToken } from '../../auth/api'
@@ -40,22 +40,22 @@ describe('UserMenu', () => {
     expect(button).toHaveFocus()
   })
 
-  it('changes the interface language from the menu', () => {
+  it('opens account routes from the menu', () => {
     renderWithProviders(<UserMenu />)
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Меню пользователя' }),
     )
     const dialog = screen.getByRole('dialog', { name: 'Меню пользователя' })
-    const language = within(dialog).getByRole('group', { name: 'Язык' })
 
-    expect(within(language).getByRole('button', { name: 'Русский' })).toHaveAttribute('lang', 'ru')
-    expect(within(language).getByRole('button', { name: 'English' })).toHaveAttribute('lang', 'en')
-    expect(within(language).getByRole('button', { name: '中文' })).toHaveAttribute('lang', 'zh')
+    expect(screen.getByRole('link', { name: 'Профиль' })).toHaveAttribute('href', '/profile')
+    expect(screen.getByRole('link', { name: 'Настройки' })).toHaveAttribute('href', '/settings')
+    expect(screen.getByRole('link', { name: 'Тарифы' })).toHaveAttribute('href', '/plans')
+    expect(dialog).toBeInTheDocument()
 
-    fireEvent.click(within(language).getByRole('button', { name: 'English' }))
-
-    expect(document.documentElement.lang).toBe('en')
+    fireEvent.click(screen.getByRole('link', { name: 'Настройки' }))
+    expect(window.location.pathname).toBe('/settings')
+    expect(screen.queryByRole('dialog', { name: 'Меню пользователя' })).toBeNull()
   })
 
   it('logs out, clears session data and navigates to login', async () => {

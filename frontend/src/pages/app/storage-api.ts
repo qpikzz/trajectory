@@ -7,6 +7,14 @@ export interface NoteSummary {
   title: string
 }
 
+export interface NoteSearchItem {
+  id: string
+  title: string
+  snippet: string
+  version: number
+  updated_at: string
+}
+
 export interface Note extends NoteSummary {
   markdown: string
   etag: string
@@ -65,6 +73,11 @@ export async function getNotes(parentId: string | null, signal?: AbortSignal) {
 
 const noteEndpoint = (id: string) => `/notes/${encodeURIComponent(id)}`
 const nodeEndpoint = (id: string) => `/storage/nodes/${encodeURIComponent(id)}`
+
+export function searchNotes(query: string, signal?: AbortSignal) {
+  const params = new URLSearchParams({ q: query, limit: '8' })
+  return read<{ items: NoteSearchItem[] }>(`/notes/search?${params}`, signal)
+}
 
 export const getNote = (id: string, signal?: AbortSignal) => read<Note>(noteEndpoint(id), signal)
 export const createFolder = (name: string, parent_id: string | null) =>

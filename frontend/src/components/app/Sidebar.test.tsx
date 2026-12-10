@@ -4,20 +4,60 @@ import { renderWithProviders } from '../../test/render'
 import { Sidebar } from './Sidebar'
 
 describe('Sidebar', () => {
-  it('renders all navigation routes and marks the active one', () => {
+  it('renders the navigation panels and a search action', () => {
+    const onOpenSearch = vi.fn()
     renderWithProviders(
-      <Sidebar activePath="/chat" onNavigate={vi.fn(() => true)} />,
+      <Sidebar
+        activePath="/"
+        onNavigate={vi.fn(() => true)}
+        onOpenSearch={onOpenSearch}
+      />,
     )
 
+    const tabs = screen.getByRole('tablist', { name: 'Режимы навигации' })
+    const modes = within(tabs).getAllByRole('tab')
+    expect(modes).toHaveLength(3)
+    expect(modes.every((tab) => tab.textContent === '')).toBe(true)
+    expect(tabs).toHaveClass('flex')
+    expect(tabs).not.toHaveClass('grid')
+    expect(within(tabs).getByRole('tab', { name: 'Элементы' })).toHaveAttribute('aria-selected', 'true')
+    expect(within(tabs).getByRole('tab', { name: 'Хранилище' })).toHaveAttribute('title', 'Хранилище')
+
+    const search = screen.getByRole('button', { name: 'Поиск' })
+    expect(search).toHaveAttribute('aria-haspopup', 'dialog')
+    fireEvent.click(search)
+    expect(onOpenSearch).toHaveBeenCalledTimes(1)
+
+    expect(screen.getByRole('link', { name: 'Главная' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Расписание' })).toHaveAttribute('href', '/schedule')
+    expect(screen.getByRole('link', { name: 'Статистика' })).toHaveAttribute('href', '/progress')
+
     const nav = screen.getByRole('navigation', { name: 'Боковая навигация' })
-    expect(within(nav).getAllByRole('link')).toHaveLength(10)
-    expect(within(nav).getByRole('link', { name: 'Чаты' })).toHaveAttribute(
-      'aria-current',
-      'page',
+    expect(within(nav).getAllByRole('link')).toHaveLength(3)
+    expect(within(nav).queryByText('Основное')).toBeNull()
+    expect(within(nav).queryByText('Учёба')).toBeNull()
+    expect(within(nav).queryByRole('link', { name: 'Проверка знаний' })).toBeNull()
+    expect(within(nav).queryByRole('link', { name: 'Импорт программы' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Предметы' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Достижения' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Профиль' })).toBeNull()
+  })
+
+  it('marks items, labels and icons for content width measurement', () => {
+    const { container } = renderWithProviders(
+      <Sidebar activePath="/" onNavigate={vi.fn(() => true)} />,
     )
-    expect(within(nav).getByRole('link', { name: 'Главная' })).not.toHaveAttribute(
-      'aria-current',
-    )
+
+    const aside = container.querySelector('aside')
+    expect(aside).not.toBeNull()
+
+    const items = aside?.querySelectorAll('[data-sidebar-item]') ?? []
+    const labels = aside?.querySelectorAll('[data-sidebar-label]') ?? []
+    const icons = aside?.querySelectorAll('[data-sidebar-icon]') ?? []
+
+    expect(items).toHaveLength(3)
+    expect(labels).toHaveLength(items.length)
+    expect(icons).toHaveLength(items.length)
   })
 
   it('navigates on link click and calls the after-navigate hook', () => {
@@ -26,18 +66,20 @@ describe('Sidebar', () => {
 
     renderWithProviders(
       <Sidebar
-        activePath="/chat"
+        activePath="/"
         onNavigate={onNavigate}
         onAfterNavigate={onAfterNavigate}
       />,
     )
 
-    fireEvent.click(screen.getByRole('link', { name: 'Заметки' }))
-    expect(onNavigate).toHaveBeenCalledWith('/notes')
+    fireEvent.click(screen.getByRole('link', { name: 'Расписание' }))
+    expect(onNavigate).toHaveBeenCalledWith('/schedule')
     expect(onAfterNavigate).toHaveBeenCalledTimes(1)
 
+    fireEvent.click(screen.getByRole('tab', { name: 'Хранилище' }))
+    expect(screen.queryByRole('link', { name: 'Открыть хранилище' })).toBeNull()
     fireEvent.click(screen.getByRole('link', { name: 'Новая заметка' }))
-    expect(onNavigate).toHaveBeenLastCalledWith('/notes?new=1')
+    expect(onNavigate).toHaveBeenLastCalledWith('/storage?new=note')
   })
 
   it('does not call the after-navigate hook when navigation is blocked', () => {
@@ -46,14 +88,14 @@ describe('Sidebar', () => {
 
     renderWithProviders(
       <Sidebar
-        activePath="/chat"
+        activePath="/"
         onNavigate={onNavigate}
         onAfterNavigate={onAfterNavigate}
       />,
     )
 
-    fireEvent.click(screen.getByRole('link', { name: 'Настройки' }))
-    expect(onNavigate).toHaveBeenCalledWith('/settings')
+    fireEvent.click(screen.getByRole('link', { name: 'Статистика' }))
+    expect(onNavigate).toHaveBeenCalledWith('/progress')
     expect(onAfterNavigate).not.toHaveBeenCalled()
   })
 })
