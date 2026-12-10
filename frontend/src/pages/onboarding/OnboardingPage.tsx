@@ -281,12 +281,6 @@ export function OnboardingPage() {
     void submitStep(step, answers)
   }
 
-  function handleAnswerSelect(patch: Partial<OnboardingAnswers>) {
-    const nextAnswers = { ...answers, ...patch }
-    updateAnswers(patch)
-    void submitStep(step, nextAnswers)
-  }
-
   function handleBack() {
     setErrors({})
     setFormError(undefined)
@@ -447,7 +441,6 @@ export function OnboardingPage() {
           overLimit={stepOverLimit(step, answers)}
           formError={formError}
           onAnswersChange={updateAnswers}
-          onAnswerSelect={handleAnswerSelect}
           onBack={handleBack}
           onNext={handleNext}
         />
