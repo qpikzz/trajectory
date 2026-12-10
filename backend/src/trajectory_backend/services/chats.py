@@ -13,6 +13,10 @@ from ..chat_schemas import MentorReply, MessageHistory, MessageResponse
 from ..config import Settings
 from ..db import insert_with_conflict_handling
 from ..errors import ApiError, not_found, validation_error
+from ..llm_gateway import LLMConfigurationError, LLMGatewayError, SecretScrubber
+from ..mentor_locale import TEXT, Locale, greeting
+from ..mentor_prompts import SYSTEM_PROMPT, delimit_mentor_data
+from ..mentor_safety import local_reply, log_event, screen_input, screen_output
 from ..models import utcnow
 from ..onboarding_models import StudentProfile
 from .onboarding import summary
@@ -27,6 +31,7 @@ class MentorContext:
     study_status: str | None
     tone: str | None
     history: tuple[MessageResponse, ...]
+    locale: Locale = "ru"
 
 
 MentorProvider = Callable[[MentorContext, str], Awaitable[MentorReply]]
@@ -37,7 +42,36 @@ def get_mentor_provider() -> MentorProvider | None:
     return None
 
 
-async def ensure_mentor_chat(session: AsyncSession, user_id: str) -> Chat:
+def gateway_provider(gateway, user_id: str, max_tokens: int) -> MentorProvider | None:
+    if gateway is None:
+        return None
+
+    async def reply(context: MentorContext, content: str) -> MentorReply:
+        payload = delimit_mentor_data({
+            "student_type": context.student_type,
+            "goal": context.goal,
+            "interests": context.interests,
+            "study_time": context.study_time,
+            "study_status": context.study_status,
+            "tone": context.tone,
+            "locale": context.locale,
+            "history": [{"role": message.role, "content": message.content} for message in context.history],
+            "message": content,
+        })
+        try:
+            result = await gateway.complete(
+                SYSTEM_PROMPT, payload, "mentor_chat", max_tokens, user_id=user_id,
+            )
+        except LLMGatewayError as error:
+            raise ApiError(error.http_status, error.code, error.message_key) from None
+        except LLMConfigurationError:
+            raise ApiError(502, "LLM_PROVIDER_UNAVAILABLE", "llm.provider_unavailable") from None
+        return MentorReply(content=result.content)
+
+    return reply
+
+
+async def ensure_mentor_chat(session: AsyncSession, user_id: str, locale: Locale) -> Chat:
     query = select(Chat).where(Chat.user_id == user_id)
     chat = await session.scalar(query)
     if chat is None:
@@ -47,6 +81,15 @@ async def ensure_mentor_chat(session: AsyncSession, user_id: str) -> Chat:
             .on_conflict_do_nothing(index_elements=[Chat.user_id])
         )
         chat = (await session.scalars(query)).one()
+    existing_message = await session.scalar(owned_messages(chat).with_only_columns(Message.id).limit(1))
+    if existing_message is None:
+        answers = await summary(session, user_id)
+        # A stable ID deduplicates concurrent provisioning without changing existing conversations.
+        await session.execute(
+            insert_with_conflict_handling(session, Message)
+            .values(id=chat.id, chat_id=chat.id, user_id=user_id, role="assistant", content=greeting(locale, answers["tone"]))
+            .on_conflict_do_nothing(index_elements=[Message.id])
+        )
     return chat
 
 
@@ -91,10 +134,15 @@ async def message_history(
 
 async def send_message(
     session: AsyncSession, chat: Chat, content: str,
-    settings: Settings, provider: MentorProvider | None,
+    settings: Settings, provider: MentorProvider | None, locale: Locale,
 ) -> tuple[Message, Message]:
     if len(content) > settings.chat_message_max_chars:
         raise ApiError(422, "CHAT_MESSAGE_TOO_LONG", "chat.message_too_long")
+    action = screen_input(content)
+    if action is not None:
+        category = {"crisis": "self_harm", "refusal": "prompt_injection", "warning": "profanity"}[action]
+        log_event(action, "input", category=category)
+        return await save_exchange(session, chat, content, local_reply(action, locale, settings.chat_crisis_contacts))
     if provider is None:
         raise ApiError(502, "LLM_PROVIDER_UNAVAILABLE", "llm.provider_unavailable")
 
@@ -102,9 +150,15 @@ async def send_message(
     answers = await summary(session, chat.user_id)
     rows = await session.scalars(
         owned_messages(chat)
+        .where(Message.id != chat.id)
         .order_by(Message.created_at.desc(), Message.id.desc())
         .limit(settings.chat_context_window)
     )
+    local_responses = {
+        local_reply(action, language, settings.chat_crisis_contacts)
+        for language in TEXT
+        for action in ("crisis", "refusal", "warning")
+    }
     context = MentorContext(
         student_type=profile.type_id if profile else None,
         goal=answers["goal"]["text"],
@@ -112,19 +166,35 @@ async def send_message(
         study_time=answers["study_time"],
         study_status=answers["study_status"],
         tone=answers["tone"],
-        history=tuple(MessageResponse.model_validate(row) for row in reversed(rows.all())),
+        history=tuple(
+            MessageResponse.model_validate(row) for row in reversed(rows.all())
+            if (row.role == "user" and screen_input(row.content) is None)
+            or (row.role == "assistant" and row.content not in local_responses)
+        ),
+        locale=locale,
     )
     try:
         reply = MentorReply.model_validate(await provider(context, content))
     except (TimeoutError, ValidationError):
         raise ApiError(502, "LLM_PROVIDER_UNAVAILABLE", "llm.provider_unavailable") from None
 
+    scrubber = SecretScrubber((settings.gigachat_credentials.get_secret_value(),))
+    reply_content = reply.content
+    if not screen_output(reply_content, scrubber):
+        log_event("refusal", "output", category="private_content")
+        reply_content = local_reply("refusal", locale, settings.chat_crisis_contacts)
+    return await save_exchange(session, chat, content, reply_content)
+
+
+async def save_exchange(
+    session: AsyncSession, chat: Chat, content: str, reply: str,
+) -> tuple[Message, Message]:
     now = utcnow()
     user_message = Message(
         chat_id=chat.id, user_id=chat.user_id, role="user", content=content, created_at=now,
     )
     assistant_message = Message(
-        chat_id=chat.id, user_id=chat.user_id, role="assistant", content=reply.content,
+        chat_id=chat.id, user_id=chat.user_id, role="assistant", content=reply,
         created_at=now + timedelta(microseconds=1),
     )
     session.add_all((user_message, assistant_message))

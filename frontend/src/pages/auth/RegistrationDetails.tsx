@@ -1,12 +1,23 @@
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
-import { getUsernameAvailability, registerAccount } from '../../auth/api'
+import { getUsernameAvailability, registerAccount, type RegistrationResult } from '../../auth/api'
 import { useRetryLimit } from '../../auth/useRetryLimit'
-import { Button, Checkbox, Input, PasswordInput } from '../../components/ui'
+import { Button, Checkbox, Icon, Input, PasswordInput } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
 import { ApiError } from '../../lib/api'
+import { cn } from '../../lib/cn'
 import { Link } from '../../router/Link'
 import { getLegalDocument, legalDocumentPath, type LegalDocument } from './legalDocuments'
-import { usernameError, validateAccount, type AccountValues, type RegistrationErrors } from './registrationValidation'
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  passwordRuleState,
+  usernameError,
+  validateAccount,
+  type AccountValues,
+  type RegistrationErrors,
+} from './registrationValidation'
+
+const passwordRuleKeys = ['length', 'digit', 'upper', 'lower', 'special'] as const
 
 type ConsentField = 'pd_consent' | 'terms_accepted' | 'ai_provider_consent'
 const consents = [
@@ -41,7 +52,7 @@ interface RegistrationDetailsProps {
   setValues: Dispatch<SetStateAction<AccountValues>>
   onBack: () => void
   onExpired: () => void
-  onSuccess: (status: 'pending_verification' | 'registered') => void
+  onSuccess: (result: RegistrationResult) => void
 }
 
 export function RegistrationDetails({
@@ -64,6 +75,7 @@ export function RegistrationDetails({
   const username = values.username.trim().toLowerCase()
   const validUsername = !usernameError(values.username)
   const usernameState = validUsername ? (lookup?.username === username ? lookup.status : 'checking') : undefined
+  const passwordRules = passwordRuleState(values.password)
 
   useEffect(() => {
     if (testRegistration) return
@@ -131,7 +143,7 @@ export function RegistrationDetails({
     submitting.current = true
     setLoading(true)
     try {
-      const status = await registerAccount({
+      const result = await registerAccount({
         ...values,
         age_token: ageToken,
         email: values.email.normalize('NFKC').trim(),
@@ -145,7 +157,7 @@ export function RegistrationDetails({
         ai_provider_consent: !testRegistration && values.ai_provider_consent && !!aiDocument,
         ai_provider_document_version: !testRegistration && values.ai_provider_consent ? aiDocument?.version ?? null : null,
       })
-      onSuccess(status)
+      onSuccess(result)
     } catch (failure) {
       if (!(failure instanceof ApiError)) {
         setError('auth.error.network')
@@ -204,13 +216,33 @@ export function RegistrationDetails({
           onChange={(event) => update('display_name', event.target.value)}
         />
         <PasswordInput
-          label={t('auth.register.field.password')} name="password" autoComplete="new-password" maxLength={256}
+          label={t('auth.register.field.password')} name="password" autoComplete="new-password" maxLength={PASSWORD_MAX_LENGTH}
           required value={values.password} error={fieldError('password')}
           hint={t('auth.register.passwordHint')} onChange={(event) => update('password', event.target.value)}
         />
+        <ul aria-live="polite" className="grid gap-1.5 sm:grid-cols-2">
+          {passwordRuleKeys.map((rule) => {
+            const met = passwordRules[rule]
+            return (
+              <li
+                key={rule}
+                className={cn(
+                  'flex items-center gap-2 type-caption',
+                  met ? 'text-success' : 'text-ink-muted',
+                )}
+              >
+                <Icon name={met ? 'check' : 'close'} size={16} />
+                <span>{t('auth.register.passwordRules.' + rule, {
+                  min: PASSWORD_MIN_LENGTH,
+                  max: PASSWORD_MAX_LENGTH,
+                })}</span>
+              </li>
+            )
+          })}
+        </ul>
         <PasswordInput
           label={t('auth.register.field.password_confirm')} name="password_confirm" autoComplete="new-password"
-          required maxLength={256} value={values.password_confirm} error={fieldError('password_confirm')}
+          required maxLength={PASSWORD_MAX_LENGTH} value={values.password_confirm} error={fieldError('password_confirm')}
           onChange={(event) => update('password_confirm', event.target.value)}
         />
         <div aria-hidden="true" className="sr-only">

@@ -239,7 +239,8 @@ async def _copy_answers(
     answers = OnboardingAnswers(user_id=user_id, attempt=attempt, updated_at=now)
     if old is not None:
         for field in ANSWER_FIELDS:
-            setattr(answers, field, getattr(old, field))
+            if field != "clarification_count":
+                setattr(answers, field, getattr(old, field))
         answers.interest_area_ids = list(old.interest_area_ids or [])
     session.add(answers)
     return answers
@@ -601,6 +602,7 @@ async def save_answers(
         "status": "saved",
         "current_step": progress.current_step,
         "can_complete": _can_complete(answers),
+        "needs_goal_suggestions": step == 4 and answers.goal_status == "undefined",
     }
 
 

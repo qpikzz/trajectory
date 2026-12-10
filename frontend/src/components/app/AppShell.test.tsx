@@ -31,12 +31,12 @@ describe('AppShell', () => {
   it('changes the interface language without opening the user menu', async () => {
     renderWithProviders(<RouteView />, { initialPath: '/chat', locale: 'zh' })
 
-    const language = screen.getByRole('combobox', { name: '语言' })
-    expect(within(language).getByRole('option', { name: 'Русский' })).toHaveAttribute('lang', 'ru')
-    expect(within(language).getByRole('option', { name: 'English' })).toHaveAttribute('lang', 'en')
-    expect(within(language).getByRole('option', { name: '中文' })).toHaveAttribute('lang', 'zh')
+    const language = screen.getByRole('group', { name: '语言' })
+    expect(within(language).getByRole('button', { name: 'Русский' })).toHaveAttribute('lang', 'ru')
+    expect(within(language).getByRole('button', { name: 'English' })).toHaveAttribute('lang', 'en')
+    expect(within(language).getByRole('button', { name: '中文' })).toHaveAttribute('lang', 'zh')
 
-    fireEvent.change(language, { target: { value: 'ru' } })
+    fireEvent.click(within(language).getByRole('button', { name: 'Русский' }))
     expect(await screen.findByRole('heading', { name: 'Чаты' })).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('ru')
   })
@@ -138,7 +138,7 @@ describe('AppShell', () => {
     )
 
     expect(
-      await screen.findByRole('heading', { name: 'План' }),
+      await screen.findByRole('heading', { name: 'План и расписание' }),
     ).toBeInTheDocument()
     await waitFor(() => {
       expect(screen.getAllByRole('tab').map((item) => item.textContent)).toEqual(

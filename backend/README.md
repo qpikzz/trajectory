@@ -8,6 +8,11 @@ Markdown-заметки (блок `BE-04-10-001`).
 Из корня репозитория frontend и backend можно запустить вместе командой
 `docker compose up --build`. Backend будет доступен на `http://localhost:8000`.
 
+В Compose база пользователей и серверных сессий — SQLite-файл
+`backend/data/trajectory.db`; он смонтирован в контейнер и переживает
+пересоздание backend. Пароли хранятся только как Argon2id-хеши. Для production
+используй PostgreSQL через `DATABASE_URL`.
+
 Локально из каталога `backend`:
 
 ```powershell
@@ -36,7 +41,7 @@ uv run pytest -q
 | `DATABASE_URL` | SQLAlchemy URL; `postgresql://` автоматически превращается в `postgresql+asyncpg://` | `sqlite+aiosqlite:///./trajectory.db` |
 | `AUTH_HMAC_KEY` | Ключ хеширования возрастных допусков, идентификаторов подтверждения и субъектов лимитов | случайный при старте в dev |
 | `AUTH_2FA_ENABLED` | Требовать второй фактор при входе обычного пользователя | `false` до BE-08-04-006 |
-| `AUTH_ENABLE_TEST_REGISTRATION` | Тестовая регистрация с loopback при `APP_ENV=dev`. Профиль доступен для входа сразу, записи согласий и подтверждения почты отсутствуют | `false` |
+| `AUTH_ENABLE_TEST_REGISTRATION` | Тестовая регистрация при `APP_ENV=dev` (включена в `compose.yaml`). Профиль доступен для входа сразу, записи согласий и подтверждения почты отсутствуют | `false` |
 | `AUTH_PD_DOCUMENT_VERSION`, `AUTH_TERMS_DOCUMENT_VERSION`, `AUTH_AI_PROVIDER_DOCUMENT_VERSION` | Версии согласий, принимаемые при регистрации | `v0.1` / `v0.1` / отсутствует |
 | `AUTH_SESSION_IDLE_DAYS`, `AUTH_SESSION_ABSOLUTE_DAYS` | Срок неактивности и общий срок сессии | 7 / 30 суток |
 | `ALLOWED_ORIGINS` | JSON-массив разрешённых Origin для CORS/CSRF | пусто |
@@ -49,6 +54,19 @@ uv run pytest -q
 | `ONBOARDING_STUDY_COMMENT_MAX`, `ONBOARDING_EXTRA_INFO_MAX` | Комментарий и доп. информация | 300 / 1000 |
 | `ONBOARDING_RESTART_HOURS` | Пауза между перепрохождениями | 24 |
 | `RATE_ONBOARDING_SAVE` | Сохранений шага в минуту на пользователя | 60 |
+| `LLM_MODEL_FREE`, `LLM_MODEL_PLUS`, `LLM_MODEL_PRO` | Имена моделей GigaChat для планов; пусто до заполнения человеком | пусто |
+| `GIGACHAT_FREE_MODEL_SET` | Бесплатный набор моделей в порядке от самой дешёвой | пусто |
+| `GIGACHAT_CREDENTIALS` | Значение Basic-заголовка OAuth GigaChat | пусто |
+| `GIGACHAT_SCOPE`, `GIGACHAT_AUTH_URL`, `GIGACHAT_API_URL` | OAuth scope и фиксированные адреса GigaChat | `GIGACHAT_API_PERS`, официальные URL |
+| `GIGACHAT_TIMEOUT_SECONDS`, `GIGACHAT_CA_BUNDLE` | Таймаут запросов и путь к PEM-цепочке GigaChat | 30 / системные CA |
+| `APP_DEFAULT_LOCALE` | Язык писем по умолчанию (`ru`, `en`, `zh`) | `ru` |
+| `MAIL_PROVIDER` | Провайдер почты: `mailpit` (dev) или `smtp` (prod) | `mailpit` |
+| `MAIL_SMTP_HOST`, `MAIL_SMTP_PORT` | Адрес SMTP; в Compose для Mailpit — `mailpit`, 1025 | `localhost`, 587 |
+| `MAIL_SMTP_USERNAME`, `MAIL_SMTP_PASSWORD` | Авторизация SMTP; пароль только из окружения | пусто |
+| `MAIL_SMTP_STARTTLS`, `MAIL_SMTP_SSL` | Шифрование SMTP; для Mailpit выключено | true / false |
+| `MAIL_SMTP_TIMEOUT_SECONDS` | Таймаут SMTP | 15 |
+| `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` | Отправитель писем | `no-reply@trajectory.local` / `trajectory` |
+| `MAIL_DAILY_QUOTA`, `MAIL_WARN_THRESHOLD` | Суточная квота и порог предупреждения | 200 / 150 |
 
 Для изменяющих запросов в production настройте доверенные origin в
 `ALLOWED_ORIGINS`. В dev при пустом списке принимается origin самого API.
@@ -67,6 +85,33 @@ uv run pytest -q
 на запрашиваемый username. Пять неудачных входов за 15 минут блокируют IP
 или аккаунт на 15 минут. Последующие блокировки в течение суток удваиваются
 до 24 часов.
+
+## Почта
+
+В Compose письма складываются в Mailpit: SMTP `mailpit:1025`, веб-интерфейс
+`http://127.0.0.1:8025` (порты опубликованы только на localhost). Без Compose
+задайте `MAIL_PROVIDER=mailpit`, `MAIL_SMTP_HOST=127.0.0.1` и
+`MAIL_SMTP_PORT=1025` либо укажите SMTP-провайдера через `MAIL_PROVIDER=smtp`.
+
+Интерфейс находится в `app.state.mail_sender`:
+
+```python
+result = await request.app.state.mail_sender.send(
+    "verify_email",
+    user.email_normalized,
+    {"code": code, "ttl_minutes": 10},
+    "security",
+    locale="ru",
+)
+```
+
+`result.status` — `sent`, `deferred` или `failed`. Ошибка доставки не
+раскрывается клиенту, а только журналируется без кода и полного адреса.
+Шаблоны `verify_email`, `login_code`, `password_reset_code`,
+`password_changed`, `registration_attempt` лежат в
+`src/trajectory_backend/locales/{ru,en,zh}/emails.json`. Генерация кодов и
+вызовы из регистрации/входа подключаются в BE-08-04-006. Провайдер, домен и
+DNS-чек-лист — в `openspec/work/ops/mail.md`.
 
 ## Реализовано
 
@@ -96,6 +141,14 @@ uv run pytest -q
   `student_profile` с `source=fallback`.
 - Свободные тексты нормализуются NFKC, очищаются от управляющих и
   zero-width/bidi символов, проверяются по лимитам и фильтру инъекций.
+- LLM-адаптер GigaChat (`BE-06-08-001`) реализует `complete` и
+  `structured_complete` с одной повторной генерацией при невалидной
+  Pydantic-схеме, реестр моделей по плану, OAuth-токен по окружению,
+  таймауты и нормализацию ошибок. Для тестов есть `MockLLMProvider`;
+  `SecretScrubber` удаляет токены, ключи и пароли из ошибок и логов.
+- `MailSender` с провайдерами `mailpit`/`smtp`, пять шаблонов писем на
+  `ru`/`en`/`zh` (текст и HTML без трекинговых пикселей), суточный счётчик
+  `email_delivery_log`, порог предупреждения и приоритет `security` для кодов.
 
 Для проверки паролей используется список SHA-256 от 10 000 распространённых
 паролей (casefold). Источник — SecLists, `Passwords/Common-Credentials/10k-most-common.txt`,
@@ -109,9 +162,18 @@ uv run pytest -q
   репозитории. RLS-политики требуют отдельной миграции.
 - Rate limiting из `security-baseline.md` и загрузка документов (`BE-08-10-003`)
   в этот блок не входят.
+- LLM-адаптер пока не подключён к чату, лимитам и согласиям: `get_mentor_provider`
+  остаётся `None`, а реальный вызов требует согласия `ai_provider_processing`
+  и учёта usage из следующих блоков. Имена моделей и фактический состав
+  бесплатного набора должен утвердить человек; до этого `LLM_MODEL_*` пусты.
+- Для GigaChat может понадобиться `GIGACHAT_CA_BUNDLE` с доверенной цепочкой;
+  TLS-проверка не отключается.
 - LLM-части анкеты (`BE-07-07-004`), `age_refusal`, `llm_cache` и
   `onboarding_clarification` в этот блок не входят: цель предлагается
   вручную, уточнения и классификация через GigaChat будут добавлены позже.
   До этого тип студента всегда получает `source=fallback`.
 - Новые пользователи остаются в `pending` до подтверждения почты из BE-08-04-006.
   До этой задачи вход с обязательным вторым фактором возвращает `503`.
+- Прод-провайдер, домен отправки и DNS-записи не утверждены; реализован только
+  универсальный SMTP-конфиг. Постоянная очередь повторной доставки отложенных
+  писем не реализована: `deferred` журналируется и не повторяется автоматически.

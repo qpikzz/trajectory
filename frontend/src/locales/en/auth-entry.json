@@ -9,19 +9,16 @@
       "passwordRequired": "Enter your password",
       "passwordMaxLength": "Enter no more than 128 characters",
       "submit": "Sign in",
-      "register": "Create an account"
+      "noAccount": "Don't have an account?",
+      "register": "Sign up"
     },
     "register": {
       "title": "Create an account",
-      "doneStep": "Done",
-      "doneTitle": "Account created",
-      "doneMessage": "You can now sign in with your username and password.",
       "testMode": "Local test registration. Use fictional data.",
       "steps": "Registration steps",
       "step": {
         "age": "Age",
-        "account": "Account",
-        "pending": "Verification"
+        "account": "Account"
       },
       "heading": {
         "age": "Confirm your age",
@@ -46,11 +43,19 @@
         "taken": "Username taken",
         "unavailable": "Could not check the username"
       },
-      "passwordHint": "Use 10–128 characters.",
+      "passwordHint": "Use a strong password that meets the requirements below.",
+      "passwordRules": {
+        "length": "{min}–{max} characters",
+        "digit": "At least one digit",
+        "upper": "At least one uppercase letter",
+        "lower": "At least one lowercase letter",
+        "special": "At least one special character"
+      },
       "continue": "Continue",
       "back": "Back",
       "submit": "Register",
-      "goToLogin": "Go to sign in",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
       "documentsUnavailable": "The required documents are unavailable. Registration is currently closed.",
       "pendingMessage": "You can sign in once your email address is verified."
     },
@@ -65,7 +70,7 @@
     "error": {
       "email_unavailable": "This email address is already in use",
       "invalid_date": "Enter a valid date of birth",
-      "age_restricted": "You must be at least 14 to register",
+      "age_restricted": "You must be between 14 and 100 years old",
       "age_expired": "Please confirm your age again",
       "age_attempts_blocked": "Too many attempts. Try again later",
       "email_invalid": "Enter a valid email address",

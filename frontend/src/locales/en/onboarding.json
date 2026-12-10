@@ -1,4 +1,12 @@
 {
+  "followUp": {
+    "goals": "Choose a goal for the next 3–5 years",
+    "ownGoal": "Write my own goal",
+    "skipGoal": "Continue without a goal",
+    "question": "One more detail",
+    "answer": "Submit answer",
+    "skipQuestion": "Skip question"
+  },
   "title": "Onboarding",
   "intro": "Answer a few questions so we can match the pace and advice to you.",
   "progress": "Step {current} of {total}",
@@ -28,13 +36,18 @@
     },
     "interests": {
       "title": "Areas of interest",
-      "hint": "Choose up to {max} areas. If yours is missing, add your own.",
+      "hint": "Choose up to {max} areas. If yours is missing, add another one.",
       "searchLabel": "Search areas",
       "searchPlaceholder": "For example, mathematics or music",
+      "selectedTitle": "Selected areas",
       "selected": "{count} of {max} selected",
+      "selectedEmpty": "Nothing selected yet — pick the areas that fit below.",
+      "clear": "Clear",
+      "remove": "Remove {name}",
+      "groupCount": "{count} selected",
       "noResults": "Nothing found",
-      "noResultsHint": "Try another query or add your own area.",
-      "customLabel": "Your own area",
+      "noResultsHint": "Try another query or add another area.",
+      "customLabel": "Other area",
       "customPlaceholder": "For example: urban studies",
       "customHint": "Counts as one of {max} areas, no more than {maxLength} characters",
       "limit": "You can choose no more than {max} areas"
@@ -43,7 +56,7 @@
       "title": "Main area",
       "hint": "Choose the area that interests you most.",
       "single": "You have one area, so it is selected as the main one automatically.",
-      "customOnly": "If only your own area is selected, there is no need to choose a main one.",
+      "customOnly": "If only another area is selected, there is no need to choose a main one.",
       "required": "Choose a main area"
     },
     "goal": {

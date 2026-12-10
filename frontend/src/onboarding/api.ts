@@ -2,7 +2,10 @@ import { clearCsrfToken, prepareAuth } from '../auth/api'
 import { ApiError, apiRequest, readJson } from '../lib/api'
 import {
   emptyAnswers,
+  type ClarificationField,
+  type ClarificationQuestion,
   type CompleteResponse,
+  type GoalOption,
   type InterestArea,
   type OnboardingAnswers,
   type OnboardingCatalogs,
@@ -149,6 +152,7 @@ function readStatus(value: unknown): OnboardingStatus {
 
 function readState(value: unknown): OnboardingState {
   if (!isRecord(value)) invalidResponse()
+  const pending = value.pending_clarification
   return {
     status: readStatus(value.status),
     attempt: number(value.attempt),
@@ -158,6 +162,9 @@ function readState(value: unknown): OnboardingState {
     can_complete: boolean(value.can_complete),
     completed_at: textOrNull(value.completed_at),
     last_restart_at: textOrNull(value.last_restart_at),
+    pending_clarification: isRecord(pending)
+      ? { id: text(pending.id), text: text(pending.text), field: text(pending.field) }
+      : null,
   }
 }
 
@@ -235,7 +242,31 @@ export async function saveStep(step: number, data: object): Promise<SaveStepResp
     status: 'saved',
     current_step: number(body.current_step),
     can_complete: boolean(body.can_complete),
+    needs_goal_suggestions: body.needs_goal_suggestions === true,
   }
+}
+
+export async function suggestGoals(locale: string): Promise<GoalOption[]> {
+  const body = await mutate<unknown>('/onboarding/goal-suggestions', 'POST', { locale })
+  if (!isRecord(body)) invalidResponse()
+  return array(body.suggestions, (option) => {
+    if (!isRecord(option)) invalidResponse()
+    return { id: text(option.id), text: text(option.text) }
+  })
+}
+
+export async function askClarification(
+  field: ClarificationField, input: string, locale: string,
+): Promise<ClarificationQuestion | null> {
+  const body = await mutate<unknown>('/onboarding/clarifications', 'POST', { field, text: input, locale })
+  if (!isRecord(body)) invalidResponse()
+  return boolean(body.needs_clarification)
+    ? { id: text(body.clarification_id), text: text(body.question) }
+    : null
+}
+
+export async function answerClarification(id: string, answer: string | null) {
+  await mutate('/onboarding/clarifications/answer', 'POST', { clarification_id: id, answer })
 }
 
 export async function completeOnboarding(): Promise<CompleteResponse> {

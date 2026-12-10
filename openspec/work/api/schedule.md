@@ -8,6 +8,7 @@
 
 - Auth; query `from`, `to` ISO dates, `view=week|month`.
 - Max range `SCHEDULE_MAX_RANGE_DAYS`; response `{timezone,patterns:[],events:[],deadlines:[],conflicts:[]}`.
+- В DEV-08-11-001 границы `from` и `to` включены. В `patterns` возвращаются занятия диапазона с `date`, `week_parity` и `conflict`, в `semesters` — диапазоны семестров владельца, в `today` — текущая дата в часовом поясе расписания.
 
 ## Семестры
 
@@ -21,6 +22,8 @@
 `PATCH /api/v1/schedule/patterns/{pattern_id}`: patch fields and `If-Match`; `200`.
 `DELETE /api/v1/schedule/patterns/{pattern_id}`: `204`.
 
+`GET /api/v1/schedule/patterns`: список правил повторения владельца для редактирования, включая правила вне выбранной недели.
+
 ## Разовые события
 
 `POST /api/v1/schedule/events`: `starts_at`, `ends_at`, `subject_id?`, `title`, `place?`; response `201`.
@@ -31,6 +34,8 @@
 
 `POST /api/v1/schedule/deadlines`: `due_at`, `subject_id`, `title`, `weight`; response `201`.
 `PATCH /api/v1/schedule/deadlines/{deadline_id}` and `DELETE /api/v1/schedule/deadlines/{deadline_id}` update/delete own deadline.
+
+Дедлайн принимает дату и время ISO с явным смещением или местное время в `SCHEDULE_TIMEZONE` (по умолчанию `Europe/Moscow`). Хранится UTC. Поле `local_due_at` предназначено для отображения и редактирования в выбранной зоне. Вес в ручном минимуме от 1 до 5.
 
 All writes: CSRF, `RATE_SCHEDULE_WRITE`, strict config field limits; responses include version and ETag. Overlap is returned as conflict metadata, never silently mutates entries.
 

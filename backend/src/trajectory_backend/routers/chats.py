@@ -1,23 +1,27 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..chat_schemas import MessageExchange, MessageHistory, MessageRequest, MessageResponse
 from ..config import Settings
 from ..deps import get_current_user_id, get_session, get_settings, require_csrf
 from ..errors import ApiError
+from ..mentor_locale import request_locale
+from ..mentor_safety import screen_input
 from ..services import chats
+from ..services.auth_rate import rate_limit
 
 router = APIRouter(prefix="/api/v1/chats", tags=["chats"])
 
 
 @router.get("")
 async def list_chats(
+    request: Request,
     user_id: str = Depends(get_current_user_id),
     session: AsyncSession = Depends(get_session),
 ):
-    chat = await chats.ensure_mentor_chat(session, user_id)
+    chat = await chats.ensure_mentor_chat(session, user_id, request_locale(request.headers.get("Accept-Language", "")))
     await session.commit()
     return {"mentor_chat": {"id": chat.id, "name_key": "chat.mentor.name"}, "chats": []}
 
@@ -37,6 +41,7 @@ async def history(
 
 @router.post("/{chat_id}/messages", dependencies=[Depends(require_csrf)])
 async def send(
+    request: Request,
     chat_id: str,
     payload: MessageRequest,
     user_id: str = Depends(get_current_user_id),
@@ -45,8 +50,17 @@ async def send(
     provider: chats.MentorProvider | None = Depends(chats.get_mentor_provider),
 ) -> MessageExchange:
     chat = await chats.require_owned_chat(session, user_id, chat_id)
+    # Authentication may have updated last-seen. Release that transaction before quota/rate writes.
+    await session.commit()
+    if len(payload.content) <= settings.chat_message_max_chars and screen_input(payload.content) != "crisis":
+        await rate_limit(request, "chat.message", user_id, settings.rate_chat_message, 60)
+    if provider is None:
+        provider = chats.gateway_provider(
+            getattr(request.app.state, "llm_gateway", None), user_id, settings.chat_max_output_tokens,
+        )
     user_message, assistant_message = await chats.send_message(
         session, chat, payload.content, settings, provider,
+        request_locale(request.headers.get("Accept-Language", "")),
     )
     await session.commit()
     return MessageExchange(

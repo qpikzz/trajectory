@@ -11,6 +11,10 @@ from trajectory_backend.config import Settings
 from trajectory_backend.main import create_app
 
 
+def strong_password() -> str:
+    return "Strong!" + secrets.token_hex(6) + "aZ1"
+
+
 @pytest.fixture
 def auth_headers(client):
     return {
@@ -21,7 +25,7 @@ def auth_headers(client):
 
 @pytest.fixture
 def registration(client, auth_headers):
-    password = secrets.token_urlsafe(24)
+    password = strong_password()
     age = client.post("/api/v1/auth/age-check", headers=auth_headers, json={"birth_date": "2003-10-19"})
     assert age.status_code == 200
     return {
@@ -73,7 +77,7 @@ def test_test_registration_creates_a_local_account_without_consent_records(tmp_p
         headers = {"Origin": "http://testserver", "X-CSRF-Token": client.get("/api/v1/auth/csrf").json()["csrf_token"]}
         age = client.post("/api/v1/auth/age-check", headers=headers, json={"birth_date": "2003-10-19"}).json()
         assert age["test_registration_enabled"] is True
-        password = secrets.token_urlsafe(24)
+        password = strong_password()
         response = client.post("/api/v1/auth/register", headers=headers, json={
             "age_token": age["age_token"],
             "test_registration": True,
@@ -84,7 +88,11 @@ def test_test_registration_creates_a_local_account_without_consent_records(tmp_p
             "password_confirm": password,
         })
         assert response.status_code == 202
-        assert response.json() == {"status": "registered"}
+        registered = response.json()
+        assert registered["status"] == "registered"
+        assert registered["user"]["username"] == "preview_user"
+        assert client.get("/api/v1/auth/me").status_code == 200
+        headers["X-CSRF-Token"] = client.cookies["csrf"]
 
         payload = {"identifier": "preview_user", "password": password}
         first = client.post("/api/v1/auth/login", headers=headers, json=payload)
@@ -110,6 +118,59 @@ def test_test_registration_creates_a_local_account_without_consent_records(tmp_p
         assert client.post("/api/v1/auth/login", headers=headers, json=payload).status_code == 401
 
 
+def test_test_registration_account_survives_backend_restart(tmp_path):
+    database = tmp_path / "persistent.db"
+    settings = Settings(
+        database_url=f"sqlite+aiosqlite:///{database}",
+        auth_enable_test_registration=True,
+        argon2_memory_kib=1024,
+    )
+    password = strong_password()
+
+    with TestClient(create_app(settings), client=("127.0.0.1", 50000)) as client:
+        headers = {
+            "Origin": "http://testserver",
+            "X-CSRF-Token": client.get("/api/v1/auth/csrf").json()["csrf_token"],
+        }
+        age = client.post(
+            "/api/v1/auth/age-check", headers=headers, json={"birth_date": "2003-10-19"},
+        ).json()
+        registered = client.post("/api/v1/auth/register", headers=headers, json={
+            "age_token": age["age_token"],
+            "test_registration": True,
+            "email": "persistent@example.ru",
+            "username": "persistent_user",
+            "display_name": "Persistent User",
+            "password": password,
+            "password_confirm": password,
+        })
+        assert registered.status_code == 202
+        assert registered.json()["status"] == "registered"
+
+    assert database.exists()
+
+    with TestClient(create_app(settings), client=("127.0.0.1", 50001)) as client:
+        headers = {
+            "Origin": "http://testserver",
+            "X-CSRF-Token": client.get("/api/v1/auth/csrf").json()["csrf_token"],
+        }
+        login = client.post("/api/v1/auth/login", headers=headers, json={
+            "identifier": "persistent_user",
+            "password": password,
+        })
+        assert login.status_code == 200
+        assert login.json()["user"]["username"] == "persistent_user"
+        assert client.get("/api/v1/auth/me").json()["user"]["username"] == "persistent_user"
+
+        async def inspect():
+            async with client.app.state.sessionmaker() as session:
+                user = await session.scalar(select(User).where(User.username == "persistent_user"))
+                assert user is not None
+                assert user.password_hash.startswith("$argon2id$")
+
+        client.portal.call(inspect)
+
+
 def test_test_registration_is_rejected_when_disabled(client, auth_headers, registration):
     response = client.post("/api/v1/auth/register", headers=auth_headers, json=registration | {
         "test_registration": True,
@@ -126,6 +187,10 @@ def test_test_registration_is_rejected_when_disabled(client, auth_headers, regis
     ({"age_token": None}, "AGE_RESTRICTED"),
     ({"email": "student@example.com"}, "EMAIL_DOMAIN_NOT_ALLOWED"),
     (dict.fromkeys(("password", "password_confirm"), "qwerty" + "uiop"), "PASSWORD_WEAK"),
+    (dict.fromkeys(("password", "password_confirm"), "NoDigits!!Aa"), "PASSWORD_WEAK"),
+    (dict.fromkeys(("password", "password_confirm"), "nouppercase1!"), "PASSWORD_WEAK"),
+    (dict.fromkeys(("password", "password_confirm"), "NOLOWERCASE1!"), "PASSWORD_WEAK"),
+    (dict.fromkeys(("password", "password_confirm"), "NoSpecial123"), "PASSWORD_WEAK"),
 ])
 def test_registration_rejects_bad_data(client, auth_headers, registration, fields, code):
     response = client.post("/api/v1/auth/register", headers=auth_headers, json=registration | fields)
@@ -140,6 +205,15 @@ def test_age_barrier_rejects_and_blocks_repeated_attempts(client, auth_headers):
         assert response.status_code == status
         assert "age_token" not in response.json()
     assert response.json()["error"]["code"] == "AGE_ATTEMPTS_BLOCKED"
+
+
+def test_age_barrier_rejects_over_maximum(client, auth_headers):
+    response = client.post(
+        "/api/v1/auth/age-check", headers=auth_headers, json={"birth_date": "1900-01-01"},
+    )
+    assert response.status_code == 403
+    assert "age_token" not in response.json()
+    assert response.json()["error"]["code"] == "AGE_RESTRICTED"
 
 
 def test_registration_unique_username_and_opaque_email_response(client, auth_headers, registration):

@@ -95,6 +95,14 @@
   --border-subtle: rgba(23, 42, 51, 0.12);
   --track: rgba(23, 42, 51, 0.10);
 
+  --flag-white: #FFFFFF;
+  --flag-blue: #0039A6;
+  --flag-red: #D52B1E;
+  --flag-uk-blue: #012169;
+  --flag-uk-red: #C8102E;
+  --flag-cn-red: #DE2910;
+  --flag-cn-yellow: #FFDE00;
+
   --ink-on-teal: var(--surface);
   --ink-on-error: var(--surface);
   --ink-on-accent: var(--ink);
@@ -109,6 +117,7 @@
   --type-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;
 
   --r-xs: 8px;
+  --r-flag: 3px;
   --r-sm: 12px;
   --r-md: 16px;
   --r-lg: 24px;
@@ -211,6 +220,7 @@
   --font-mono: var(--type-mono);
 
   --radius-xs: var(--r-xs);
+  --radius-flag: var(--r-flag);
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
@@ -250,6 +260,13 @@
   --color-border: var(--border);
   --color-border-subtle: var(--border-subtle);
   --color-track: var(--track);
+  --color-flag-white: var(--flag-white);
+  --color-flag-blue: var(--flag-blue);
+  --color-flag-red: var(--flag-red);
+  --color-flag-uk-blue: var(--flag-uk-blue);
+  --color-flag-uk-red: var(--flag-uk-red);
+  --color-flag-cn-red: var(--flag-cn-red);
+  --color-flag-cn-yellow: var(--flag-cn-yellow);
   --color-ink-on-teal: var(--ink-on-teal);
   --color-ink-on-error: var(--ink-on-error);
   --color-ink-on-accent: var(--ink-on-accent);

@@ -4,7 +4,12 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { PWA_CACHE_ID } from './src/pwa/cache.ts'
+import {
+  OFFLINE_FALLBACK_URL,
+  PRECACHE_GLOB_PATTERNS,
+  PWA_CACHE_ID,
+  isOfflineFallbackNavigation,
+} from './src/pwa/cache.ts'
 
 const brandCatalog = JSON.parse(
   readFileSync(
@@ -36,13 +41,11 @@ export default defineConfig({
         cacheId: PWA_CACHE_ID,
         clientsClaim: true,
         navigateFallback: null,
-        globPatterns: ['offline.html', 'assets/*.{js,css,woff2,svg,png}'],
+        globPatterns: PRECACHE_GLOB_PATTERNS,
         runtimeCaching: [{
-          urlPattern: ({ sameOrigin, request, url }) =>
-            sameOrigin && request.mode === 'navigate' &&
-            !/^\/(?:api|assets|brand|avatars)(?:\/|$)/i.test(url.pathname),
+          urlPattern: isOfflineFallbackNavigation,
           handler: 'NetworkOnly',
-          options: { precacheFallback: { fallbackURL: '/offline.html' } },
+          options: { precacheFallback: { fallbackURL: OFFLINE_FALLBACK_URL } },
         }],
       },
       manifest: {

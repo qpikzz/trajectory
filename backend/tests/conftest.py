@@ -21,6 +21,7 @@ USER_B = str(uuid.uuid4())
 @pytest.fixture
 def client(tmp_path):
     settings = Settings(
+        _env_file=None,
         database_url=f"sqlite+aiosqlite:///{tmp_path / 'test.db'}",
         argon2_memory_kib=1024,
         note_max_bytes=4096,

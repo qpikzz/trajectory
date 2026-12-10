@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
-from pydantic import PositiveInt, SecretStr
+from pydantic import PositiveFloat, PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -44,7 +45,23 @@ class Settings(BaseSettings):
     argon2_parallelism: int = 1
     argon2_hash_len: int = 32
     argon2_salt_len: int = 16
+
+    app_default_locale: Literal["ru", "en", "zh"] = "ru"
+    mail_provider: Literal["mailpit", "smtp"] = "mailpit"
+    mail_smtp_host: str = "localhost"
+    mail_smtp_port: int = 587
+    mail_smtp_username: str = ""
+    mail_smtp_password: SecretStr = SecretStr("")
+    mail_smtp_starttls: bool = True
+    mail_smtp_ssl: bool = False
+    mail_smtp_timeout_seconds: PositiveFloat = 15.0
+    mail_from_email: str = "no-reply@trajectory.local"
+    mail_from_name: str = "trajectory"
+    mail_daily_quota: PositiveInt = 200
+    mail_warn_threshold: PositiveInt = 150
+
     onboarding_age_min: int = 14
+    onboarding_age_max: int = 100
     onboarding_age_tz: str = "Europe/Moscow"
     onboarding_age_refusal_limit: int = 3
     onboarding_age_block_hours: int = 24
@@ -69,6 +86,12 @@ class Settings(BaseSettings):
         "хз",
         "n/a",
         "none",
+        "no",
+        "i don't know",
+        "not sure",
+        "不知道",
+        "不确定",
+        "没有目标",
         "-",
     )
     onboarding_generic_words: tuple[str, ...] = (
@@ -88,8 +111,47 @@ class Settings(BaseSettings):
     rate_llm_onboarding: PositiveInt = 20
     llm_cache_ttl_days: PositiveInt = 30
 
+    llm_model_free: str = ""
+    llm_model_plus: str = ""
+    llm_model_pro: str = ""
+    llm_daily_tokens_free: PositiveInt = 20_000
+    llm_daily_tokens_plus: PositiveInt = 60_000
+    llm_daily_tokens_pro: PositiveInt = 100_000
+    llm_monthly_tokens_free: PositiveInt = 120_000
+    llm_monthly_tokens_plus: PositiveInt = 240_000
+    llm_monthly_tokens_pro: PositiveInt = 480_000
+    llm_reservation_ttl_seconds: PositiveInt = 300
+    rate_llm_usage_read: PositiveInt = 120
+    gigachat_free_model_set: tuple[str, ...] = ()
+    gigachat_credentials: SecretStr = SecretStr("")
+    gigachat_scope: str = "GIGACHAT_API_PERS"
+    gigachat_auth_url: str = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"
+    gigachat_api_url: str = "https://gigachat.devices.sberbank.ru/api/v1/chat/completions"
+    gigachat_timeout_seconds: PositiveFloat = 30.0
+    gigachat_ca_bundle: Path | None = None
+
     chat_message_max_chars: PositiveInt = 4000
     chat_context_window: PositiveInt = 12
+    chat_max_output_tokens: PositiveInt = 800
+    rate_chat_message: PositiveInt = 20
+    chat_crisis_contacts: dict[str, tuple[str, ...]] = {}
+
+    schedule_timezone: str = "Europe/Moscow"
+    schedule_max_range_days: PositiveInt = 31
+    schedule_semester_limit: PositiveInt = 8
+    schedule_pattern_limit: PositiveInt = 250
+    schedule_deadline_limit: PositiveInt = 500
+    curriculum_subject_limit: PositiveInt = 50
+    rate_schedule_read: PositiveInt = 120
+    rate_schedule_write: PositiveInt = 60
+
+    plan_daily_max_minutes: PositiveInt = 180
+    plan_focus_block_minutes: PositiveInt = 30
+    plan_break_minutes: PositiveInt = 10
+    plan_light_day_max_minutes: PositiveInt = 30
+    rate_plan_read: PositiveInt = 120
+    rate_plan_generate: PositiveInt = 12
+    rate_plan_write: PositiveInt = 30
 
     storage_document_root: Path = Path("storage-documents")
     storage_max_file_bytes: PositiveInt = 25 * 1024 * 1024
@@ -113,12 +175,8 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         return self.app_env.lower() in {"prod", "production"}
 
-    def allows_test_registration(self, client_ip: str) -> bool:
-        return (
-            self.auth_enable_test_registration
-            and self.app_env.lower() == "dev"
-            and client_ip in {"127.0.0.1", "::1"}
-        )
+    def allows_test_registration(self, _client_ip: str) -> bool:
+        return self.auth_enable_test_registration and self.app_env.lower() == "dev"
 
     @property
     def session_cookie_name(self) -> str:

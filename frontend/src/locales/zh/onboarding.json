@@ -1,4 +1,12 @@
 {
+  "followUp": {
+    "goals": "选择未来 3–5 年的目标",
+    "ownGoal": "填写自己的目标",
+    "skipGoal": "暂不设置目标",
+    "question": "补充问题",
+    "answer": "提交回答",
+    "skipQuestion": "跳过问题"
+  },
   "title": "入学问卷",
   "intro": "回答几个问题，我们会据此调整学习节奏和建议。",
   "progress": "第 {current} 步，共 {total} 步",
@@ -28,13 +36,18 @@
     },
     "interests": {
       "title": "兴趣领域",
-      "hint": "最多选择 {max} 个领域。如果没有合适的，可以添加自己的。",
+      "hint": "最多选择 {max} 个领域。如果没有合适的，可以添加其他领域。",
       "searchLabel": "搜索领域",
       "searchPlaceholder": "例如：数学或音乐",
+      "selectedTitle": "已选领域",
       "selected": "已选择 {count} / {max}",
+      "selectedEmpty": "尚未选择任何领域，请在下方选择。",
+      "clear": "清除",
+      "remove": "移除 {name}",
+      "groupCount": "已选 {count} 个",
       "noResults": "没有找到结果",
-      "noResultsHint": "试试其他关键词，或添加自己的领域。",
-      "customLabel": "自定义领域",
+      "noResultsHint": "试试其他关键词，或添加其他领域。",
+      "customLabel": "其他领域",
       "customPlaceholder": "例如：城市研究",
       "customHint": "计入 {max} 个领域之一，不超过 {maxLength} 个字符",
       "limit": "最多只能选择 {max} 个领域"
@@ -43,7 +56,7 @@
       "title": "主要领域",
       "hint": "选择你最感兴趣的领域。",
       "single": "你只选择了一个领域，已自动设为主要的领域。",
-      "customOnly": "如果只选择了自定义领域，则无需选择主要领域。",
+      "customOnly": "如果只选择了其他领域，则无需选择主要领域。",
       "required": "请选择主要领域"
     },
     "goal": {

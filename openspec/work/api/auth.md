@@ -10,17 +10,18 @@
 - Схемы запросов: `extra=forbid`; поля `role`, `plan`, `user_id`, `type_id` запрещены.
 - Лимиты — из `security-baseline.md` (ключи `RATE_*`). Превышение — `429 RATE_LIMITED` с `Retry-After`.
 - Все ответы с персональными данными — `Cache-Control: no-store`.
+- Аккаунты и серверные сессии сохраняются в БД и переживают перезапуск backend. В dev Compose это SQLite-файл `backend/data/trajectory.db`; пароли хранятся только как Argon2id-хеши. Production использует PostgreSQL через `DATABASE_URL`.
 
 ## POST /api/v1/auth/age-check
 
 - Доступ: anonymous.
 - Лимит: `RATE_AGE_CHECK` (10/час на IP).
-- Назначение: возрастной барьер до создания аккаунта; логика — `goals-onboarding.AgePolicy`.
+- Назначение: возрастной барьер до создания аккаунта; логика — `goals-onboarding.AgePolicy`, допустимый возраст 14–100 лет.
 - Запрос:
 
 | Поле | Тип | Ограничения |
 |---|---|---|
-| `birth_date` | string | `YYYY-MM-DD`, не в будущем; расчёт в `Europe/Moscow` |
+| `birth_date` | string | `YYYY-MM-DD`, не в будущем; возраст 14–100 лет; расчёт в `Europe/Moscow` |
 
 - Ответ `200`:
 
@@ -30,7 +31,7 @@
 | `age_token` | string | одноразовый токен, TTL 15 мин |
 | `expires_in` | integer | 900 |
 
-- Ошибки: `422 INVALID_DATE`, `422 VALIDATION_ERROR`, `403 AGE_RESTRICTED` (возраст < 14), `429 AGE_ATTEMPTS_BLOCKED`, `429 RATE_LIMITED`.
+- Ошибки: `422 INVALID_DATE`, `422 VALIDATION_ERROR`, `403 AGE_RESTRICTED` (возраст < 14 или > 100), `429 AGE_ATTEMPTS_BLOCKED`, `429 RATE_LIMITED`.
 - Пример: `{"eligible": true, "age_token": "eyJ...", "expires_in": 900}`.
 
 ## POST /api/v1/auth/register
@@ -47,7 +48,7 @@
 | `email` | string | 3–254; зоны `.ru`, `.рф` (`xn--p1ai`), `.su`; нормализация |
 | `username` | string | `^[a-z][a-z0-9_]{2,19}$` |
 | `display_name` | string | 1–40; допустимые символы |
-| `password` | string | 10–128; не топ-10000; не равен username/части email |
+| `password` | string | 10–128; минимум 1 цифра, 1 заглавная, 1 строчная, 1 спецсимвол; не топ-10000; не равен username/части email |
 | `password_confirm` | string | совпадает с `password` |
 | `pd_consent` | boolean | `true` |
 | `terms_accepted` | boolean | `true` |
@@ -63,7 +64,7 @@
 {"status": "pending_verification", "challenge_id": "opaque-token", "expires_in": 600}
 ```
 
-- Локальный тестовый режим. При `APP_ENV=dev` и `AUTH_ENABLE_TEST_REGISTRATION=true` запрос с loopback может передать `test_registration: true` и опустить поля согласий. Возрастной допуск, CSRF, валидация и лимиты действуют. Ответ `202 {"status":"registered"}` означает, что аккаунт сразу доступен для локального входа. У аккаунта отсутствуют записи согласий и подтверждение почты, доступ зависит от того же локального режима.
+- Локальный тестовый режим. При `APP_ENV=dev` и `AUTH_ENABLE_TEST_REGISTRATION=true` запрос с loopback может передать `test_registration: true` и опустить поля согласий. Возрастной допуск, CSRF, валидация и лимиты действуют. Ответ `202 {"status":"registered","user":{...}}` дополнительно создаёт сессию (`Set-Cookie`) и возвращает публичный профиль пользователя, чтобы клиент сразу открыл `/` или `/onboarding`. У аккаунта отсутствуют записи согласий и подтверждение почты, доступ зависит от того же локального режима.
 
 - Одинаковый ответ для нового email, занятого email и pending email.
 - Если `ai_provider_consent=false`, аккаунт создаётся без AI-consent записи, и LLM-функции остаются заблокированы до отдельного согласия в `privacy-consent`.

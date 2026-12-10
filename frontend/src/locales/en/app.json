@@ -29,8 +29,10 @@
     "content": "Section content"
   },
   "nav": {
-    "collapse": "Collapse navigation",
-    "expand": "Expand navigation",
+    "resize": "Resize navigation",
+    "resizeHint": "Drag to resize. Double-click to reset.",
+    "collapsed": "Navigation collapsed",
+    "widthValue": "{width} pixels wide",
     "openMenu": "Open navigation",
     "closeMenu": "Close navigation",
     "quickActions": "Quick actions"

@@ -108,11 +108,20 @@ export function LoginPage() {
           </p>
         ) : null}
       </form>
-      <p className="mt-6 type-body-sm text-ink-2">
-        <Link to="/register" className="inline-flex min-h-11 items-center rounded-sm font-medium text-teal-500 hover:underline focus-ring">
-          {t('auth.login.register')}
-        </Link>
-      </p>
+      <div className="mt-7">
+        <div aria-hidden="true" className="flex items-center">
+          <span className="h-px flex-1 bg-border-subtle" />
+        </div>
+        <p className="mt-4 text-center type-body-sm text-ink-2">
+          {t('auth.login.noAccount')}{' '}
+          <Link
+            to="/register"
+            className="inline-flex min-h-11 items-center rounded-sm font-semibold text-teal-500 hover:underline focus-ring"
+          >
+            {t('auth.login.register')}
+          </Link>
+        </p>
+      </div>
     </AuthPageLayout>
   )
 }

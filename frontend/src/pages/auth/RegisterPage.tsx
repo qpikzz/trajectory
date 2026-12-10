@@ -1,25 +1,34 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { checkAge, prepareAuth } from '../../auth/api'
+import { checkAge, prepareAuth, type RegistrationResult } from '../../auth/api'
+import { useAuth } from '../../auth/useAuth'
 import { useRetryLimit } from '../../auth/useRetryLimit'
 import { Button, Input } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
 import { ApiError } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { Link } from '../../router/Link'
+import { useRouter } from '../../router/useRouter'
 import { AuthPageLayout } from './AuthPageLayout'
 import { RegistrationDetails } from './RegistrationDetails'
-import { initialAccountValues, isValidBirthDate, todayInMoscow } from './registrationValidation'
+import {
+  initialAccountValues,
+  isEligibleBirthDate,
+  isValidBirthDate,
+  todayInMoscow,
+} from './registrationValidation'
 
-const steps = ['age', 'account', 'pending'] as const
+const steps = ['age', 'account'] as const
 type Step = typeof steps[number]
 
 export function RegisterPage() {
   const { t, locale } = useI18n()
+  const { signIn } = useAuth()
+  const { navigate } = useRouter()
   const [step, setStep] = useState<Step>('age')
   const [date, setDate] = useState('')
   const [ageToken, setAgeToken] = useState('')
   const [testRegistration, setTestRegistration] = useState(false)
-  const [registered, setRegistered] = useState(false)
+  const [pending, setPending] = useState(false)
   const [values, setValues] = useState(initialAccountValues)
   const [ageError, setAgeError] = useState<string>()
   const [loading, setLoading] = useState(false)
@@ -52,6 +61,13 @@ export function RegisterPage() {
     setAgeError(undefined)
     if (!isValidBirthDate(date)) {
       setAgeError('auth.error.invalid_date')
+      dateRef.current?.focus()
+      return
+    }
+    if (!isEligibleBirthDate(date)) {
+      setAgeError('auth.error.age_restricted')
+      setDate('')
+      setValues(initialAccountValues)
       dateRef.current?.focus()
       return
     }
@@ -88,37 +104,82 @@ export function RegisterPage() {
 
   function goToAge(expired = false) {
     setAgeToken('')
+    setPending(false)
     setAgeError(expired ? 'auth.error.age_expired' : undefined)
     setStep('age')
   }
 
-  function finish(status: 'pending_verification' | 'registered') {
-    setRegistered(status === 'registered')
+  function finish(result: RegistrationResult) {
+    if (result.status === 'registered') {
+      signIn(result.user)
+      navigate(result.user.onboardingCompleted ? '/' : '/onboarding', { replace: true })
+      return
+    }
+    setPending(true)
     setValues(initialAccountValues)
     setAgeToken('')
     setDate('')
-    setStep('pending')
   }
 
   return (
     <AuthPageLayout title={t('auth.register.title')}>
-      <ol aria-label={t('auth.register.steps')} className="mb-6 grid grid-cols-3 gap-2">
-        {steps.map((item, index) => (
-          <li
-            key={item}
-            aria-current={step === item ? 'step' : undefined}
-            className={cn(
-              'border-t-2 pt-2 type-caption wrap-break-word',
-              index <= steps.indexOf(step) ? 'border-teal-500 text-teal-500' : 'border-border-subtle text-ink-muted',
-              item === step ? 'font-semibold' : '',
-            )}
-          >
-            {t(item === 'pending' && testRegistration ? 'auth.register.doneStep' : 'auth.register.step.' + item)}
-          </li>
-        ))}
+      <ol aria-label={t('auth.register.steps')} className="mb-6 grid grid-cols-2 gap-2">
+        {steps.map((item, index) => {
+          const currentIndex = steps.indexOf(step)
+          const current = step === item
+          const completed = index < currentIndex
+          const canGoBack = completed && !pending
+          return (
+            <li key={item}>
+              <button
+                type="button"
+                disabled={!canGoBack}
+                onClick={() => {
+                  if (item === 'age') goToAge()
+                }}
+                title={canGoBack ? t('auth.register.back') : undefined}
+                aria-current={current ? 'step' : undefined}
+                className={cn(
+                  'motion-standard focus-ring flex h-full w-full flex-col justify-center rounded-sm border px-2.5 py-2 text-left',
+                  current
+                    ? 'border-teal-500 bg-teal-100'
+                    : completed
+                      ? 'border-teal-500 bg-transparent'
+                      : 'border-border-subtle bg-transparent',
+                  canGoBack ? 'hover:bg-teal-100' : 'disabled:cursor-default',
+                )}
+              >
+                <span className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      'flex size-6 shrink-0 items-center justify-center rounded-pill type-caption',
+                      current || completed
+                        ? 'bg-teal-500 text-ink-on-teal'
+                        : 'bg-bg-raised text-ink-muted',
+                    )}
+                  >
+                    {index + 1}
+                  </span>
+                  <span
+                    className={cn(
+                      'type-caption wrap-break-word',
+                      current
+                        ? 'font-semibold text-teal-500'
+                        : completed
+                          ? 'text-teal-500'
+                          : 'text-ink-muted',
+                    )}
+                  >
+                    {t('auth.register.step.' + item)}
+                  </span>
+                </span>
+              </button>
+            </li>
+          )
+        })}
       </ol>
       <h2 tabIndex={-1} ref={stepHeading} className="mb-4 type-h4">
-        {t(step === 'pending' && registered ? 'auth.register.doneTitle' : 'auth.register.heading.' + step)}
+        {t(pending ? 'auth.register.heading.pending' : 'auth.register.heading.' + step)}
       </h2>
 
       {step === 'age' ? (
@@ -155,26 +216,32 @@ export function RegisterPage() {
       ) : null}
 
       {step === 'account' ? (
-        <RegistrationDetails
-          ageToken={ageToken}
-          testRegistration={testRegistration}
-          values={values}
-          setValues={setValues}
-          onBack={() => goToAge()}
-          onExpired={() => goToAge(true)}
-          onSuccess={finish}
-        />
+        pending ? (
+          <p role="status" className="type-body text-ink-2">
+            {t('auth.register.pendingMessage')}
+          </p>
+        ) : (
+          <RegistrationDetails
+            ageToken={ageToken}
+            testRegistration={testRegistration}
+            values={values}
+            setValues={setValues}
+            onBack={() => goToAge()}
+            onExpired={() => goToAge(true)}
+            onSuccess={finish}
+          />
+        )
       ) : null}
 
-      {step === 'pending' ? (
-        <p role="status" className="type-body text-ink-2">
-          {t(registered ? 'auth.register.doneMessage' : 'auth.register.pendingMessage')}
-        </p>
-      ) : null}
-
-      <Link to="/login" className="mt-5 inline-flex min-h-11 items-center rounded-sm type-body-sm font-medium text-teal-500 hover:underline focus-ring">
-        {t('auth.register.goToLogin')}
-      </Link>
+      <p className="mt-5 type-body-sm text-ink-2">
+        {t('auth.register.haveAccount')}{' '}
+        <Link
+          to="/login"
+          className="inline-flex min-h-11 items-center rounded-sm font-semibold text-teal-500 hover:underline focus-ring"
+        >
+          {t('auth.register.signIn')}
+        </Link>
+      </p>
     </AuthPageLayout>
   )
 }

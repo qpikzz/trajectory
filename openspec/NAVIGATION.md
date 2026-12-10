@@ -67,6 +67,7 @@
 | [modules/privacy-consent.md](./work/modules/privacy-consent.md) | Согласия, персональные данные и управление ими | Ответственный за блок и команда |
 | [pages/README.md](./work/pages/README.md) | индекс экранов, маршрутов, доступа и их API | Frontend-ответственный и команда |
 | [api/README.md](./work/api/README.md) | индекс API-контрактов и правила их ведения | Backend-ответственный и команда |
+| [ops/mail.md](./work/ops/mail.md) | провайдер почты, dev Mailpit, SMTP-конфигурация и DNS-чек-лист | Ответственный за блок и OPS |
 | `.github/workflows/ci.yml` и `.github/scripts/` | CI-проверки GitHub Actions, секретов, Docker Compose и вспомогательные тесты | Ответственный за CI и команда |
 
 Фактический перечень страниц и API-контрактов ведётся в соответствующих README-индексах. Добавляя документ, обновляй индекс и эту карту; не считай существование файла подтверждением реализации функции.
@@ -81,10 +82,14 @@
 | [sprint-1/DEV-03-001.md](./reports/sprint-1/DEV-03-001.md) | Отчёт по блоку DEV-03-001 |
 | [sprint-1/SPECS-learning-core.md](./reports/sprint-1/SPECS-learning-core.md) | Спецификации ядра обучения и геймификации, блок `spec-03-024` |
 | [sprint-1/SPECS-user-legal.md](./reports/sprint-1/SPECS-user-legal.md) | Настройки, i18n, согласия/приватность, тарифы, app-shell, guide и admin |
+| [sprint-1/AN-05-01-003.md](./reports/sprint-1/AN-05-01-003.md) | Отчёт по блоку AN-05-01-003: анализ 70 анкет ЦА по сырому JSON, кросс-таблицы, инсайты, персоны и сценарии |
 | [sprint-1/UX-04-03.md](./reports/sprint-1/UX-04-03.md) | Отчёт по блоку UX-04-03: токены, темы, шрифты и базовые компоненты |
 | [sprint-1/BE-04-10-001.md](./reports/sprint-1/BE-04-10-001.md) | Отчёт по блоку BE-04-10-001: виртуальная ФС, заметки, ETag и безопасность Markdown |
 | [sprint-1/FE-05-05-001.md](./reports/sprint-1/FE-05-05-001.md) | Отчёт по блоку FE-05-05-001: каркас приложения, защитники маршрутов, страницы ошибок и заглушки |
 | [sprint-1/FE-05-05-002-005.md](./reports/sprint-1/FE-05-05-002-005.md) | Отчёт по блокам FE-05-05-002—005: левая навигация, вкладки, главная и меню пользователя |
+| [sprint-1/BE-06-08-001.md](./reports/sprint-1/BE-06-08-001.md) | Отчёт по блоку BE-06-08-001: адаптер GigaChat, модели, токен и mock-провайдер |
+| [sprint-2/REVISION.md](./reports/sprint-2/REVISION.md) | Ревизия проекта на 9 декабря: готовность, разрывы, риски и синхронизация доски |
+| [sprint-2/SPEC-GAP-AUDIT.md](./reports/sprint-2/SPEC-GAP-AUDIT.md) | Аудит ИИ-агента и матрица «спека → факт → разрыв → задача» по всем MVP-модулям |
 | [sprint-2/](./reports/sprint-2/) | Отчёты блоков второго спринта |
 | [sprint-3/](./reports/sprint-3/) | Отчёты блоков третьего спринта |
 

@@ -29,8 +29,10 @@
     "content": "区块内容"
   },
   "nav": {
-    "collapse": "收起导航",
-    "expand": "展开导航",
+    "resize": "调整导航宽度",
+    "resizeHint": "拖动以调整宽度，双击可重置。",
+    "collapsed": "导航已收起",
+    "widthValue": "宽度 {width} 像素",
     "openMenu": "打开导航",
     "closeMenu": "关闭导航",
     "quickActions": "快捷操作"
