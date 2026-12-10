@@ -49,6 +49,10 @@ def insert_with_conflict_handling(session: AsyncSession, model):
 
 
 async def init_models(engine: AsyncEngine) -> None:
+    # PostgreSQL schema ownership belongs to the Alembic migration role.
+    if engine.dialect.name == "postgresql":
+        return
+
     from . import auth_models  # noqa: F401
     from . import chat_models  # noqa: F401
     from . import document_models  # noqa: F401
@@ -57,23 +61,12 @@ async def init_models(engine: AsyncEngine) -> None:
     from . import onboarding_models  # noqa: F401
     from . import onboarding_llm_models  # noqa: F401
     from . import profile_models  # noqa: F401
-    from . import schedule_models
-    from .usage_models import Usage, UsagePreference
-    from .weekly_plan_model import WeeklyPlan
-
-    tables = None
-    if engine.dialect.name == "postgresql":
-        # Alembic creates these tables and their RLS policies together.
-        schedule_tables = {
-            model.__table__ for model in (
-                schedule_models.Subject, schedule_models.Semester, schedule_models.SchedulePattern, schedule_models.Deadline,
-            )
-        }
-        protected_tables = schedule_tables | {WeeklyPlan.__table__, Usage.__table__, UsagePreference.__table__}
-        tables = [table for table in Base.metadata.sorted_tables if table not in protected_tables]
+    from . import schedule_models  # noqa: F401
+    from . import usage_models  # noqa: F401
+    from . import weekly_plan_model  # noqa: F401
 
     async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all, tables=tables)
+        await connection.run_sync(Base.metadata.create_all)
 
 
 async def session_scope(sessionmaker: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncSession]:

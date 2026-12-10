@@ -1,0 +1,26 @@
+\set ON_ERROR_STOP on
+\getenv migrator_password TRAJECTORY_DB_MIGRATOR_PASSWORD
+\getenv app_password TRAJECTORY_DB_APP_PASSWORD
+
+BEGIN;
+
+SET LOCAL password_encryption = 'scram-sha-256';
+CREATE ROLE trajectory_migrator LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+    PASSWORD
+    :'migrator_password';
+CREATE ROLE trajectory_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+    PASSWORD
+    :'app_password';
+
+REVOKE ALL ON DATABASE trajectory FROM PUBLIC;
+GRANT CONNECT ON DATABASE trajectory TO trajectory_migrator, trajectory_app;
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE, CREATE ON SCHEMA public TO trajectory_migrator;
+GRANT USAGE ON SCHEMA public TO trajectory_app;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE trajectory_migrator IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO trajectory_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE trajectory_migrator IN SCHEMA public
+    GRANT USAGE ON SEQUENCES TO trajectory_app;
+
+COMMIT;
