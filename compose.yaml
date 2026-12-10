@@ -1,12 +1,45 @@
 services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: trajectory
+      POSTGRES_USER: trajectory_admin
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      POSTGRES_PASSWORD: ${TRAJECTORY_DB_ADMIN_PASSWORD:?Set TRAJECTORY_DB_ADMIN_PASSWORD in .env}
+      TRAJECTORY_DB_MIGRATOR_PASSWORD: ${TRAJECTORY_DB_MIGRATOR_PASSWORD:?Set TRAJECTORY_DB_MIGRATOR_PASSWORD in .env}
+      TRAJECTORY_DB_APP_PASSWORD: ${TRAJECTORY_DB_APP_PASSWORD:?Set TRAJECTORY_DB_APP_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./ops/postgres/init-roles.sql:/docker-entrypoint-initdb.d/10-init-roles.sql:ro
+    networks: [database]
+    restart: unless-stopped
+
+  migrate:
+    image: trajectory-backend:local
+    build:
+      context: ./backend
+    command: ["/app/.venv/bin/alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://trajectory_migrator:${TRAJECTORY_DB_MIGRATOR_PASSWORD:?Set TRAJECTORY_DB_MIGRATOR_PASSWORD in .env}@postgres:5432/trajectory
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [database]
+
   backend:
+    image: trajectory-backend:local
     build:
       context: ./backend
     ports:
       - "127.0.0.1:8000:8000"
     environment:
       STORAGE_DOCUMENT_ROOT: /var/lib/trajectory-documents
-      DATABASE_URL: sqlite+aiosqlite:////var/lib/trajectory/trajectory.db
+      DATABASE_URL: postgresql+asyncpg://trajectory_app:${TRAJECTORY_DB_APP_PASSWORD:?Set TRAJECTORY_DB_APP_PASSWORD in .env}@postgres:5432/trajectory
       APP_ENV: dev
       AUTH_ENABLE_TEST_REGISTRATION: "true"
       MAIL_PROVIDER: mailpit
@@ -15,9 +48,12 @@ services:
       MAIL_FROM_EMAIL: no-reply@trajectory.local
       APP_DEFAULT_LOCALE: ru
     depends_on:
-      - mailpit
+      migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    networks: [default, database]
     volumes:
-      - ./backend/data:/var/lib/trajectory
       - document-objects:/var/lib/trajectory-documents/objects
       - document-incoming:/var/lib/trajectory-documents/incoming
       - document-results:/var/lib/trajectory-documents/results
@@ -57,6 +93,11 @@ services:
     restart: unless-stopped
 
 volumes:
+  postgres-data:
   document-objects:
   document-incoming:
   document-results:
+
+networks:
+  database:
+    internal: true

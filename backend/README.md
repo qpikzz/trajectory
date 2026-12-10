@@ -5,13 +5,8 @@ Markdown-заметки (блок `BE-04-10-001`).
 
 ## Запуск
 
-Из корня репозитория frontend и backend можно запустить вместе командой
-`docker compose up --build`. Backend будет доступен на `http://localhost:8000`.
-
-В Compose база пользователей и серверных сессий — SQLite-файл
-`backend/data/trajectory.db`; он смонтирован в контейнер и переживает
-пересоздание backend. Пароли хранятся только как Argon2id-хеши. Для production
-используй PostgreSQL через `DATABASE_URL`.
+Для запуска frontend, backend и PostgreSQL следуй [инструкции в корне](../README.md#запуск-каркаса).
+Backend будет доступен на `http://localhost:8000`.
 
 Локально из каталога `backend`:
 
@@ -21,6 +16,36 @@ uv run uvicorn trajectory_backend.main:app --reload
 ```
 
 Swagger: `http://localhost:8000/docs`.
+
+### PostgreSQL в Compose
+
+Контейнер `postgres` поднимает базу `trajectory` в томе `postgres-data`. При
+первой инициализации `trajectory_admin` создаёт две роли. `trajectory_migrator`
+владеет таблицами и применяет Alembic. `trajectory_app` читает и изменяет данные
+без права создавать объекты в `public` и без `BYPASSRLS`. Backend стартует после
+успешного завершения сервиса `migrate`. В PostgreSQL им управляет Alembic, поэтому
+сам backend схему при старте не создаёт.
+
+Проверка из корня репозитория в PowerShell после запуска Compose:
+
+```powershell
+docker compose ps -a
+docker compose run --rm --no-deps migrate /app/.venv/bin/alembic current
+docker compose run --rm --no-deps migrate /app/.venv/bin/alembic check
+docker compose exec -T postgres psql -U trajectory_admin -d trajectory -c '\dn+'
+docker compose exec -T postgres psql -U trajectory_admin -d trajectory -c "SELECT tablename, tableowner FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename"
+Get-Content .github/scripts/smoke_postgres.py -Raw | docker compose exec -T backend /app/.venv/bin/python -
+```
+
+Ожидается завершение `migrate` с кодом `0`, ревизия `0010_merge_mail_llm_usage`
+с меткой `head` и сообщение `PostgreSQL smoke passed`. Скрипт предназначен для
+локального тестового Compose: создаёт два синтетических аккаунта и удаляет их
+после проверки. В Linux подай файл на stdin через `< .github/scripts/smoke_postgres.py`.
+
+Пароли из `.env` применяются при первом создании тома. Для существующего тома
+меняй пароли ролей в PostgreSQL и обновляй `.env` согласованно. `docker compose down`
+сохраняет том и старый файл SQLite. Для отката локального запуска на SQLite
+можно запустить backend напрямую и указать прежний `DATABASE_URL`.
 
 ## Тесты
 
@@ -71,9 +96,9 @@ uv run pytest -q
 Для изменяющих запросов в production настройте доверенные origin в
 `ALLOWED_ORIGINS`. В dev при пустом списке принимается origin самого API.
 
-Перед запуском backend с PostgreSQL задайте `DATABASE_URL` и выполните
-`uv run alembic upgrade head`. В production задайте общий стабильный
-`AUTH_HMAC_KEY` для всех процессов и версии опубликованных документов.
+При запуске вне Compose выполни `uv run alembic upgrade head` с `DATABASE_URL`
+роли мигратора. Для backend укажи URL роли приложения. В production задай общий
+стабильный `AUTH_HMAC_KEY` для всех процессов и версии опубликованных документов.
 
 После миграции первый администратор создаётся командой
 `uv run create-admin --email EMAIL --username USERNAME --display-name "DISPLAY NAME"`.
@@ -158,8 +183,8 @@ DNS-чек-лист — в `openspec/work/ops/mail.md`.
 ## Ограничения
 
 - Для auth есть миграция Alembic. Схема заметок и хранилища создаётся через `create_all`.
-- PostgreSQL RLS не включена: изоляция выполняется фильтром `user_id` в
-  репозитории. RLS-политики требуют отдельной миграции.
+- PostgreSQL RLS включена для ручного расписания, недельного плана и учёта
+  токенов. Расширение RLS на остальные пользовательские таблицы ведётся в `BE-10-08-001`.
 - Rate limiting из `security-baseline.md` и загрузка документов (`BE-08-10-003`)
   в этот блок не входят.
 - LLM-адаптер пока не подключён к чату, лимитам и согласиям: `get_mentor_provider`

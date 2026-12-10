@@ -34,7 +34,7 @@ MVP должен включать:
 |---|---|
 | Frontend | React, Vite, TypeScript, Tailwind CSS и PWA — базовый каркас создан |
 | Backend | FastAPI на Python — базовый каркас создан |
-| Хранение данных | PostgreSQL — целевая СУБД; первый backend-срез работает через SQLAlchemy, по умолчанию SQLite (`DATABASE_URL`) |
+| Хранение данных | PostgreSQL 16 в Compose через SQLAlchemy и Alembic, SQLite для быстрых тестов и отдельного локального запуска |
 | Markdown-редактор | Milkdown — запланирован, не подключён |
 | ИИ | GigaChat через API; пользовательский API планируется отдельно, интеграции пока нет |
 | Развёртывание | Docker Compose для локального запуска frontend и backend |
@@ -43,23 +43,32 @@ MVP должен включать:
 
 ## Запуск каркаса
 
-Запуск frontend и backend одной командой из корня репозитория:
+Перед первым запуском создай `.env` в корне репозитория. Следующий блок PowerShell
+генерирует три независимых пароля и сохраняет существующий `.env`, если он уже есть.
+В существующем файле заполни три переменные по `.env.example`. Используй случайные
+hex-значения, которые можно подставить в URL подключения без экранирования.
 
 ```powershell
-docker compose up --build
+if (!(Test-Path .env)) {
+    $names = 'ADMIN', 'MIGRATOR', 'APP'
+    $names | ForEach-Object {
+        "TRAJECTORY_DB_${_}_PASSWORD=$([guid]::NewGuid().ToString('N'))"
+    } | Set-Content -Encoding ascii .env
+}
+docker compose up --build -d
 ```
 
-После сборки frontend доступен по адресу `http://localhost:8080`, backend — `http://localhost:8000` (документация FastAPI: `/docs`). Для остановки нажми `Ctrl+C`; если запускали в фоне, используй `docker compose down`.
+После сборки frontend доступен по адресу `http://localhost:8080`, backend — `http://localhost:8000` (документация FastAPI находится на `/docs`). Для остановки используй `docker compose down`. Проверка миграций и ролей описана в [backend/README.md](backend/README.md#postgresql-в-compose).
 
-Локальные аккаунты и серверные сессии в Compose хранятся в SQLite-файле `backend/data/trajectory.db`, смонтированном в backend. Файл переживает перезапуск и пересоздание контейнера, не коммитится в git, а пароли сохраняются только как Argon2id-хеши. Для production предусмотрен PostgreSQL через `DATABASE_URL`.
+Compose начинает с чистой PostgreSQL в томе `postgres-data`. Старый SQLite-файл `backend/data/trajectory.db` остаётся на диске. Его аккаунты и данные не импортируются, поэтому для локального тестирования создай новый аккаунт. Сохрани этот файл, если нужно вернуться к прежним данным. Пароли аккаунтов хранятся как Argon2id-хеши.
 
-Порты привязаны к localhost. Для публичного развёртывания на VPS отдельно настрой reverse proxy и TLS; текущая конфигурация не включает сервис PostgreSQL, полноценную авторизацию или LLM. Продуктовый срез `BE-04-10-001` (виртуальная ФС и заметки) уже реализован в backend.
+Порты frontend, backend и Mailpit привязаны к localhost. PostgreSQL доступен только во внутренней сети Compose. Публичный reverse proxy и TLS на VPS настраиваются отдельно.
 
 ## CI
 
 GitHub Actions workflow запускается при push в `main`, создании pull request и вручную. Отдельный job frontend выполняет `npm ci`, lint с проверками токенов и контраста, компонентные тесты и сборку. Job backend устанавливает зависимости через `uv sync --locked` и запускает `uv run pytest`. Основной job проверяет типовые форматы секретов в текстовых файлах проекта (исключая файл `.env`, бинарные файлы и каталоги зависимостей/сборки), изоляцию сервиса БД в Compose, сборку/запуск Compose и HTTP-доступность frontend и backend. Сканер секретов использует шаблоны и не может гарантировать обнаружение всех возможных секретов.
 
-PostgreSQL пока не подключён. Если сервис БД появится в Compose, CI требует для него только `internal: true` сети и запрещает публикацию портов на хост. Автоматический деплой не настроен: сервер и способ безопасной передачи deploy credentials пока не определены.
+CI создаёт PostgreSQL со случайными паролями, применяет Alembic и проверяет регистрацию, повторный вход и изоляцию предметов под ролью приложения. Автоматический деплой на VPS остаётся отдельной задачей.
 
 Для разработки без Docker запускай frontend и backend в отдельных терминалах:
 
