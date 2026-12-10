@@ -20,6 +20,22 @@ describe('Sidebar', () => {
     )
   })
 
+  it('marks items, labels and icons for content width measurement', () => {
+    const { container } = renderWithProviders(
+      <Sidebar activePath="/chat" onNavigate={vi.fn(() => true)} />,
+    )
+
+    const aside = container.querySelector('aside')
+    expect(aside).not.toBeNull()
+
+    const items = aside?.querySelectorAll('[data-sidebar-item]') ?? []
+    const labels = aside?.querySelectorAll('[data-sidebar-label]') ?? []
+
+    expect(items.length).toBeGreaterThanOrEqual(12)
+    expect(labels).toHaveLength(items.length)
+    expect(aside?.querySelectorAll('[data-sidebar-icon]').length).toBe(12)
+  })
+
   it('navigates on link click and calls the after-navigate hook', () => {
     const onNavigate = vi.fn(() => true)
     const onAfterNavigate = vi.fn()
