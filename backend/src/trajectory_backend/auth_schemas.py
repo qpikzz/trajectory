@@ -29,3 +29,17 @@ class RegisterRequest(AuthRequest):
 class LoginRequest(AuthRequest):
     identifier: str = Field(max_length=254, repr=False)
     password: str = Field(max_length=128, repr=False)
+
+
+class ChallengeRequest(AuthRequest):
+    challenge_id: str = Field(min_length=1, max_length=128, repr=False)
+
+
+class VerifyCodeRequest(ChallengeRequest):
+    # Exactly six ASCII digits; no whitespace, no other Unicode digits.
+    code: str = Field(pattern=r"^[0-9]{6}$", repr=False)
+
+
+class LoginVerifyRequest(VerifyCodeRequest):
+    # Accepted for the contract; trusted devices are not implemented yet and the flag is ignored.
+    trust_device: bool = False

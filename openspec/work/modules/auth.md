@@ -35,11 +35,12 @@
 ### Регистрация, шаг 2 — подтверждение email
 
 1. Пользователь вводит 6-значный код.
-2. Код: 6 цифр, TTL 10 минут, максимум 5 попыток ввода, одноразовый, хранится только как HMAC-SHA256 с серверным ключом `AUTH_CODE_HMAC_KEY`, сравнение за постоянное время.
-3. Повторная отправка: не чаще 60 секунд, не более 5 писем в час на адрес.
+2. Код: 6 цифр, TTL 10 минут, максимум 5 попыток ввода, одноразовый, хранится только как HMAC-SHA256 (серверный ключ `AUTH_HMAC_KEY`, отдельное пространство имён для кодов, в дайджест входит идентификатор challenge), сравнение за постоянное время. Отдельная переменная `AUTH_CODE_HMAC_KEY` не вводится. После верного кода запись challenge удаляется, поэтому повторное использование невозможно.
+3. Повторная отправка: не чаще 60 секунд, не более 5 писем в час на адрес. Новый код заменяет прежний, счётчик попыток обнуляется, срок продлевается на 10 минут. Интервал в 60 секунд считается от времени последней отправки (`sent_at`). Повтор для неизвестного `challenge_id` отвечает `202` и ничего не отправляет.
 4. Успех: `status=active`, `email_verified_at` заполняется, сессия не создаётся, ответ `200 {"status": "verified"}`; клиент переходит на вход.
 5. Неподтверждённые аккаунты удаляются фоновой задачей через 24 часа после создания вместе с challenges и согласиями.
-6. Ошибки кода: любой неверный, истёкший или уже использованный код возвращает один и тот же `400 CODE_INVALID` («Неверный или истёкший код»); превышение попыток — `429 CODE_ATTEMPTS_EXCEEDED`.
+6. Ошибки кода: любой неверный, истёкший или уже использованный код, а также неизвестный `challenge_id` возвращает один и тот же `400 CODE_INVALID` («Неверный или истёкший код»); превышение попыток — `429 CODE_ATTEMPTS_EXCEEDED`.
+7. Повторная регистрация на уже известный адрес всегда возвращает `challenge_id`, за которым стоит запись в `email_verification_challenge`. Для аккаунта `pending` это настоящий challenge с новым кодом и письмом `verify_email`; ранее выданный challenge действует до своего срока. Для активного аккаунта запись содержит код, который никому не отправляется («пустышка»), а владелец получает письмо `registration_attempt`. Для отключённого аккаунта письмо не отправляется. Ответ API, повтор, лимит попыток и интервал повторной отправки во всех случаях одинаковые. Если часовой лимит писем для адреса исчерпан, письмо не отправляется молча, ответ тот же.
 
 ### Вход, шаг 1 — пароль
 
@@ -54,8 +55,8 @@
 ### Вход, шаг 2 — код
 
 1. Пользователь вводит 6-значный код и опционально отмечает «Доверять этому устройству 30 дней» (по умолчанию выключено).
-2. Правила кода те же, что при регистрации. Ошибки не раскрывают, существует ли challenge: `400 CODE_INVALID`.
-3. Успех: создаётся серверная сессия, выдаются cookie сессии и CSRF; при запросе и не-admin создаётся доверенное устройство (`trusted_devices`), cookie `__Host-td`.
+2. Правила кода те же, что при регистрации. `challenge_id` выдаётся только после верного пароля, поэтому неизвестный, истёкший или использованный `challenge_id` возвращает `400 CHALLENGE_INVALID` (клиент возвращается на вход), неверный код при действующем challenge — `400 CODE_INVALID`, превышение попыток — `429 CODE_ATTEMPTS_EXCEEDED`. Новый вход пользователя аннулирует его прежние неиспользованные challenge.
+3. Успех: создаётся серверная сессия, выдаются cookie сессии и CSRF. Доверенное устройство (`trusted_devices`, cookie `__Host-td`) в первой реализации не создаётся: флаг `trust_device` принимается и игнорируется, 2FA запрашивается при каждом входе. Реализация вынесена в отдельную задачу.
 4. Идентификатор сессии выдаётся заново при каждом входе и при смене роли или пароля (защита от session fixation).
 5. Ответ: `200 {"status": "authenticated", "user": {"id", "username", "display_name", "role", "plan", "onboarding_completed"}}`.
 
@@ -154,11 +155,12 @@
 | `ARGON2_TIME_COST` / `ARGON2_MEMORY_KIB` / `ARGON2_PARALLELISM` | 2 / 19456 / 1 |
 | `ARGON2_HASH_LEN` / `ARGON2_SALT_LEN` | 32 / 16 |
 | `AUTH_PEPPER_ENABLED` | false |
-| `AUTH_CODE_LENGTH` | 6 |
+| `AUTH_CODE_LENGTH` | 6 (константа, не настраивается) |
 | `AUTH_CODE_TTL_MIN` | 10 |
 | `AUTH_CODE_MAX_ATTEMPTS` | 5 |
 | `AUTH_CODE_RESEND_SECONDS` | 60 |
 | `AUTH_CODE_MAX_PER_HOUR` | 5 |
+| `RATE_CODE_VERIFY` | 20 в час на IP |
 | `AUTH_PENDING_TTL_HOURS` | 24 |
 | `AUTH_AGE_TOKEN_TTL_MIN` | 15 |
 | `AUTH_LOGIN_CHALLENGE_TTL_MIN` | 10 |
@@ -183,9 +185,9 @@
 | Сущность | Поля | Ограничения |
 |---|---|---|
 | `users` | `id` UUID, `email_normalized` text, `username` text, `display_name` text, `password_hash` text, `password_algo` text, `role` enum(user, admin), `plan` enum(free, plus, pro), `status` enum(pending, active, disabled), `email_verified_at` timestamptz, `created_at`, `updated_at` | `email_normalized` unique, `username` unique; `display_name` 1–40 |
-| `email_verification_challenge` | `id` UUID, `user_id` UUID, `purpose` enum(register, resend), `code_hmac` text, `attempts` int, `expires_at`, `consumed_at`, `created_at`, `ip_truncated`, `user_agent_hash` | TTL 10 мин; `attempts <= 5` |
+| `email_verification_challenge` | `id_hmac` text PK, `user_id` UUID, `code_hmac` text, `attempts` int, `expires_at`, `sent_at` | TTL 10 мин; `attempts <= 5`; запись удаляется после успешной проверки |
 | `age_verification_token` | `token_hmac` text PK, `eligible` bool, `expires_at`, `consumed_at`, `created_at`, `ip_truncated`, `device_hash` | TTL 15 мин; одноразовый |
-| `login_challenge` | `id_hmac` text, `user_id` UUID, `code_hmac` text, `attempts` int, `expires_at`, `consumed_at`, `created_at`, `ip_truncated` | TTL 10 мин; `attempts <= 5` |
+| `login_challenge` | `id_hmac` text PK, `user_id` UUID, `code_hmac` text, `attempts` int, `expires_at`, `sent_at` | TTL 10 мин; `attempts <= 5`; запись удаляется после успешной проверки |
 | `sessions` | `id` UUID, `user_id` UUID, `token_hash` text, `created_at`, `last_seen_at`, `absolute_expires_at`, `user_agent_raw` text, `user_agent_parsed` jsonb, `ip_truncated` text, `revoked_at` | `token_hash` unique; IP /24 или /48 |
 | `trusted_devices` | `id` UUID, `user_id` UUID, `token_hash` text, `created_at`, `expires_at`, `last_used_at`, `user_agent_hash` text, `ip_truncated` text, `revoked_at` | срок 30 дней; `token_hash` unique |
 | `password_reset_challenge` | `id_hmac` text, `user_id` UUID, `code_hmac` text, `attempts` int, `expires_at`, `reset_token_hmac` text, `reset_token_expires_at`, `consumed_at`, `created_at` | код 10 мин; токен 15 мин; одноразовый |
@@ -268,7 +270,9 @@
 - Шаблоны: `verify_email`, `login_code`, `password_reset_code`, `password_changed`, `registration_attempt`. Тексты и HTML лежат в `backend/src/trajectory_backend/locales/{ru,en,zh}/emails.json`; набор ключей одинаков для всех локалей, fallback — `APP_DEFAULT_LOCALE`.
 - Коды подтверждения, входа и восстановления относятся к приоритету `security`; уведомления — к `transactional`. После `MAIL_DAILY_QUOTA` письма `security` продолжают отправляться, `transactional` возвращают `deferred`.
 - Счётчик пишется в `email_delivery_log` с маскированным адресом; при достижении `MAIL_WARN_THRESHOLD` пишется событие `mail.daily_warning`. События `mail.quota_deferred`, `mail.send_failed`, `mail.locale_invalid` не содержат кодов, адресов и текста письма.
-- Отправка выполняется в threadpool вне транзакции регистрации. Генерация кодов и вызов `MailSender` из `register`/`login` подключаются в `BE-08-04-006`.
+- Отправка выполняется в threadpool вне транзакции регистрации. Генерация кодов и вызов `MailSender` из `register`/`login` подключены в `BE-10-04-001` (перенос `BE-08-04-006`): письма уходят фоновой задачей после ответа, коды в логи не пишутся.
+- Для PostgreSQL проверка кода выполняется без сессии пользователя. Таблицы `email_verification_challenge` и `login_challenge` имеют политику `challenge_lookup` (чтение только строки с HMAC предъявленного `challenge_id`); остальные операции идут после установки контекста владельца найденной записи.
+- Фоновая очистка раз в час (`AUTH_PENDING_TTL_HOURS`) удаляет аккаунты `pending` старше 24 часов вместе с согласиями и challenge. Просроченные `login_challenge` активных пользователей удаляются при следующем входе того же пользователя; отдельная периодическая очистка таких записей и сессий не реализована.
 - Постоянная очередь повторной доставки отложенных писем не реализована в этом блоке: `deferred` фиксируется событием и не повторяется автоматически.
 
 ## Зависимости

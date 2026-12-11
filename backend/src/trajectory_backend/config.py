@@ -33,6 +33,13 @@ class Settings(BaseSettings):
     rate_register_account_hour: PositiveInt = 8
     rate_username_check: PositiveInt = 20
     rate_username_account_minute: PositiveInt = 60
+    rate_code_verify: PositiveInt = 20
+    auth_code_ttl_min: PositiveInt = 10
+    auth_code_max_attempts: PositiveInt = 5
+    auth_code_resend_seconds: PositiveInt = 60
+    auth_code_max_per_hour: PositiveInt = 5
+    auth_login_challenge_ttl_min: PositiveInt = 10
+    auth_pending_ttl_hours: PositiveInt = 24
     auth_pd_document_version: str = "v0.1"
     auth_terms_document_version: str = "v0.1"
     auth_ai_provider_document_version: str | None = None

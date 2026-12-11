@@ -72,20 +72,22 @@
 
 ## POST /api/v1/auth/register/verify-email
 
-- Доступ: anonymous.
-- Лимит: `RATE_CODE_VERIFY` (20/час на IP); попытки кода ≤5.
-- Запрос: `challenge_id` string; `code` string, ровно 6 цифр.
+- Доступ: anonymous. CSRF: обязателен.
+- Лимит: `RATE_CODE_VERIFY` (20/час на IP); попытки кода ≤5 на выданный код.
+- Запрос: `challenge_id` string; `code` string, ровно 6 ASCII-цифр (`[0-9]{6}`).
 - Ответ `200`: `{"status": "verified"}`.
 - Сессия не создаётся; клиент переходит на вход.
-- Ошибки: `400 CODE_INVALID`, `429 CODE_ATTEMPTS_EXCEEDED`, `400 CHALLENGE_INVALID`, `429 RATE_LIMITED`, `422 VALIDATION_ERROR`.
+- Код одноразовый. Неверный, истёкший, уже использованный код и неизвестный `challenge_id` дают один и тот же `400 CODE_INVALID`. `CHALLENGE_INVALID` этим эндпоинтом не возвращается. Для адреса, который уже занят, `register` тоже выдаёт `challenge_id`, и за ним стоит запись-пустышка с кодом, который никому не отправляется. Поэтому повтор, лимит попыток и интервал повторной отправки ведут себя так же, как у настоящего challenge, и по ответам нельзя понять, есть ли аккаунт.
+- Ошибки: `400 CODE_INVALID`, `429 CODE_ATTEMPTS_EXCEEDED` (после 5 неверных попыток код недействителен до повторной отправки), `429 RATE_LIMITED`, `403 CSRF_INVALID`, `422 VALIDATION_ERROR`.
 
 ## POST /api/v1/auth/register/resend-code
 
-- Доступ: anonymous.
-- Лимит: `RATE_CODE_SEND` (5/час на адрес; повтор не чаще 60 с).
+- Доступ: anonymous. CSRF: обязателен.
+- Лимиты: `RATE_CODE_SEND` (5 писем в час на аккаунт с учётом первого письма регистрации; повтор не чаще 60 с) и не более `RATE_CODE_VERIFY` запросов в час на IP.
 - Запрос: `challenge_id` string.
+- Действие: выдаёт новый код (прежний перестаёт действовать), сбрасывает счётчик попыток и продлевает срок на 10 минут. Если за `challenge_id` стоит запись-пустышка, аккаунт уже активен или `challenge_id` неизвестен, письмо не отправляется, ответ `202` тот же.
 - Ответ `202`: `{"status": "accepted"}`.
-- Ошибки: `429 RESEND_TOO_SOON`, `429 RATE_LIMITED`, `400 CHALLENGE_INVALID`, `422 VALIDATION_ERROR`.
+- Ошибки: `429 RESEND_TOO_SOON` (с `Retry-After`), `429 RATE_LIMITED`, `403 CSRF_INVALID`, `422 VALIDATION_ERROR`.
 
 ## GET /api/v1/auth/username-availability
 
@@ -124,32 +126,34 @@
 ```
 
 - Ошибки: `401 INVALID_CREDENTIALS` (всегда один текст), `429 LOGIN_LOCKED`, `429 RATE_LIMITED`, `422 VALIDATION_ERROR`.
-- До BE-08-04-006 обычный активный пользователь при `AUTH_2FA_ENABLED=false`
-  получает ответ `authenticated` после проверки пароля. Если требуется 2FA,
-  ответ `503 AUTH_2FA_UNAVAILABLE` и сессия не создаётся.
+- 2FA требуется всегда для `admin` и для обычных пользователей при `AUTH_2FA_ENABLED=true`. После верного пароля создаётся `login_challenge`, на почту уходит письмо `login_code`, ответ `2fa_required` без сессии и без cookie. При `AUTH_2FA_ENABLED=false` обычный пользователь получает `authenticated` сразу.
+- Выдача кода входа входит в лимит `RATE_CODE_SEND` (5 писем в час на пользователя); при превышении `429 RATE_LIMITED`.
+- Доверенные устройства (`trusted_devices`, cookie `td`) в этой версии не реализованы: 2FA запрашивается при каждом входе. Реализация вынесена в отдельную задачу.
 
 ## POST /api/v1/auth/login/verify
 
-- Доступ: anonymous.
-- Лимит: `RATE_CODE_VERIFY`; попытки кода ≤5.
+- Доступ: anonymous. CSRF: обязателен.
+- Лимит: `RATE_CODE_VERIFY` (20/час на IP); попытки кода ≤5 на выданный код.
 - Запрос:
 
 | Поле | Тип | Ограничения |
 |---|---|---|
 | `challenge_id` | string | обязателен |
-| `code` | string | 6 цифр |
-| `trust_device` | boolean | по умолчанию `false`; для admin игнорируется |
+| `code` | string | ровно 6 ASCII-цифр |
+| `trust_device` | boolean | по умолчанию `false`; принимается, но пока игнорируется (доверенные устройства не реализованы) |
 
-- Ответ `200`: та же схема `user`, что выше; `Set-Cookie` сессии, CSRF и (при `trust_device=true` и не admin) `__Host-td`.
-- Ошибки: `400 CODE_INVALID`, `429 CODE_ATTEMPTS_EXCEEDED`, `400 CHALLENGE_INVALID`, `429 RATE_LIMITED`, `422 VALIDATION_ERROR`.
+- Ответ `200`: та же схема `user`, что выше; `Set-Cookie` сессии и CSRF. Cookie `td` не выдаётся.
+- Код одноразовый, `challenge_id` одноразовый. Идентификатор выдаётся только после верного пароля, поэтому для неизвестного, истёкшего или уже использованного `challenge_id` возвращается `400 CHALLENGE_INVALID`, для неверного кода при действующем challenge — `400 CODE_INVALID`.
+- Ошибки: `400 CODE_INVALID`, `429 CODE_ATTEMPTS_EXCEEDED`, `400 CHALLENGE_INVALID`, `429 RATE_LIMITED`, `403 CSRF_INVALID`, `422 VALIDATION_ERROR`.
 
 ## POST /api/v1/auth/login/resend-code
 
-- Доступ: anonymous.
-- Лимит: `RATE_CODE_SEND`.
+- Доступ: anonymous. CSRF: обязателен.
+- Лимиты: `RATE_CODE_SEND` (5 писем в час на пользователя; повтор не чаще 60 с) и не более `RATE_CODE_VERIFY` запросов в час на IP.
 - Запрос: `challenge_id` string.
+- Действие: новый код, прежний недействителен, счётчик попыток и срок (10 минут) обновляются. Истёкший challenge продлить нельзя.
 - Ответ `202`: `{"status": "accepted"}`.
-- Ошибки: `429 RESEND_TOO_SOON`, `429 RATE_LIMITED`, `400 CHALLENGE_INVALID`, `422 VALIDATION_ERROR`.
+- Ошибки: `429 RESEND_TOO_SOON` (с `Retry-After`), `429 RATE_LIMITED`, `400 CHALLENGE_INVALID`, `403 CSRF_INVALID`, `422 VALIDATION_ERROR`.
 
 ## GET /api/v1/auth/me
 
@@ -261,7 +265,7 @@
 | `CODE_INVALID` | 400 | коды |
 | `CODE_ATTEMPTS_EXCEEDED` | 429 | коды |
 | `RESEND_TOO_SOON` | 429 | resend |
-| `CHALLENGE_INVALID` | 400 | verify/resend |
+| `CHALLENGE_INVALID` | 400 | login/verify, login/resend-code |
 | `INVALID_CREDENTIALS` | 401 | login |
 | `LOGIN_LOCKED` | 429 | login |
 | `RESET_TOKEN_INVALID` | 400 | password/reset |
