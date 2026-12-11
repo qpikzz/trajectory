@@ -1,6 +1,11 @@
 from __future__ import annotations
 
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+
+from sqlalchemy import update
+
+from trajectory_backend.models import StorageNode
 
 
 def create_folder(client, auth, csrf, name="Folder", parent_id=None):
@@ -27,6 +32,17 @@ def test_requires_authentication(client):
     response = client.get("/api/v1/notes")
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "UNAUTHENTICATED"
+
+
+def test_storage_tree_links_to_the_saved_note(client, auth_a, csrf_headers):
+    note = create_note(client, auth_a, csrf_headers, markdown="Saved text").json()
+    tree = client.get("/api/v1/storage/tree", cookies=auth_a).json()
+    node = next(node for node in tree["nodes"] if node["kind"] == "note")
+    assert node["id"] != note["id"]
+    assert node["note_id"] == note["id"]
+    opened = client.get(f"/api/v1/notes/{node['note_id']}", cookies=auth_a)
+    assert opened.status_code == 200
+    assert opened.json()["markdown"] == "Saved text"
 
 
 def test_mutations_require_csrf(client, auth_a):
@@ -95,6 +111,31 @@ def test_move_folder_into_descendant_is_rejected(client, auth_a, csrf_headers):
     )
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "STORAGE_CYCLE"
+
+
+def test_delete_rejects_an_existing_storage_cycle(client, auth_a, csrf_headers):
+    parent = create_folder(client, auth_a, csrf_headers).json()
+    child = create_folder(client, auth_a, csrf_headers, parent_id=parent["id"]).json()
+
+    async def insert_corrupt_fixture():
+        async with client.app.state.sessionmaker.begin() as session:
+            await session.execute(update(StorageNode).where(StorageNode.id == parent["id"]).values(parent_id=child["id"]))
+
+    client.portal.call(insert_corrupt_fixture)
+    response = client.delete(f"/api/v1/storage/nodes/{parent['id']}", cookies=auth_a, headers=csrf_headers)
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "STORAGE_CYCLE"
+
+
+def test_simultaneous_updates_of_same_node_version(client, auth_a, csrf_headers):
+    folder = create_folder(client, auth_a, csrf_headers).json()
+
+    def rename(name):
+        return client.patch(f"/api/v1/storage/nodes/{folder['id']}", cookies=auth_a, headers=csrf_headers,
+                            json={"name": name, "version": folder["version"]}).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(rename, ("First", "Second"))) == [200, 409]
 
 
 def test_node_version_conflict(client, auth_a, csrf_headers):

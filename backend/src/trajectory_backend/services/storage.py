@@ -3,9 +3,10 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..auth_models import User
 from ..config import Settings
 from ..document_models import StoredDocument
 from ..errors import ApiError, not_found, validation_error
@@ -13,6 +14,11 @@ from ..models import Note, NoteLink, NoteVersion, StorageNode
 from ..security import normalize_display_name
 
 SYSTEM_NAME_KEY = "storage.system.name"
+
+
+async def lock_owner(session: AsyncSession, user_id: str) -> None:
+    users = User.__table__
+    await session.execute(update(users).where(users.c.id == user_id).values(updated_at=users.c.updated_at))
 
 
 def utcnow() -> datetime:
@@ -23,7 +29,7 @@ def system_node_id(user_id: str) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"trajectory:system:{user_id}"))
 
 
-def node_summary(node: StorageNode, document: StoredDocument | None = None) -> dict:
+def node_summary(node: StorageNode, document: StoredDocument | None = None, note_id: str | None = None) -> dict:
     return {
         "id": node.id,
         "parent_id": node.parent_id,
@@ -34,6 +40,7 @@ def node_summary(node: StorageNode, document: StoredDocument | None = None) -> d
         "size_bytes": document.size_bytes if document else 0,
         "is_system": False,
         **({"document_id": document.id} if document else {}),
+        **({"note_id": note_id} if note_id else {}),
         "version": node.version,
     }
 
@@ -111,9 +118,11 @@ async def _validate_parent(
 
 async def _assert_no_cycle(session: AsyncSession, user_id: str, node_id: str, parent_id: str | None) -> None:
     current = parent_id
+    visited = {node_id}
     while current is not None:
-        if current == node_id:
+        if current in visited:
             raise ApiError(409, "STORAGE_CYCLE", "storage.invalid_move")
+        visited.add(current)
         result = await session.execute(
             select(StorageNode.parent_id).where(
                 StorageNode.id == current,
@@ -142,6 +151,7 @@ async def create_folder(
     session: AsyncSession, settings: Settings, user_id: str, name: str, parent_id: str | None
 ) -> dict:
     normalized = normalize_display_name(name, settings.storage_node_name_max)
+    await lock_owner(session, user_id)
     await _validate_parent(session, settings, user_id, parent_id)
     await _assert_node_count(session, settings, user_id)
     node = StorageNode(
@@ -175,8 +185,9 @@ async def list_tree(
         StorageNode.parent_id.is_(None) if parent_id is None else StorageNode.parent_id == parent_id
     )
     result = await session.execute(
-        select(StorageNode, StoredDocument)
+        select(StorageNode, StoredDocument, Note.id)
         .outerjoin(StoredDocument, (StoredDocument.node_id == StorageNode.id) & (StoredDocument.user_id == user_id))
+        .outerjoin(Note, (Note.storage_node_id == StorageNode.id) & (Note.user_id == user_id) & Note.deleted_at.is_(None))
         .where(
             StorageNode.user_id == user_id,
             StorageNode.deleted_at.is_(None),
@@ -184,7 +195,7 @@ async def list_tree(
         )
         .order_by(ordering, StorageNode.display_name, StorageNode.created_at)
     )
-    nodes = [node_summary(node, document) for node, document in result.all()]
+    nodes = [node_summary(node, document, note_id) for node, document, note_id in result.all()]
     if parent_id is None and include_system:
         nodes.insert(0, system_summary(user_id))
     return {"nodes": nodes, "next_cursor": None}
@@ -199,6 +210,7 @@ async def update_node(
 ) -> dict:
     if node_id == system_node_id(user_id):
         raise ApiError(409, "SYSTEM_NODE_READONLY", "storage.system_readonly")
+    await lock_owner(session, user_id)
     node = await require_node(session, user_id, node_id)
     if fields.get("version") != node.version:
         raise ApiError(409, "STORAGE_VERSION_CONFLICT", "storage.version_conflict")
@@ -253,6 +265,7 @@ async def _sync_note_title(session: AsyncSession, user_id: str, node_id: str, ti
 async def delete_node(session: AsyncSession, user_id: str, node_id: str) -> dict:
     if node_id == system_node_id(user_id):
         raise ApiError(409, "SYSTEM_NODE_READONLY", "storage.system_readonly")
+    await lock_owner(session, user_id)
     node = await require_node(session, user_id, node_id)
 
     result = await session.execute(
@@ -268,8 +281,12 @@ async def delete_node(session: AsyncSession, user_id: str, node_id: str) -> dict
 
     subtree: list[StorageNode] = []
     stack = [node]
+    visited: set[str] = set()
     while stack:
         current = stack.pop()
+        if current.id in visited:
+            raise ApiError(409, "STORAGE_CYCLE", "storage.invalid_move")
+        visited.add(current.id)
         subtree.append(current)
         stack.extend(children.get(current.id, []))
 
