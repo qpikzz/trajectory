@@ -14,6 +14,33 @@ afterEach(() => {
 })
 
 describe('storage and notes', () => {
+  it('polls a pending document by ID and refreshes quota after processing', async () => {
+    const calls: string[] = []
+    const documentPath = `/api/v1/storage/documents/${noteId}`
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+      const { pathname } = new URL(input, 'http://localhost')
+      calls.push(pathname)
+      if (pathname === '/api/v1/storage/tree') return Response.json({ nodes: [{
+        id: folderId, document_id: noteId, name: 'Report.md', kind: 'document',
+        status: 'uploaded', size_bytes: 12, version: 1, is_system: false,
+      }] })
+      if (pathname === '/api/v1/storage/quota') return Response.json({
+        plan: 'free', limit_bytes: 1024, used_bytes: 12, reserved_bytes: 0, upload_allowed: true,
+      })
+      if (pathname === '/api/v1/notes') return Response.json({ items: [], next_cursor: null })
+      if (pathname === documentPath) return Response.json({ status: 'ready' })
+      return new Response(null, { status: 404 })
+    }))
+
+    renderWithProviders(<RouteView />, { initialPath: '/storage', locale: 'en' })
+    const main = within(screen.getByRole('main'))
+    await main.findByText('Report.md')
+    const initialTreeRequests = calls.filter((path) => path === '/api/v1/storage/tree').length
+    await waitFor(() => expect(calls.filter((path) => path === '/api/v1/storage/quota')).toHaveLength(2), { timeout: 3500 })
+    expect(calls.filter((path) => path === documentPath)).toHaveLength(1)
+    expect(calls.filter((path) => path === '/api/v1/storage/tree')).toHaveLength(initialTreeRequests)
+  })
+
   it('creates a folder and a note, saves through Milkdown, then reopens the saved note', async () => {
     let folderName = ''
     let note: { id: string; title: string; markdown: string; etag: string } | undefined
