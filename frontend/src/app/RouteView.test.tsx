@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { clearCsrfToken } from '../auth/api'
@@ -53,13 +53,15 @@ describe('RouteView', () => {
     expect(
       await screen.findByRole('heading', { name: 'Чаты' }),
     ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Элементы' }))
     expect(
       screen.getByRole('navigation', { name: 'Боковая навигация' }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Главная' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Чаты' })).toHaveAttribute(
+    const tablist = screen.getByRole('tablist', { name: 'Открытые вкладки' })
+    expect(within(tablist).getByRole('tab', { name: 'Чаты' })).toHaveAttribute(
       'aria-selected',
       'true',
     )
@@ -83,6 +85,8 @@ describe('RouteView', () => {
     try {
       renderRoute('/profile', authenticatedUser)
       expect(await screen.findByText('Приватный профиль')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Достижения' })).toBeInTheDocument()
+      expect(screen.getByText('Первая тема')).toBeInTheDocument()
       expect(screen.getAllByRole('radio')).toHaveLength(4)
       expect(screen.getByText('Бесплатный')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled()
@@ -140,12 +144,13 @@ describe('RouteView', () => {
     })
     try {
       renderRoute('/storage', authenticatedUser)
-      await user.click(await screen.findByText('Учёба'))
-      await user.click(screen.getByRole('button', { name: 'Открыть' }))
-      expect(await screen.findByText('Папка пуста')).toBeInTheDocument()
-      await user.upload(screen.getByLabelText('Загрузить файл'), new File(['# Topic'], 'lecture.md', { type: 'text/markdown' }))
-      expect(await screen.findByText('lecture.md')).toBeInTheDocument()
-      expect(screen.getByText('Извлекается текст')).toBeInTheDocument()
+      const main = screen.getByRole('main')
+      await user.click(await within(main).findByText('Учёба'))
+      await user.click(within(main).getByRole('button', { name: 'Открыть' }))
+      expect(await within(main).findByText('Папка пуста')).toBeInTheDocument()
+      await user.upload(within(main).getByLabelText('Загрузить файл'), new File(['# Topic'], 'lecture.md', { type: 'text/markdown' }))
+      expect(await within(main).findByText('lecture.md')).toBeInTheDocument()
+      expect(within(main).getByText('Извлекается текст')).toBeInTheDocument()
     } finally {
       clearCsrfToken()
       fetches.mockRestore()

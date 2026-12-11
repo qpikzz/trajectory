@@ -13,6 +13,7 @@ export interface StorageNode {
   version: number
   is_system: boolean
   document_id?: string
+  note_id?: string
 }
 
 export interface Quota {
@@ -30,9 +31,18 @@ export function getStorageNodes(parentId: string | undefined, signal: AbortSigna
 export async function getStorage(parentId: string | undefined, signal: AbortSignal) {
   const [tree, quota] = await Promise.all([
     getStorageNodes(parentId, signal),
-    apiRequest('/storage/quota', { signal }).then(readJson<Quota>),
+    getStorageQuota(signal),
   ])
   return { nodes: tree.nodes, quota }
+}
+
+export function getStorageQuota(signal: AbortSignal) {
+  return apiRequest('/storage/quota', { signal }).then(readJson<Quota>)
+}
+
+export function getDocumentStatus(id: string, signal: AbortSignal) {
+  return apiRequest(`/storage/documents/${encodeURIComponent(id)}`, { signal })
+    .then(readJson<{ status: DocumentStatus }>)
 }
 
 export async function uploadDocument(file: File, parentId: string | undefined, signal: AbortSignal) {

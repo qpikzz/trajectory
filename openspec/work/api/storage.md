@@ -8,6 +8,7 @@
 
 - Доступ: auth; лимит `RATE_STORAGE_READ`.
 - Query: `parent_id` UUID/null; `include_system` boolean default true.
+- Для узла заметки `note_id` содержит ID записи для `/api/v1/notes/{note_id}`. Поле `id` по-прежнему идентифицирует узел дерева для операций хранилища.
 - Ответ `200`: `{"nodes":[{"id":"uuid","parent_id":null,"kind":"folder|note|document","name":"...","name_key":null,"status":"ready|null","size_bytes":0,"is_system":false,"version":1,"document_id":"uuid|null"}],"next_cursor":null}`. `document_id` заполняется для документов. `name` — пользовательское имя; для system node оно отсутствует и возвращается `name_key`. `version` — текущая версия узла для оптимистичного `PATCH`.
 - `/system` добавляется read-only через виртуальные nodes для текущего пользователя.
 
@@ -29,7 +30,7 @@
 
 - Auth + CSRF; каскадное удаление деревом.
 - Response `202`: `{"deletion_id":"uuid","status":"queued"}`.
-- Ошибки: `404 NOT_FOUND`, `409 SYSTEM_NODE_READONLY`, `429 RATE_LIMITED`.
+- Ошибки: `404 NOT_FOUND`, `409 SYSTEM_NODE_READONLY`, `409 STORAGE_CYCLE` при цикле в удаляемом поддереве, `429 RATE_LIMITED`.
 
 ## POST /api/v1/storage/documents
 

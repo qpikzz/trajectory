@@ -6,13 +6,12 @@ import { useRouter } from '../../router/useRouter'
 import { normalizePath } from '../../router/location'
 import { noteIdFromPath } from '../../pages/app/note-path'
 import { NotePage } from '../../pages/app/NotePage'
-import { Icon } from '../ui/Icon'
-import { LanguageSwitcher } from '../ui/LanguageSwitcher'
 import { useToast } from '../ui/useToast'
+import { AppHeader } from './AppHeader'
 import { MobileNavDrawer } from './MobileNavDrawer'
 import { ResizableSidebar } from './ResizableSidebar'
+import { SearchDialog } from './SearchDialog'
 import { Sidebar } from './Sidebar'
-import { TabBar } from './TabBar'
 
 interface AppShellProps {
   children: ReactNode | ((actions: { openTab: (path: string) => boolean; refreshNotes: () => void }) => ReactNode)
@@ -31,6 +30,7 @@ export function AppShell({ children }: AppShellProps) {
     setNoteTitles((previous) => previous[id] === title ? previous : { ...previous, [id]: title })
   }, [])
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
 
   useEffect(() => {
     const desktopNav = window.matchMedia('(width >= 48rem)')
@@ -102,6 +102,26 @@ export function AppShell({ children }: AppShellProps) {
     setMobileOpen(false)
   }, [])
 
+  const openSearch = useCallback(() => {
+    setMobileOpen(false)
+    setSearchOpen(true)
+  }, [])
+
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false)
+  }, [])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        openSearch()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [openSearch])
+
   return (
     <div className="safe-viewport relative min-h-dvh bg-bg-base text-ink">
       <a
@@ -115,32 +135,21 @@ export function AppShell({ children }: AppShellProps) {
         <ResizableSidebar
           activePath={pathname}
           onNavigate={handleNavigate}
+          onOpenSearch={openSearch}
+          storageRevision={notesRevision}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex min-h-14 items-end border-b border-border-subtle bg-bg-base">
-            <button
-              type="button"
-              aria-label={t('app.nav.openMenu')}
-              title={t('app.nav.openMenu')}
-              onClick={() => setMobileOpen(true)}
-              className="focus-ring flex h-11 w-11 shrink-0 items-center justify-center self-center text-ink-2 hover:text-ink md:hidden"
-            >
-              <Icon name="menu" size={20} />
-            </button>
-            <TabBar
-              tabs={tabs.tabs.map((tab) => {
-                const id = noteIdFromPath(tab.path)
-                return id ? { ...tab, title: noteTitles[id] } : tab
-              })}
-              activePath={tabs.activeTab?.path ?? null}
-              onActivate={tabs.activateTab}
-              onClose={closeTab}
-            />
-            <div className="shrink-0 self-center ps-2 pe-4 md:pe-8">
-              <LanguageSwitcher />
-            </div>
-          </div>
+          <AppHeader
+            tabs={tabs.tabs.map((tab) => {
+              const id = noteIdFromPath(tab.path)
+              return id ? { ...tab, title: noteTitles[id] } : tab
+            })}
+            activePath={tabs.activeTab?.path ?? null}
+            onActivate={tabs.activateTab}
+            onClose={closeTab}
+            onOpenMenu={() => setMobileOpen(true)}
+          />
 
           <main className="min-w-0 flex-1 p-4 md:p-8">
             <div
@@ -177,8 +186,16 @@ export function AppShell({ children }: AppShellProps) {
           activePath={pathname}
           onNavigate={handleNavigate}
           onAfterNavigate={closeMobileAfterNavigate}
+          onOpenSearch={openSearch}
+          storageRevision={notesRevision}
         />
       </MobileNavDrawer>
+
+      <SearchDialog
+        open={searchOpen}
+        onClose={closeSearch}
+        onNavigate={handleNavigate}
+      />
     </div>
   )
 }

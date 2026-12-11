@@ -1,10 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useAuth } from '../../auth/useAuth'
 import { AppLoading } from '../../components/app/AppLoading'
-import { Button, Card, Input } from '../../components/ui'
+import { Button, Card, Icon, Input } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
 import { ApiError } from '../../lib/api'
 import { avatarIds, getProfile, saveProfile, type AvatarId, type Profile } from './api'
+
+const achievementKeys = [
+  'course_defined',
+  'first_topic_mastered',
+  'steady_rhythm',
+  'no_debts',
+  'balance',
+] as const
 
 function ProfileEditor({ initialProfile, userId }: { initialProfile: Profile; userId: string }) {
   const { t } = useI18n()
@@ -125,6 +133,40 @@ function ProfileEditor({ initialProfile, userId }: { initialProfile: Profile; us
   )
 }
 
+function AchievementsSection() {
+  const { t } = useI18n()
+
+  return (
+    <Card className="space-y-4 border border-border">
+      <div>
+        <h2 className="type-h3 text-ink">{t('profile.achievements.title')}</h2>
+        <p className="mt-1 type-body-sm text-ink-muted">{t('profile.achievements.description')}</p>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {achievementKeys.map((key) => (
+          <li
+            key={key}
+            className="flex gap-3 rounded-sm border border-border-subtle bg-bg-raised p-3"
+          >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-teal-100 text-teal-500">
+              <Icon name="achievements" size={20} />
+            </span>
+            <span className="min-w-0">
+              <span className="block type-body-sm font-medium text-ink">
+                {t(`profile.achievements.items.${key}.title`)}
+              </span>
+              <span className="mt-1 block type-caption text-ink-2">
+                {t(`profile.achievements.items.${key}.description`)}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="type-caption text-ink-muted">{t('profile.achievements.hint')}</p>
+    </Card>
+  )
+}
+
 function ProfileContent({ userId }: { userId: string }) {
   const { t } = useI18n()
   const { updateDisplayName } = useAuth()
@@ -158,7 +200,10 @@ function ProfileContent({ userId }: { userId: string }) {
           </Button>
         </Card>
       ) : (
-        <ProfileEditor initialProfile={state.profile} userId={userId} />
+        <>
+          <ProfileEditor initialProfile={state.profile} userId={userId} />
+          <AchievementsSection />
+        </>
       )}
     </div>
   )

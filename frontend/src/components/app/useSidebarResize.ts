@@ -1,11 +1,13 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
+import { measureSidebarFitWidth } from './sidebar-metrics'
 
 export const NAV_WIDTH_STORAGE_KEY = 'trajectory.nav-width'
 export const NAV_COLLAPSED_STORAGE_KEY = 'trajectory.nav-collapsed'
@@ -16,7 +18,6 @@ export const NAV_MAX_WIDTH = 384
 export const NAV_RAIL_WIDTH = 72
 export const NAV_KEYBOARD_STEP = 16
 
-const NAV_COLLAPSE_THRESHOLD = 216
 const NAV_EXPAND_DRAG_DISTANCE = 24
 
 interface DragState {
@@ -26,9 +27,9 @@ interface DragState {
   expanded: boolean
 }
 
-function clampWidth(value: number) {
+function clampStoredWidth(value: number) {
   return Math.round(
-    Math.min(NAV_MAX_WIDTH, Math.max(NAV_MIN_WIDTH, value)),
+    Math.min(NAV_MAX_WIDTH, Math.max(NAV_RAIL_WIDTH, value)),
   )
 }
 
@@ -40,7 +41,7 @@ function readStoredWidth() {
   try {
     const stored = Number(window.localStorage.getItem(NAV_WIDTH_STORAGE_KEY))
     return Number.isFinite(stored) && stored > 0
-      ? clampWidth(stored)
+      ? clampStoredWidth(stored)
       : NAV_DEFAULT_WIDTH
   } catch {
     return NAV_DEFAULT_WIDTH
@@ -65,14 +66,29 @@ export function useSidebarResize() {
   const [isResizing, setIsResizing] = useState(false)
   const widthRef = useRef(width)
   const collapsedRef = useRef(collapsed)
+  const contentMinWidthRef = useRef(0)
+  const asideRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<DragState | null>(null)
   const detachRef = useRef<(() => void) | null>(null)
 
-  const applyWidth = useCallback((nextWidth: number) => {
-    const next = clampWidth(nextWidth)
-    widthRef.current = next
-    setWidthState(next)
+  const getMinExpandedWidth = useCallback(() => {
+    const measured = contentMinWidthRef.current
+    return measured > NAV_RAIL_WIDTH ? measured : NAV_MIN_WIDTH
   }, [])
+
+  const applyWidth = useCallback(
+    (nextWidth: number) => {
+      const next = Math.round(
+        Math.min(
+          NAV_MAX_WIDTH,
+          Math.max(getMinExpandedWidth(), nextWidth),
+        ),
+      )
+      widthRef.current = next
+      setWidthState(next)
+    },
+    [getMinExpandedWidth],
+  )
 
   const applyCollapsed = useCallback((nextCollapsed: boolean) => {
     collapsedRef.current = nextCollapsed
@@ -98,6 +114,59 @@ export function useSidebarResize() {
     detachRef.current?.()
     detachRef.current = null
   }, [])
+
+  const measureContentWidth = useCallback(() => {
+    if (collapsedRef.current || dragRef.current) {
+      return
+    }
+
+    const aside = asideRef.current
+    if (!aside) {
+      return
+    }
+
+    const measured = measureSidebarFitWidth(aside)
+    if (measured <= 0) {
+      return
+    }
+
+    contentMinWidthRef.current = Math.max(NAV_RAIL_WIDTH + 1, measured)
+
+    if (widthRef.current < contentMinWidthRef.current) {
+      widthRef.current = contentMinWidthRef.current
+      setWidthState(contentMinWidthRef.current)
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    measureContentWidth()
+  })
+
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') {
+      return
+    }
+
+    const aside = asideRef.current
+    if (!aside) {
+      return
+    }
+
+    const observer = new ResizeObserver(() => measureContentWidth())
+    observer.observe(aside)
+
+    return () => observer.disconnect()
+  }, [measureContentWidth])
+
+  useEffect(() => {
+    const fonts = document.fonts
+    if (!fonts?.addEventListener) {
+      return
+    }
+
+    fonts.addEventListener('loadingdone', measureContentWidth)
+    return () => fonts.removeEventListener('loadingdone', measureContentWidth)
+  }, [measureContentWidth])
 
   useEffect(() => detach, [detach])
 
@@ -144,15 +213,19 @@ export function useSidebarResize() {
           if (distance >= NAV_EXPAND_DRAG_DISTANCE) {
             drag.expanded = true
             drag.startX = moveEvent.clientX
-            drag.startWidth = widthRef.current
+            drag.startWidth = Math.max(
+              widthRef.current,
+              getMinExpandedWidth(),
+            )
             applyCollapsed(false)
+            applyWidth(drag.startWidth)
           }
           return
         }
 
         const nextWidth = drag.startWidth + distance
 
-        if (nextWidth < NAV_COLLAPSE_THRESHOLD) {
+        if (nextWidth < getMinExpandedWidth()) {
           drag.expanded = false
           drag.startX = moveEvent.clientX
           drag.startWidth = NAV_RAIL_WIDTH
@@ -185,7 +258,13 @@ export function useSidebarResize() {
       window.addEventListener('pointercancel', finish)
       window.addEventListener('blur', finish)
     },
-    [applyCollapsed, applyWidth, detach, persist],
+    [
+      applyCollapsed,
+      applyWidth,
+      detach,
+      getMinExpandedWidth,
+      persist,
+    ],
   )
 
   const onKeyDown = useCallback(
@@ -200,7 +279,9 @@ export function useSidebarResize() {
       if (event.key === 'Home' || event.key === 'End') {
         event.preventDefault()
         applyCollapsed(false)
-        applyWidth(event.key === 'Home' ? NAV_MIN_WIDTH : NAV_MAX_WIDTH)
+        applyWidth(
+          event.key === 'Home' ? getMinExpandedWidth() : NAV_MAX_WIDTH,
+        )
         persist()
         return
       }
@@ -214,6 +295,7 @@ export function useSidebarResize() {
       if (event.key === 'ArrowRight') {
         if (collapsedRef.current) {
           applyCollapsed(false)
+          applyWidth(widthRef.current)
         } else {
           applyWidth(widthRef.current + NAV_KEYBOARD_STEP)
         }
@@ -225,14 +307,14 @@ export function useSidebarResize() {
         return
       }
 
-      if (widthRef.current <= NAV_MIN_WIDTH) {
+      if (widthRef.current <= getMinExpandedWidth()) {
         applyCollapsed(true)
       } else {
         applyWidth(widthRef.current - NAV_KEYBOARD_STEP)
       }
       persist()
     },
-    [applyCollapsed, applyWidth, persist],
+    [applyCollapsed, applyWidth, getMinExpandedWidth, persist],
   )
 
   const onDoubleClick = useCallback(() => {
@@ -246,6 +328,7 @@ export function useSidebarResize() {
     collapsed,
     isResizing,
     renderedWidth: collapsed ? NAV_RAIL_WIDTH : width,
+    sidebarRef: asideRef,
     onPointerDown,
     onKeyDown,
     onDoubleClick,

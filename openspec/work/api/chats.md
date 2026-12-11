@@ -11,16 +11,19 @@
 
 - Доступ: auth.
 - В BE-07-09-001 первый GET создаёт единственный mentor-chat пользователя. Повторный GET возвращает тот же ID, список дополнительных чатов пуст.
-- Ответ содержит mentor-chat и дополнительные чаты:
+- Текущий ответ `200` содержит `mentor_chat` и пустой массив `chats`. Действующий маршрут не использует параметры фильтрации и пагинации.
+- Целевой ответ после реализации дополнительных чатов:
 
 ```json
 {"mentor_chat":{"id":"uuid","name_key":"chat.mentor.name"},"chats":[{"id":"uuid","name":"Название","template_id":"math","status":"active","message_count":12}]}
 ```
 
-- Параметры: `status=active|archived|all`, `limit`, `cursor`.
-- Ошибки: `401 UNAUTHENTICATED`, `429 RATE_LIMITED`.
+- Целевые параметры: `status=active|archived|all`, `limit`, `cursor`.
+- Ошибка текущего маршрута: `401 UNAUTHENTICATED`. `429 RATE_LIMITED` указан для целевого контракта.
 
 ## POST /api/v1/chats
+
+Планируемый маршрут.
 
 - Доступ: auth.
 - CSRF обязателен.
@@ -31,6 +34,8 @@
 
 ## POST /api/v1/chats/{chat_id}/archive
 
+Планируемый маршрут.
+
 - Доступ: auth.
 - CSRF обязателен.
 - Ответ `200`: `{ "id", "status":"archived" }`.
@@ -40,10 +45,8 @@
 
 - Доступ: auth.
 - CSRF обязателен.
-- Удаляет чат и все его сообщения без восстановления.
-- Ответ `204`.
-- Mentor-chat: `409 MENTOR_DELETE_FORBIDDEN`.
-- Доп. чужой chat: `404 NOT_FOUND`.
+- Сейчас основной чат нельзя удалить (`409 MENTOR_DELETE_FORBIDDEN`). Чужой или отсутствующий чат возвращает `404 NOT_FOUND`.
+- Целевой контракт для дополнительных чатов: удаление чата со всеми сообщениями, ответ `204`.
 
 ## POST /api/v1/chats/{chat_id}/messages
 
@@ -56,7 +59,7 @@
 | Поле | Тип | Ограничения |
 |---|---|---|
 | `content` | string | лимит из конфигурации |
-| `save_to_note` | boolean | необязательный, только подтверждённый ответ |
+| `save_to_note` | boolean | целевой параметр для подтверждённого ответа, текущий JSON-маршрут принимает только `content` |
 
 - Поток содержит `{"type":"delta","text":"..."}` и terminal `{ "type":"done","message_id":"uuid","remaining_tokens":123,"reset_at":"..." }`.
 - Лимиты: gateway RPM, суточные токены, safety cooldown, длина сообщения.
@@ -71,6 +74,8 @@
 
 ## POST /api/v1/chats/{chat_id}/agent-actions/{action_id}/confirm
 
+Планируемый маршрут.
+
 - Доступ: auth.
 - CSRF обязателен.
 - Запрос: `decision` enum `confirm|reject`.
@@ -80,12 +85,16 @@
 
 ## POST /api/v1/chats/{chat_id}/agent-actions/{action_id}/rollback
 
+Планируемый маршрут.
+
 - Доступ: auth.
 - CSRF обязателен.
 - Ответ `200`: `{ "action_id", "status":"rolled_back" }`.
 - Ошибки: `404 NOT_FOUND`, `409 TOOL_ROLLBACK_UNAVAILABLE`.
 
 ## POST /api/v1/chats/{chat_id}/messages/{message_id}/save-note
+
+Планируемый маршрут.
 
 - Доступ: auth.
 - CSRF обязателен.

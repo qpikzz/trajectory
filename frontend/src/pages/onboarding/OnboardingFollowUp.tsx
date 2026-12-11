@@ -15,7 +15,7 @@ export function GoalDialogue({ options, busy, onChoose, onEdit, onSkip }: {
     <h2 id="goal-dialogue" className="type-h2 text-ink">{t('onboarding.followUp.goals')}</h2>
     <ul className="space-y-2">
       {options.map((option) => <li key={option.id}>
-        <Button className="w-full justify-start text-left" variant="secondary" disabled={busy} onClick={() => onChoose(option.text)}>
+        <Button className="h-auto w-full justify-start whitespace-normal break-words py-3 text-left" variant="secondary" disabled={busy} onClick={() => onChoose(option.text)}>
           {option.text}
         </Button>
       </li>)}

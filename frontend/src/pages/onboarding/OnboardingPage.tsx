@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../auth/useAuth'
-import { Button, Skeleton } from '../../components/ui'
+import { Button, ProgressBar, Skeleton } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
 import { ApiError } from '../../lib/api'
 import {
@@ -281,12 +281,6 @@ export function OnboardingPage() {
     void submitStep(step, answers)
   }
 
-  function handleAnswerSelect(patch: Partial<OnboardingAnswers>) {
-    const nextAnswers = { ...answers, ...patch }
-    updateAnswers(patch)
-    void submitStep(step, nextAnswers)
-  }
-
   function handleBack() {
     setErrors({})
     setFormError(undefined)
@@ -391,6 +385,17 @@ export function OnboardingPage() {
 
     if (mode === 'goals') {
       return <>
+        <div className="grid gap-2">
+          <p className="type-caption text-ink-muted">
+            {t('onboarding.progress', { current: step, total: LIMITS.totalSteps })}
+          </p>
+          <ProgressBar
+            value={step}
+            max={LIMITS.totalSteps}
+            label={t('onboarding.title')}
+            showValue={false}
+          />
+        </div>
         <GoalDialogue options={goalOptions} busy={saving} onChoose={chooseGoal}
           onEdit={() => { updateAnswers({ goal_text: null, goal_source: null }); setMode('form') }}
           onSkip={() => chooseGoal(null)} />
@@ -436,7 +441,6 @@ export function OnboardingPage() {
           overLimit={stepOverLimit(step, answers)}
           formError={formError}
           onAnswersChange={updateAnswers}
-          onAnswerSelect={handleAnswerSelect}
           onBack={handleBack}
           onNext={handleNext}
         />

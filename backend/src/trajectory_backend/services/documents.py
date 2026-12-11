@@ -17,15 +17,10 @@ from ..document_models import DocumentReservation, StoredDocument
 from ..errors import ApiError, not_found
 from ..models import StorageNode, new_id, utcnow
 from ..security import normalize_display_name
-from .storage import _assert_node_count, _validate_parent
+from .storage import _assert_node_count, _validate_parent, lock_owner as lock_owner
 
 logger = logging.getLogger(__name__)
 PENDING = {"uploaded", "scanning", "parsing"}
-
-
-async def lock_owner(session: AsyncSession, user_id: str) -> None:
-    users = User.__table__
-    await session.execute(update(users).where(users.c.id == user_id).values(updated_at=users.c.updated_at))
 
 
 async def quota(session: AsyncSession, settings: Settings, user_id: str, plan: str) -> dict:
@@ -82,7 +77,7 @@ async def create_document(
         reservation = await session.scalar(select(DocumentReservation).where(
             DocumentReservation.id == document_id, DocumentReservation.user_id == user_id,
             DocumentReservation.expires_at > utcnow(),
-        ))
+        ).with_for_update())
         if reservation is None:
             raise ApiError(409, "UPLOAD_EXPIRED", "storage.upload_expired")
         await _validate_parent(session, settings, user_id, parent_id)
@@ -189,15 +184,16 @@ async def cleanup_deleted(sessionmaker, root: Path, user_id: str) -> None:
     async with sessionmaker.begin() as session:
         await set_database_owner(session, user_id)
         now = utcnow()
-        expired = (await session.scalars(
-            select(DocumentReservation.id).where(DocumentReservation.user_id == user_id,
-                                                  DocumentReservation.expires_at <= now).limit(50)
-        )).all()
-        for document_id in expired:
-            await session.execute(delete(DocumentReservation).where(
-                DocumentReservation.id == document_id, DocumentReservation.user_id == user_id,
-            ))
-            await asyncio.to_thread(forget_files, root, document_id, original=True)
+        candidates = select(DocumentReservation.id).where(
+            DocumentReservation.user_id == user_id, DocumentReservation.expires_at <= now,
+        ).limit(50)
+        candidate_ids = (await session.scalars(candidates)).all()
+        expired = []
+        if candidate_ids:
+            expired = (await session.scalars(delete(DocumentReservation).where(
+                DocumentReservation.id.in_(candidate_ids), DocumentReservation.user_id == user_id,
+                DocumentReservation.expires_at <= now,
+            ).returning(DocumentReservation.id))).all()
         query = (
             select(StoredDocument).join(StorageNode, StorageNode.id == StoredDocument.node_id)
             .where(StoredDocument.user_id == user_id, StorageNode.user_id == user_id,
@@ -206,6 +202,8 @@ async def cleanup_deleted(sessionmaker, root: Path, user_id: str) -> None:
         for document in await session.scalars(query):
             await asyncio.to_thread(forget_files, root, document.id, original=True)
             await session.delete(document)
+    for document_id in expired:
+        await asyncio.to_thread(forget_files, root, document_id, original=True)
 
 
 async def maintain_documents(sessionmaker, root: Path) -> None:
