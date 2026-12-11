@@ -6,10 +6,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from ..auth_models import User
-from ..auth_schemas import AgeCheckRequest, LoginRequest, RegisterRequest
+from ..auth_schemas import (
+    AgeCheckRequest,
+    ChallengeRequest,
+    LoginRequest,
+    LoginVerifyRequest,
+    RegisterRequest,
+    VerifyCodeRequest,
+)
 from ..config import Settings
+from ..db import set_database_owner
 from ..deps import get_session, get_settings, require_csrf
 from ..services import accounts, sessions
+from ..services import verification
 from ..services import onboarding as onboarding_service
 from ..services.onboarding_llm import OnboardingLLM, update_classification
 from ..services.age_policy import require_eligible_age
@@ -50,6 +59,7 @@ async def register(
     payload: RegisterRequest,
     request: Request,
     response: Response,
+    background_tasks: BackgroundTasks,
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> dict:
@@ -62,9 +72,11 @@ async def register(
         raise auth_error(403, "TEST_REGISTRATION_UNAVAILABLE")
     email = normalize_email(payload.email)
     await rate_limit(request, "register.email.hour", email, settings.rate_register_account_hour, 3600)
-    challenge = await accounts.register_account(
-        session, settings, request.app.state.password_hasher, payload, email,
+    challenge, mail = await accounts.register_account(
+        session, settings, request.app.state.password_hasher, payload, email, request,
     )
+    if mail is not None:
+        background_tasks.add_task(verification.deliver, request.app.state.mail_sender, mail)
     if payload.test_registration:
         user = await session.scalar(select(User).where(User.username == normalize_username(payload.username)))
         if user is None:
@@ -78,8 +90,41 @@ async def register(
     return {
         "status": "pending_verification",
         "challenge_id": challenge,
-        "expires_in": accounts.EMAIL_CHALLENGE_TTL,
+        "expires_in": verification.ttl_seconds(settings, verification.EMAIL),
     }
+
+
+@router.post("/register/verify-email", dependencies=[Depends(require_csrf)])
+async def verify_email(
+    payload: VerifyCodeRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    await rate_limit(request, "code.verify.ip.hour", subject_ip(request), settings.rate_code_verify, 3600)
+    user_id = await verification.verify_code(
+        session, settings, verification.EMAIL, payload.challenge_id, payload.code,
+    )
+    activated = await verification.activate_user(session, user_id)
+    await session.commit()
+    if not activated:
+        raise auth_error(400, "CODE_INVALID")
+    return {"status": "verified"}
+
+
+@router.post("/register/resend-code", status_code=202, dependencies=[Depends(require_csrf)])
+async def register_resend_code(
+    payload: ChallengeRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    await rate_limit(request, "code.resend.ip.hour", subject_ip(request), settings.rate_code_verify, 3600)
+    mail = await verification.resend_code(request, session, settings, verification.EMAIL, payload.challenge_id)
+    if mail is not None:
+        background_tasks.add_task(verification.deliver, request.app.state.mail_sender, mail)
+    return {"status": "accepted"}
 
 
 @router.get("/username-availability")
@@ -110,11 +155,29 @@ async def login(
     await rate_limit(request, "login.ip.15min", subject_ip(request), settings.rate_login_attempt, 900)
     user = await accounts.authenticate(request, session, settings, payload.identifier, payload.password)
     hasher = request.app.state.password_hasher
-    if user.role == "admin" or settings.auth_2fa_enabled:
-        raise auth_error(503, "AUTH_2FA_UNAVAILABLE")
     if hasher.check_needs_rehash(user.password_hash):
         user.password_hash = await run_in_threadpool(hasher.hash, payload.password)
 
+    if user.role == "admin" or settings.auth_2fa_enabled:
+        # The password is correct. No session exists until the emailed code is confirmed.
+        challenge, mail = await verification.start_login_challenge(request, session, settings, user)
+        background_tasks.add_task(verification.deliver, request.app.state.mail_sender, mail)
+        return {
+            "status": "2fa_required",
+            "challenge_id": challenge,
+            "expires_in": verification.ttl_seconds(settings, verification.LOGIN),
+        }
+    return await finish_login(request, response, background_tasks, session, settings, user)
+
+
+async def finish_login(
+    request: Request,
+    response: Response,
+    background_tasks: BackgroundTasks,
+    session: AsyncSession,
+    settings: Settings,
+    user: User,
+) -> dict:
     await sessions.issue_session(session, request, response, user, settings)
     completed = await onboarding_service.is_completed(session, user.id)
     if completed and request.app.state.onboarding_llm_gateway is not None:
@@ -123,6 +186,46 @@ async def login(
         "status": "authenticated",
         "user": accounts.public_user(user, onboarding_completed=completed),
     }
+
+
+@router.post("/login/verify", dependencies=[Depends(require_csrf)])
+async def login_verify(
+    payload: LoginVerifyRequest,
+    request: Request,
+    response: Response,
+    background_tasks: BackgroundTasks,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    await rate_limit(request, "code.verify.ip.hour", subject_ip(request), settings.rate_code_verify, 3600)
+    user_id = await verification.verify_code(
+        session, settings, verification.LOGIN, payload.challenge_id, payload.code,
+    )
+    await set_database_owner(session, user_id)
+    user = await session.scalar(select(User).where(User.id == user_id))
+    # The account may have been disabled between the password step and the code step.
+    if user is None or user.status != "active" or (
+        user.email_verified_at is None and not settings.allows_test_registration(subject_ip(request))
+    ):
+        await session.commit()
+        raise auth_error(400, "CHALLENGE_INVALID")
+    # payload.trust_device is accepted for the contract; trusted devices are a separate task.
+    return await finish_login(request, response, background_tasks, session, settings, user)
+
+
+@router.post("/login/resend-code", status_code=202, dependencies=[Depends(require_csrf)])
+async def login_resend_code(
+    payload: ChallengeRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    await rate_limit(request, "code.resend.ip.hour", subject_ip(request), settings.rate_code_verify, 3600)
+    mail = await verification.resend_code(request, session, settings, verification.LOGIN, payload.challenge_id)
+    if mail is not None:
+        background_tasks.add_task(verification.deliver, request.app.state.mail_sender, mail)
+    return {"status": "accepted"}
 
 
 @router.get("/me")

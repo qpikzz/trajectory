@@ -31,6 +31,7 @@ from .services.accounts import password_hasher
 from .services.documents import maintain_documents
 from .services.mail import create_mail_sender
 from .services.onboarding_seed import seed_onboarding
+from .services.verification import maintain_auth
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async with sessionmaker.begin() as session:
             await seed_onboarding(session)
         maintenance = asyncio.create_task(maintain_documents(sessionmaker, settings.storage_document_root))
+        auth_maintenance = asyncio.create_task(maintain_auth(sessionmaker, settings))
         provider = None
         try:
             if settings.gigachat_credentials.get_secret_value():
@@ -60,8 +62,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if provider is not None:
                 await provider.aclose()
             maintenance.cancel()
+            auth_maintenance.cancel()
             with suppress(asyncio.CancelledError):
                 await maintenance
+            with suppress(asyncio.CancelledError):
+                await auth_maintenance
             if onboarding_provider is not None:
                 await onboarding_provider.aclose()
             await engine.dispose()
