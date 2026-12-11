@@ -102,7 +102,8 @@ function TreeLevel({
         const isFolder = node.kind === 'folder'
         const isOpen = expanded.has(node.id)
         const name = node.name ?? t(node.name_key ?? 'storage.system.my_data')
-        const active = node.kind === 'note' && activePath === notePath(node.id)
+        const path = node.kind === 'note' && node.note_id ? notePath(node.note_id) : '/storage'
+        const active = node.kind === 'note' && Boolean(node.note_id) && activePath === path
         return (
           <li key={node.id} role="none">
             <div
@@ -131,8 +132,8 @@ function TreeLevel({
                 <span className="size-7 shrink-0" aria-hidden="true" />
               )}
               <a
-                href={isFolder ? '/storage' : notePath(node.id)}
-                onClick={(event) => handleLink(event, isFolder ? '/storage' : notePath(node.id), onNavigate, onAfterNavigate)}
+                href={path}
+                onClick={(event) => handleLink(event, path, onNavigate, onAfterNavigate)}
                 onDoubleClick={isFolder ? () => {
                   setExpanded((previous) => new Set(previous).add(node.id))
                 } : undefined}

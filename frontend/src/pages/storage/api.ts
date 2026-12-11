@@ -13,6 +13,7 @@ export interface StorageNode {
   version: number
   is_system: boolean
   document_id?: string
+  note_id?: string
 }
 
 export interface Quota {

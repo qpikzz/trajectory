@@ -177,6 +177,7 @@ async def create_note(
     if markdown_size_bytes(markdown) > settings.note_max_bytes:
         raise ApiError(413, "NOTE_TOO_LARGE", "notes.too_large")
     sanitized = sanitize_markdown(markdown)
+    await storage.lock_owner(session, user_id)
     await _validate_parent(session, settings, user_id, parent_id)
     await storage._assert_node_count(session, settings, user_id)
 
@@ -282,6 +283,7 @@ async def update_note(
     fields: dict,
     if_match: str | None,
 ) -> dict:
+    await storage.lock_owner(session, user_id)
     note = await require_note(session, user_id, note_id)
     if not if_match_matches(if_match, note_etag(note.id, note.version)):
         raise ApiError(409, "NOTE_VERSION_CONFLICT", "notes.version_conflict")
@@ -360,6 +362,7 @@ async def update_note(
 
 
 async def delete_note(session: AsyncSession, user_id: str, note_id: str) -> dict:
+    await storage.lock_owner(session, user_id)
     note = await require_note(session, user_id, note_id)
     timestamp = utcnow()
     note.deleted_at = timestamp
@@ -467,6 +470,7 @@ async def restore_version(
     version: int,
     if_match: str | None,
 ) -> dict:
+    await storage.lock_owner(session, user_id)
     note = await require_note(session, user_id, note_id)
     if not if_match_matches(if_match, note_etag(note.id, note.version)):
         raise ApiError(409, "NOTE_VERSION_CONFLICT", "notes.version_conflict")

@@ -6,7 +6,8 @@ import { StorageTree } from './StorageTree'
 
 function node(id: string, name: string) {
   return {
-    id,
+    id: `storage-${id}`,
+    note_id: id,
     kind: 'note' as const,
     name,
     name_key: null,
@@ -53,7 +54,7 @@ describe('StorageTree', () => {
     expect(await screen.findByText('Старая заметка')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
 
-    expect(await screen.findByText('Новая заметка')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Новая заметка' })).toHaveAttribute('href', '/notes/note-2')
     await waitFor(() => {
       expect(screen.queryByText('Старая заметка')).toBeNull()
     })
