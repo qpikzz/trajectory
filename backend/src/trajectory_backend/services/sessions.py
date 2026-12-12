@@ -150,9 +150,25 @@ async def revoke_session(
     await session.execute(update(ServerSession).where(
         ServerSession.id == record.id, ServerSession.user_id == record.user_id, ServerSession.revoked_at.is_(None)
     ).values(revoked_at=utcnow()))
+    # Logout revokes only the device represented by the current cookie; a missing/invalid
+    # device cookie is harmless.
+    device_token = token_hash(request.cookies.get(settings.trusted_device_cookie_name))
+    if device_token is not None:
+        from ..auth_models import TrustedDevice
+        await session.execute(update(TrustedDevice).where(
+            TrustedDevice.token_hash == device_token, TrustedDevice.user_id == record.user_id,
+            TrustedDevice.revoked_at.is_(None),
+        ).values(revoked_at=utcnow()))
     await session.commit()
     for name in (settings.session_cookie_name, settings.csrf_cookie_name, settings.trusted_device_cookie_name):
         response.delete_cookie(
             name, path="/", secure=settings.is_production, httponly=name != settings.csrf_cookie_name,
             samesite="lax",
         )
+
+
+async def revoke_all_for_user(session: AsyncSession, user_id: str) -> None:
+    await set_database_owner(session, user_id)
+    await session.execute(update(ServerSession).where(
+        ServerSession.user_id == user_id, ServerSession.revoked_at.is_(None),
+    ).values(revoked_at=utcnow()))

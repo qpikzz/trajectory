@@ -540,15 +540,15 @@ def test_login_code_emails_are_limited_per_hour(client, mail, two_factor):
     assert len(mail.codes("login_code")) == 5
 
 
-def test_trust_device_flag_is_ignored(client, mail, two_factor):
+def test_trust_device_flag_creates_device_and_skips_next_2fa(client, mail, two_factor):
     challenge = start_login(client, two_factor).json()["challenge_id"]
     response = post(client, "/login/verify", {
         "challenge_id": challenge, "code": last_code(mail, "login_code"), "trust_device": True,
     })
     assert response.status_code == 200
-    assert "td" not in client.cookies
+    assert "td" in client.cookies
     next_login = start_login(client, two_factor)
-    assert next_login.json()["status"] == "2fa_required"
+    assert next_login.json()["status"] == "authenticated"
 
 
 def test_admin_always_needs_the_second_factor(client, mail, seed_account):
