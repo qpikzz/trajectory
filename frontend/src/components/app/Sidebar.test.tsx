@@ -18,8 +18,7 @@ describe('Sidebar', () => {
     const modes = within(tabs).getAllByRole('tab')
     expect(modes).toHaveLength(3)
     expect(modes.every((tab) => tab.textContent === '')).toBe(true)
-    expect(tabs).toHaveClass('flex')
-    expect(tabs).not.toHaveClass('grid')
+    expect(tabs).toHaveClass('contents')
     expect(within(tabs).getByRole('tab', { name: 'Элементы' })).toHaveAttribute('aria-selected', 'true')
     expect(within(tabs).getByRole('tab', { name: 'Хранилище' })).toHaveAttribute('title', 'Хранилище')
 
@@ -41,6 +40,88 @@ describe('Sidebar', () => {
     expect(screen.queryByRole('link', { name: 'Предметы' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Достижения' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Профиль' })).toBeNull()
+  })
+
+  it('renders the four mode buttons in a single row at full width', () => {
+    const { container } = renderWithProviders(
+      <Sidebar activePath="/" onNavigate={vi.fn(() => true)} width={264} />,
+    )
+
+    const modes = container.querySelector<HTMLElement>('[data-sidebar-modes]')
+
+    expect(modes).toHaveAttribute('data-modes-layout', 'row')
+    expect(modes).toHaveClass('grid', 'grid-cols-4')
+    expect(modes?.querySelectorAll('button')).toHaveLength(4)
+  })
+
+  it('regroups the mode buttons into a 2x2 grid when the sidebar narrows', () => {
+    const { container } = renderWithProviders(
+      <Sidebar activePath="/" onNavigate={vi.fn(() => true)} width={210} />,
+    )
+
+    const modes = container.querySelector<HTMLElement>('[data-sidebar-modes]')
+
+    expect(modes).toHaveAttribute('data-modes-layout', 'two-column')
+    expect(modes).toHaveClass('grid', 'grid-cols-2')
+  })
+
+  it('stacks the mode buttons into one column with a separator when collapsed', () => {
+    const { container } = renderWithProviders(
+      <Sidebar
+        activePath="/"
+        collapsed
+        width={72}
+        onNavigate={vi.fn(() => true)}
+      />,
+    )
+
+    const modes = container.querySelector<HTMLElement>('[data-sidebar-modes]')
+
+    expect(modes).toHaveAttribute('data-modes-layout', 'column')
+    expect(modes).toHaveClass('flex', 'flex-col', 'items-center', 'border-b')
+    expect(modes?.querySelectorAll('button')).toHaveLength(4)
+    for (const button of modes?.querySelectorAll('button') ?? []) {
+      expect(button).toHaveClass('size-11')
+    }
+  })
+
+  it('expands the collapsed sidebar when a mode is selected', () => {
+    const onExpand = vi.fn()
+
+    renderWithProviders(
+      <Sidebar
+        activePath="/"
+        collapsed
+        width={72}
+        onNavigate={vi.fn(() => true)}
+        onExpand={onExpand}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Хранилище' }))
+    expect(onExpand).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('tab', { name: 'Хранилище' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+  })
+
+  it('keeps the active panel reachable from the collapsed rail', () => {
+    const onNavigate = vi.fn(() => true)
+    const { container } = renderWithProviders(
+      <Sidebar
+        activePath="/"
+        collapsed
+        width={72}
+        onNavigate={onNavigate}
+      />,
+    )
+
+    const rail = container.querySelector<HTMLElement>('[data-sidebar-rail]')
+    expect(rail?.querySelectorAll('a')).toHaveLength(3)
+
+    fireEvent.click(within(rail as HTMLElement).getByTitle('Расписание'))
+    expect(onNavigate).toHaveBeenCalledWith('/schedule')
   })
 
   it('marks items, labels and icons for content width measurement', () => {

@@ -323,6 +323,16 @@ export function useSidebarResize() {
     persist()
   }, [applyCollapsed, applyWidth, persist])
 
+  const expand = useCallback(() => {
+    if (!collapsedRef.current) {
+      return
+    }
+
+    applyCollapsed(false)
+    applyWidth(widthRef.current)
+    persist()
+  }, [applyCollapsed, applyWidth, persist])
+
   return {
     width,
     collapsed,
@@ -332,5 +342,6 @@ export function useSidebarResize() {
     onPointerDown,
     onKeyDown,
     onDoubleClick,
+    expand,
   }
 }
