@@ -1,19 +1,114 @@
 {
   "greeting": "欢迎回来，{name}",
   "greetingGuest": "欢迎回来",
-  "coins": "金币",
-  "tokens": "令牌余额",
-  "tokensHint": "令牌统计将在后续模块中添加。",
-  "plan": "计划",
-  "balance": "平衡",
-  "skills": "技能",
-  "planDescription": "连接学习计划后将显示每周图表和近期任务。",
-  "balanceDescription": "连接进度统计后将显示学习与休息的比例。",
-  "skillsDescription": "连接知识检查后将显示科目掌握度。",
-  "openPlan": "打开计划",
-  "openProgress": "打开进度",
-  "openSubjects": "打开科目",
-  "skeletonTitle": "正在加载卡片",
+  "daySummary": "你的一天",
   "errorTitle": "加载失败",
-  "errorDescription": "请稍后重试。"
+  "errorDescription": "请重试。",
+  "nextStep": {
+    "title": "下一步",
+    "onboardingTitle": "完成入门问卷",
+    "onboardingDescription": "回答问题，获取适合你的目标、节奏和建议。",
+    "onboardingAction": "填写问卷",
+    "subjectsTitle": "添加第一门科目",
+    "subjectsDescription": "课程表和计划需要先添加科目。",
+    "subjectsAction": "打开科目",
+    "scheduleTitle": "设置课程表",
+    "scheduleDescription": "添加学期和课程，让计划考虑你的上课时间。",
+    "scheduleAction": "打开日程",
+    "planTitle": "制定本周计划",
+    "planDescription": "把截止事项和空闲时间变成学习任务。",
+    "planAction": "打开计划",
+    "chatTitle": "继续与导师交流",
+    "chatDescription": "在聊天中讨论学习、计划或资料。",
+    "chatAction": "打开聊天"
+  },
+  "today": {
+    "title": "今天",
+    "tasks": "任务",
+    "deadlines": "近期截止事项",
+    "rest": "休息时段",
+    "noTasks": "今天没有任务。",
+    "noDeadlines": "没有近期截止事项。",
+    "noRest": "没有休息时段。",
+    "openPlan": "打开计划",
+    "openSchedule": "打开日程",
+    "statusTodo": "已计划",
+    "statusDone": "已完成",
+    "planError": "无法加载任务。",
+    "scheduleError": "无法加载截止事项。",
+    "taskCount": {
+      "one": "{count} 个任务",
+      "few": "{count} 个任务",
+      "many": "{count} 个任务",
+      "other": "{count} 个任务"
+    },
+    "deadlineCount": {
+      "one": "{count} 个截止事项",
+      "few": "{count} 个截止事项",
+      "many": "{count} 个截止事项",
+      "other": "{count} 个截止事项"
+    },
+    "overdueCount": {
+      "one": "已逾期 {count} 个截止事项",
+      "few": "已逾期 {count} 个截止事项",
+      "many": "已逾期 {count} 个截止事项",
+      "other": "已逾期 {count} 个截止事项"
+    },
+    "minutes": {
+      "one": "{count} 分钟",
+      "few": "{count} 分钟",
+      "many": "{count} 分钟",
+      "other": "{count} 分钟"
+    }
+  },
+  "quick": {
+    "title": "快捷操作",
+    "chat": "打开聊天",
+    "note": "新建笔记",
+    "upload": "上传文件",
+    "check": "知识检查"
+  },
+  "stats": {
+    "title": "统计",
+    "open": "打开统计",
+    "streak": "连续天数",
+    "weekly": "本周完成率",
+    "mastery": "主题覆盖率",
+    "tokens": "剩余令牌",
+    "tokensOf": "剩余 {remaining}，共 {limit}",
+    "tokensUnlimited": "无限制",
+    "noData": "暂无数据。",
+    "chartLabel": "每日完成情况",
+    "chartEmpty": "暂无本周完成数据。",
+    "daySummary": "{day}：{done}/{planned} 分钟",
+    "done": "已完成",
+    "remaining": "剩余",
+    "summaryError": "无法加载统计。"
+  },
+  "continue": {
+    "title": "继续学习",
+    "lastNote": "最近的笔记",
+    "mentorChat": "导师聊天",
+    "empty": "从笔记或聊天开始。",
+    "open": "继续",
+    "createNote": "新建笔记",
+    "startChat": "打开聊天"
+  },
+  "profile": {
+    "title": "个人资料",
+    "open": "打开个人资料",
+    "goal": "目标",
+    "interest": "兴趣",
+    "noGoal": "尚未确定目标",
+    "noInterest": "尚未选择兴趣",
+    "plan": {
+      "free": "免费版",
+      "plus": "Plus",
+      "pro": "Pro"
+    }
+  },
+  "a11y": {
+    "retrySuccess": "数据已更新。",
+    "widgetError": "该模块不可用。"
+  }
 }

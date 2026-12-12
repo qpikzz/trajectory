@@ -140,6 +140,28 @@ function interpolate(message: string, params?: TranslationParams): string {
   )
 }
 
+function isPluralTable(value: unknown): value is Record<string, string> {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.values(value).every((entry) => typeof entry === 'string')
+  )
+}
+
+function pluralMessage(
+  locale: Locale,
+  table: Record<string, string>,
+  params?: TranslationParams,
+): string | undefined {
+  if (typeof params?.count !== 'number') {
+    return undefined
+  }
+
+  const category = new Intl.PluralRules(locale).select(params.count)
+  return table[category] ?? table.other
+}
+
 export function translate(
   locale: Locale,
   key: string,
@@ -150,6 +172,15 @@ export function translate(
     ?? readPath(authEntryCatalogs[locale], segments)
   const fallbackMessage = readPath(catalogs.ru, segments)
     ?? readPath(authEntryCatalogs.ru, segments)
+
+  if (isPluralTable(localMessage) || isPluralTable(fallbackMessage)) {
+    const table = isPluralTable(localMessage) ? localMessage : fallbackMessage
+    const message = pluralMessage(locale, table as Record<string, string>, params)
+    if (message !== undefined) {
+      return interpolate(message, params)
+    }
+  }
+
   const message =
     typeof localMessage === 'string'
       ? localMessage

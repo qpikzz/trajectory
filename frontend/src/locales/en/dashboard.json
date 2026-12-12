@@ -1,19 +1,114 @@
 {
   "greeting": "Welcome back, {name}",
   "greetingGuest": "Welcome back",
-  "coins": "Coins",
-  "tokens": "Token balance",
-  "tokensHint": "Token tracking will be added in upcoming blocks.",
-  "plan": "Plan",
-  "balance": "Balance",
-  "skills": "Skills",
-  "planDescription": "The weekly chart and upcoming tasks will appear once the study plan is connected.",
-  "balanceDescription": "The balance of study and rest will appear once progress tracking is connected.",
-  "skillsDescription": "Subject mastery tiles will appear once knowledge checks are connected.",
-  "openPlan": "Open plan",
-  "openProgress": "Open progress",
-  "openSubjects": "Open subjects",
-  "skeletonTitle": "Loading card",
+  "daySummary": "Your day",
   "errorTitle": "Could not load",
-  "errorDescription": "Please try again later."
+  "errorDescription": "Please try again.",
+  "nextStep": {
+    "title": "Next step",
+    "onboardingTitle": "Finish onboarding",
+    "onboardingDescription": "Answer the questions to get a goal, pace and advice tailored to you.",
+    "onboardingAction": "Fill in onboarding",
+    "subjectsTitle": "Add your first subject",
+    "subjectsDescription": "Subjects are needed for the schedule and study plan.",
+    "subjectsAction": "Open subjects",
+    "scheduleTitle": "Set up your schedule",
+    "scheduleDescription": "Add a semester and classes so the plan respects your lessons.",
+    "scheduleAction": "Open schedule",
+    "planTitle": "Build your week plan",
+    "planDescription": "Turn deadlines and free time into study tasks.",
+    "planAction": "Open plan",
+    "chatTitle": "Continue with your mentor",
+    "chatDescription": "Discuss your studies, plan or materials in the chat.",
+    "chatAction": "Open chat"
+  },
+  "today": {
+    "title": "Today",
+    "tasks": "Tasks",
+    "deadlines": "Upcoming deadlines",
+    "rest": "Rest windows",
+    "noTasks": "No tasks for today.",
+    "noDeadlines": "No upcoming deadlines.",
+    "noRest": "No rest windows.",
+    "openPlan": "Open plan",
+    "openSchedule": "Open schedule",
+    "statusTodo": "Planned",
+    "statusDone": "Done",
+    "planError": "Could not load tasks.",
+    "scheduleError": "Could not load deadlines.",
+    "taskCount": {
+      "one": "{count} task",
+      "few": "{count} tasks",
+      "many": "{count} tasks",
+      "other": "{count} tasks"
+    },
+    "deadlineCount": {
+      "one": "{count} deadline",
+      "few": "{count} deadlines",
+      "many": "{count} deadlines",
+      "other": "{count} deadlines"
+    },
+    "overdueCount": {
+      "one": "{count} overdue deadline",
+      "few": "{count} overdue deadlines",
+      "many": "{count} overdue deadlines",
+      "other": "{count} overdue deadlines"
+    },
+    "minutes": {
+      "one": "{count} minute",
+      "few": "{count} minutes",
+      "many": "{count} minutes",
+      "other": "{count} minutes"
+    }
+  },
+  "quick": {
+    "title": "Quick actions",
+    "chat": "Open chat",
+    "note": "Create a note",
+    "upload": "Upload a file",
+    "check": "Knowledge check"
+  },
+  "stats": {
+    "title": "Statistics",
+    "open": "Open statistics",
+    "streak": "Day streak",
+    "weekly": "Weekly completion",
+    "mastery": "Topic coverage",
+    "tokens": "Tokens left",
+    "tokensOf": "{remaining} of {limit}",
+    "tokensUnlimited": "No limit",
+    "noData": "No data yet.",
+    "chartLabel": "Completion by day",
+    "chartEmpty": "No weekly completion data yet.",
+    "daySummary": "{day}: {done} of {planned} min",
+    "done": "Done",
+    "remaining": "Remaining",
+    "summaryError": "Could not load statistics."
+  },
+  "continue": {
+    "title": "Continue learning",
+    "lastNote": "Latest note",
+    "mentorChat": "Mentor chat",
+    "empty": "Start with a note or a chat.",
+    "open": "Continue",
+    "createNote": "Create a note",
+    "startChat": "Open chat"
+  },
+  "profile": {
+    "title": "Profile",
+    "open": "Open profile",
+    "goal": "Goal",
+    "interest": "Interest",
+    "noGoal": "Goal is not defined yet",
+    "noInterest": "No interest selected",
+    "plan": {
+      "free": "Free",
+      "plus": "Plus",
+      "pro": "Pro"
+    }
+  },
+  "a11y": {
+    "retrySuccess": "Data refreshed.",
+    "widgetError": "The widget is unavailable."
+  }
 }
