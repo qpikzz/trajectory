@@ -128,7 +128,7 @@
 - Ошибки: `401 INVALID_CREDENTIALS` (всегда один текст), `429 LOGIN_LOCKED`, `429 RATE_LIMITED`, `422 VALIDATION_ERROR`.
 - 2FA требуется всегда для `admin` и для обычных пользователей при `AUTH_2FA_ENABLED=true`. После верного пароля создаётся `login_challenge`, на почту уходит письмо `login_code`, ответ `2fa_required` без сессии и без cookie. При `AUTH_2FA_ENABLED=false` обычный пользователь получает `authenticated` сразу.
 - Выдача кода входа входит в лимит `RATE_CODE_SEND` (5 писем в час на пользователя); при превышении `429 RATE_LIMITED`.
-- Доверенные устройства (`trusted_devices`, cookie `td`) в этой версии не реализованы: 2FA запрашивается при каждом входе. Реализация вынесена в отдельную задачу.
+- При валидном cookie доверенного устройства обычного пользователя шаг 2 пропускается. Устройство не действует для admin.
 
 ## POST /api/v1/auth/login/verify
 
@@ -140,9 +140,9 @@
 |---|---|---|
 | `challenge_id` | string | обязателен |
 | `code` | string | ровно 6 ASCII-цифр |
-| `trust_device` | boolean | по умолчанию `false`; принимается, но пока игнорируется (доверенные устройства не реализованы) |
+| `trust_device` | boolean | по умолчанию `false`; при `true` после успешного кода создаёт/обновляет доверенное устройство |
 
-- Ответ `200`: та же схема `user`, что выше; `Set-Cookie` сессии и CSRF. Cookie `td` не выдаётся.
+- Ответ `200`: та же схема `user`, что выше; `Set-Cookie` сессии и CSRF. При `trust_device=true` также выдаётся HttpOnly cookie `td` (в production `__Host-td`) на 30 дней.
 - Код одноразовый, `challenge_id` одноразовый. Идентификатор выдаётся только после верного пароля, поэтому для неизвестного, истёкшего или уже использованного `challenge_id` возвращается `400 CHALLENGE_INVALID`, для неверного кода при действующем challenge — `400 CODE_INVALID`.
 - Ошибки: `400 CODE_INVALID`, `429 CODE_ATTEMPTS_EXCEEDED`, `400 CHALLENGE_INVALID`, `429 RATE_LIMITED`, `403 CSRF_INVALID`, `422 VALIDATION_ERROR`.
 
@@ -216,8 +216,16 @@
 - Доступ: anonymous.
 - Лимит: `RATE_PASSWORD_FORGOT` (5/час на IP, 3/час на адрес).
 - Запрос: `email` string (нормализация как при регистрации).
-- Ответ `202`: `{"status": "accepted"}` независимо от существования аккаунта.
+- Ответ `202`: `{"status": "accepted", "challenge_id": "opaque-token", "expires_in": 600}` независимо от существования аккаунта. Для неизвестного email `challenge_id` — фиктивный, письмо не отправляется.
 - Ошибки: `422 EMAIL_INVALID`, `422 EMAIL_DOMAIN_NOT_ALLOWED`, `429 RATE_LIMITED`.
+
+## PUT /api/v1/auth/password
+
+- Доступ: `user`, `admin`; CSRF обязателен.
+- Запрос: `current_password`, `new_password`, `new_password_confirm`.
+- Действие: проверяет текущий пароль, меняет его, отзывает все сессии и доверенные устройства и ставит письмо `password_changed`.
+- Ответ `200`: `{"status": "password_changed"}`. Cookie текущей сессии удаляются.
+- Ошибки: `401 INVALID_CREDENTIALS`, `422 PASSWORD_WEAK`, `422 PASSWORD_MISMATCH`, `403 CSRF_INVALID`.
 
 ## POST /api/v1/auth/password/verify-code
 

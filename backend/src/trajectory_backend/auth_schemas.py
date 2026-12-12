@@ -41,5 +41,20 @@ class VerifyCodeRequest(ChallengeRequest):
 
 
 class LoginVerifyRequest(VerifyCodeRequest):
-    # Accepted for the contract; trusted devices are not implemented yet and the flag is ignored.
     trust_device: bool = False
+
+
+class PasswordForgotRequest(AuthRequest):
+    email: str = Field(max_length=254)
+
+
+class PasswordResetRequest(AuthRequest):
+    reset_token: str = Field(min_length=1, max_length=128, repr=False)
+    new_password: str = Field(max_length=128, repr=False)
+    new_password_confirm: str = Field(max_length=128, repr=False)
+
+
+class PasswordChangeRequest(AuthRequest):
+    current_password: str = Field(max_length=128, repr=False)
+    new_password: str = Field(max_length=128, repr=False)
+    new_password_confirm: str = Field(max_length=128, repr=False)

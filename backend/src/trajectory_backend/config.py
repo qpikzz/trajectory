@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     auth_code_resend_seconds: PositiveInt = 60
     auth_code_max_per_hour: PositiveInt = 5
     auth_login_challenge_ttl_min: PositiveInt = 10
+    auth_trusted_device_days: PositiveInt = 30
+    auth_reset_token_ttl_min: PositiveInt = 15
+    rate_password_forgot: PositiveInt = 5
+    rate_password_forgot_email: PositiveInt = 3
     auth_pending_ttl_hours: PositiveInt = 24
     auth_pd_document_version: str = "v0.1"
     auth_terms_document_version: str = "v0.1"

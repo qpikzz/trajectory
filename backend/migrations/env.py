@@ -12,7 +12,9 @@ from trajectory_backend.auth_models import (
     Consent,
     EmailVerificationChallenge,
     LoginChallenge,
+    PasswordResetChallenge,
     ServerSession,
+    TrustedDevice,
     User,
 )
 from trajectory_backend.chat_models import Chat, Message
@@ -39,7 +41,8 @@ AUTH_TABLES = {
     model.__tablename__
     for model in (
         User, Consent, AgeVerificationToken, EmailVerificationChallenge, LoginChallenge,
-        AuthAttemptState, AuthRateCounter, ServerSession, AdminBootstrapMarker,
+        AuthAttemptState, AuthRateCounter, ServerSession, TrustedDevice,
+        PasswordResetChallenge, AdminBootstrapMarker,
     )
 }
 ONBOARDING_TABLES = {
