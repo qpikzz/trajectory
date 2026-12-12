@@ -22,6 +22,7 @@ export function ResizableSidebar(props: ResizableSidebarProps) {
     onPointerDown,
     onKeyDown,
     onDoubleClick,
+    expand,
   } = useSidebarResize()
 
   const interactive = isResizing
@@ -34,6 +35,7 @@ export function ResizableSidebar(props: ResizableSidebarProps) {
         collapsed={collapsed}
         width={renderedWidth}
         resizing={isResizing}
+        onExpand={expand}
       />
 
       <div
