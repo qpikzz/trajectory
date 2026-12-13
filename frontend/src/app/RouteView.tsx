@@ -10,6 +10,8 @@ import { noteIdFromPath } from '../pages/app/note-path'
 import { SectionPlaceholderPage } from '../pages/app/SectionPlaceholderPage'
 import { LoginPage } from '../pages/auth/LoginPage'
 import { RegisterPage } from '../pages/auth/RegisterPage'
+import { TwoFactorPage } from '../pages/auth/TwoFactorPage'
+import { VerifyEmailPage } from '../pages/auth/VerifyEmailPage'
 import { OnboardingPage } from '../pages/onboarding/OnboardingPage'
 import { WeeklyPlanPage } from '../pages/plan/WeeklyPlanPage'
 import { ProfilePage } from '../pages/profile/ProfilePage'
@@ -57,7 +59,9 @@ function RouteContent({ route }: { route: RouteDefinition }) {
   }
 
   if (route.id === 'login') return <LoginPage />
+  if (route.id === 'login-2fa') return <TwoFactorPage />
   if (route.id === 'register') return <RegisterPage />
+  if (route.id === 'verify-email') return <VerifyEmailPage />
   if (route.id === 'privacy' || route.id === 'terms') {
     return (
       <Suspense fallback={<AppLoading />}>

@@ -191,7 +191,13 @@ describe('public authentication routes', () => {
   it('keeps the password controls independent and submits versioned consents into pending state', async () => {
     const fetchMock = setup('/register', (url) => {
       if (url.endsWith('/age-check')) return Response.json({ eligible: true, age_token: 'age-fixture' })
-      if (url.endsWith('/register')) return Response.json({ status: 'pending_verification' }, { status: 202 })
+      if (url.endsWith('/register')) {
+        return Response.json({
+          status: 'pending_verification',
+          challenge_id: 'registration-challenge',
+          expires_in: 600,
+        }, { status: 202 })
+      }
       return legalReply(url)
     })
     await reachAccountStep()
@@ -217,7 +223,8 @@ describe('public authentication routes', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /Принимаю пользовательское соглашение/ }))
     submit('Зарегистрироваться')
 
-    await screen.findByRole('heading', { name: 'Аккаунт ожидает подтверждения' })
+    await screen.findByRole('heading', { name: 'Проверьте почту' })
+    expect(window.location.pathname).toBe('/register/verify')
     const sent = fetchMock.mock.calls.find(([url]) => url.endsWith('/register'))?.[1]
     expect(JSON.parse(sent?.body as string)).toMatchObject({
       age_token: 'age-fixture', username: 'fresh_student', password: secret, password_confirm: secret,

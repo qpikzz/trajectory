@@ -45,6 +45,8 @@ describe('resolveRoute', () => {
 
   it('allows anonymous access to public routes', () => {
     expect(resolveRoute('/login', anonymous).kind).toBe('render')
+    expect(resolveRoute('/login/2fa', anonymous).kind).toBe('render')
+    expect(resolveRoute('/register/verify', anonymous).kind).toBe('render')
   })
 
   it('renders app sections for an authenticated user', () => {
