@@ -147,8 +147,20 @@ class Settings(BaseSettings):
     chat_message_max_chars: PositiveInt = 4000
     chat_context_window: PositiveInt = 12
     chat_max_output_tokens: PositiveInt = 800
+    chat_summary_max_chars: PositiveInt = 1200
     rate_chat_message: PositiveInt = 20
     chat_crisis_contacts: dict[str, tuple[str, ...]] = {}
+
+    gigachat_embeddings_url: str = "https://gigachat.devices.sberbank.ru/api/v1/embeddings"
+    gigachat_embedding_model: str = "EmbeddingsGigaR"
+    indexing_budget_free: PositiveInt = 200_000
+    indexing_budget_plus: PositiveInt = 600_000
+    indexing_budget_pro: PositiveInt = 1_000_000
+    rag_fragment_limit: PositiveInt = 6
+    rag_candidate_limit: PositiveInt = 2000
+    rag_max_chunks_per_document: PositiveInt = 3
+    rag_index_max_chunks: PositiveInt = 64
+    rag_min_score: float = Field(default=0.05, ge=0.0, le=1.0)
 
     schedule_timezone: str = "Europe/Moscow"
     schedule_max_range_days: PositiveInt = 31

@@ -54,13 +54,15 @@ async def send(
     await session.commit()
     if len(payload.content) <= settings.chat_message_max_chars and screen_input(payload.content) != "crisis":
         await rate_limit(request, "chat.message", user_id, settings.rate_chat_message, 60)
+    gateway = getattr(request.app.state, "llm_gateway", None)
     if provider is None:
         provider = chats.gateway_provider(
-            getattr(request.app.state, "llm_gateway", None), user_id, settings.chat_max_output_tokens,
+            gateway, user_id, settings.chat_max_output_tokens,
         )
     user_message, assistant_message = await chats.send_message(
         session, chat, payload.content, settings, provider,
         request_locale(request.headers.get("Accept-Language", "")),
+        gateway,
     )
     await session.commit()
     return MessageExchange(
