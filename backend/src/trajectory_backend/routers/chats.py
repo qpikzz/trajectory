@@ -19,7 +19,7 @@ router = APIRouter(prefix="/api/v1/chats", tags=["chats"])
 async def list_chats(
     request: Request,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ):
     chat = await chats.ensure_mentor_chat(session, user_id, request_locale(request.headers.get("Accept-Language", "")))
     await session.commit()
@@ -33,7 +33,7 @@ async def history(
     before: str | None = None,
     after: str | None = None,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> MessageHistory:
     chat = await chats.require_owned_chat(session, user_id, chat_id)
     return await chats.message_history(session, chat, limit, before, after)
@@ -45,7 +45,7 @@ async def send(
     chat_id: str,
     payload: MessageRequest,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
     provider: chats.MentorProvider | None = Depends(chats.get_mentor_provider),
 ) -> MessageExchange:
@@ -73,7 +73,7 @@ async def send(
 async def delete(
     chat_id: str,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> None:
     await chats.require_owned_chat(session, user_id, chat_id)
     raise ApiError(409, "MENTOR_DELETE_FORBIDDEN", "chat.mentor_delete_forbidden")
