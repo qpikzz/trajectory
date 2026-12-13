@@ -33,6 +33,7 @@ from ..onboarding_models import (
     StudentType,
     UserGoal,
 )
+from .system_files import sync_onboarding_files
 
 ANSWER_FIELDS = (
     "who_type",
@@ -622,6 +623,7 @@ async def complete(session: AsyncSession, settings: Settings, user_id: str) -> d
     progress.updated_at = now
     await _classify_fallback(session, user_id, answers, now)
     await session.flush()
+    await sync_onboarding_files(session, user_id, settings.app_default_locale)
     return {"status": "completed", "onboarding_completed_at": _iso(now)}
 
 

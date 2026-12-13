@@ -19,6 +19,7 @@ from ..onboarding_llm_models import LLMCache, OnboardingClarification, Onboardin
 from ..onboarding_models import InterestArea, OnboardingAnswers, OnboardingProgress, StudentProfile
 from ..onboarding_schemas import ClassificationResult, ClarificationResult, GoalSuggestionsResult
 from . import onboarding
+from .system_files import sync_onboarding_files
 from .auth_rate import auth_digest
 from .documents import lock_owner
 
@@ -398,6 +399,8 @@ async def update_classification(llm: OnboardingLLM, *, after_login: bool = False
             current, latest = await input_for_attempt(session, llm.owner)
             if current.status == "completed" and current.attempt == attempt and latest.updated_at == change:
                 await persist_classification(session, llm.owner, utcnow(), result)
+                await session.flush()
+                await sync_onboarding_files(session, llm.owner, llm.settings.app_default_locale)
                 await session.commit()
     except (ApiError, SQLAlchemyError):
         logger.info("onboarding.llm_fallback", extra={"onboarding_task": "classification"})

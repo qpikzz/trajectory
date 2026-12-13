@@ -3,11 +3,12 @@ from __future__ import annotations
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import Settings
 from ..deps import get_current_user_id, get_session, get_settings, require_csrf
+from ..mentor_locale import request_locale
 from ..schemas import NodeCreate, NodeUpdate
 from ..services import storage as storage_service
 
@@ -37,6 +38,7 @@ async def search_storage(
 
 @router.get("/tree")
 async def get_tree(
+    request: Request,
     parent_id: UUID | None = Query(default=None),
     include_system: bool = Query(default=True),
     user_id: str = Depends(get_current_user_id),
@@ -49,6 +51,7 @@ async def get_tree(
         user_id,
         str(parent_id) if parent_id else None,
         include_system,
+        request_locale(request.headers.get("Accept-Language", "")),
     )
 
 
