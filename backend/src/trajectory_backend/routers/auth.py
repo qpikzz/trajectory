@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+from uuid import UUID
+
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from ..auth_models import PasswordResetChallenge, TrustedDevice, User
+from ..auth_models import PasswordResetChallenge, ServerSession, TrustedDevice, User
 from ..auth_schemas import (
     AgeCheckRequest,
     ChallengeRequest,
@@ -356,3 +358,54 @@ async def trusted_device_delete(device_id: str, request: Request, session: Async
     ).values(revoked_at=utcnow()))
     if not changed.rowcount:
         raise auth_error(404, "NOT_FOUND")
+
+
+@router.get("/sessions")
+async def list_sessions(
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    current, user = await sessions.active_session(request, session, touch=False)
+    await rate_limit(request, "session.read", user.id, settings.rate_session_read, 60)
+    records = await sessions.list_active_sessions(session, user, settings)
+    return {"sessions": [{
+        "id": record.id, "current": record.id == current.id,
+        "created_at": verification.as_utc(record.created_at).isoformat(),
+        "last_seen_at": verification.as_utc(record.last_seen_at).isoformat(),
+        "user_agent": sessions.user_agent_summary(record.user_agent_raw),
+        "ip_truncated": record.ip_truncated,
+    } for record in records]}
+
+
+@router.delete("/sessions/{session_id}", status_code=204, dependencies=[Depends(require_csrf)])
+async def delete_session(
+    session_id: UUID,
+    request: Request,
+    response: Response,
+    session: AsyncSession = Depends(get_session, scope="function"),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    current, user = await sessions.active_session(request, session, touch=False)
+    if current.id == str(session_id):
+        await sessions.revoke_session(request, response, session, settings)
+        return
+    revoked = await session.execute(update(ServerSession).where(
+        ServerSession.id == str(session_id), ServerSession.user_id == user.id,
+        ServerSession.revoked_at.is_(None),
+    ).values(revoked_at=utcnow()).returning(ServerSession.id))
+    if revoked.scalar_one_or_none() is None:
+        raise auth_error(404, "NOT_FOUND")
+
+
+@router.post("/logout-all", status_code=204, dependencies=[Depends(require_csrf)])
+async def logout_all(
+    request: Request,
+    response: Response,
+    session: AsyncSession = Depends(get_session, scope="function"),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    _, user = await sessions.active_session(request, session, touch=False)
+    await sessions.revoke_all_for_user(session, user.id)
+    await trusted_devices.revoke_all(session, user.id)
+    sessions.clear_auth_cookies(response, settings)

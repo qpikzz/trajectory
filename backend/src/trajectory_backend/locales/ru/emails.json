@@ -23,5 +23,15 @@
     "subject": "Попытка регистрации — trajectory",
     "text": "Здравствуйте!\n\nНа этот адрес попытались зарегистрировать новый аккаунт trajectory.\n\nАккаунт не создан: адрес уже используется. Если это были не вы, ничего делать не нужно. Если вы забыли пароль, воспользуйтесь восстановлением доступа.\n\ntrajectory",
     "html": "<!doctype html>\n<html lang=\"ru\">\n<body style=\"margin:0;padding:24px;background:#f4f6fb;font-family:Arial,Helvetica,sans-serif;color:#1f2937;\">\n<div style=\"max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px;\">\n<p style=\"margin:0 0 16px;font-size:16px;\">Здравствуйте!</p>\n<p style=\"margin:0 0 16px;font-size:16px;\">На этот адрес попытались зарегистрировать новый аккаунт trajectory.</p>\n<p style=\"margin:0;font-size:14px;line-height:1.5;color:#4b5563;\">Аккаунт не создан: адрес уже используется. Если это были не вы, ничего делать не нужно. Если вы забыли пароль, воспользуйтесь восстановлением доступа.</p>\n</div>\n<p style=\"max-width:480px;margin:16px auto 0;font-size:12px;color:#6b7280;text-align:center;\">trajectory</p>\n</body>\n</html>"
+  },
+  "email_change_code": {
+    "subject": "Код для смены почты — trajectory",
+    "text": "Код подтверждения смены почты: $code. Он действует $ttl_minutes мин.",
+    "html": "<p>Код подтверждения смены почты: $code. Он действует $ttl_minutes мин.</p>"
+  },
+  "email_changed": {
+    "subject": "Почта изменена — trajectory",
+    "text": "Адрес электронной почты аккаунта trajectory изменён. Если это сделали не вы, обратитесь в поддержку.",
+    "html": "<p>Адрес электронной почты аккаунта trajectory изменён. Если это сделали не вы, обратитесь в поддержку.</p>"
   }
 }
