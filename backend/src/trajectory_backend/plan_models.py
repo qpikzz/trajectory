@@ -16,6 +16,7 @@ class StudyPlan(Base):
     __tablename__ = "study_plan"
     __table_args__ = (
         UniqueConstraint("user_id", "horizon", "start_date", name="study_plan_owner_horizon"),
+        UniqueConstraint("id", "user_id", name="study_plan_owner_key"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
