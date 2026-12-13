@@ -15,12 +15,13 @@ from ..db import insert_with_conflict_handling
 from ..errors import ApiError, not_found, validation_error
 from ..llm_gateway import LLMConfigurationError, LLMGatewayError, SecretScrubber
 from ..mentor_locale import TEXT, Locale, greeting
-from ..mentor_prompts import SYSTEM_PROMPT, delimit_mentor_data
+from ..mentor_prompts import build_system_prompt, delimit_mentor_data, select_topic
 from ..mentor_safety import local_reply, log_event, screen_input, screen_output
 from ..models import utcnow
+from ..agent_models import AgentPersonalization
 from ..onboarding_models import StudentProfile
 from .onboarding import summary
-from . import rag
+from . import agent_tools, rag
 
 
 @dataclass(frozen=True, repr=False)
@@ -35,6 +36,8 @@ class MentorContext:
     locale: Locale = "ru"
     summary: str | None = None
     rag_fragments: tuple[dict, ...] = ()
+    topic: str = "general"
+    personalization: str | None = None
 
 
 MentorProvider = Callable[[MentorContext, str], Awaitable[MentorReply]]
@@ -74,7 +77,8 @@ def gateway_provider(gateway, user_id: str, max_tokens: int) -> MentorProvider |
         })
         try:
             result = await gateway.complete(
-                SYSTEM_PROMPT, payload, "mentor_chat", max_tokens, user_id=user_id,
+                build_system_prompt(context.topic, context.personalization),
+                payload, "mentor_chat", max_tokens, user_id=user_id,
             )
         except LLMGatewayError as error:
             raise ApiError(error.http_status, error.code, error.message_key) from None
@@ -157,7 +161,10 @@ async def send_message(
     if action is not None:
         category = {"crisis": "self_harm", "refusal": "prompt_injection", "warning": "profanity"}[action]
         log_event(action, "input", category=category)
-        return await save_exchange(session, chat, content, local_reply(action, locale, settings.chat_crisis_contacts))
+        user_message, assistant_message = await save_exchange(
+            session, chat, content, local_reply(action, locale, settings.chat_crisis_contacts),
+        )
+        return user_message, assistant_message, None
     if provider is None:
         raise ApiError(502, "LLM_PROVIDER_UNAVAILABLE", "llm.provider_unavailable")
 
@@ -178,6 +185,12 @@ async def send_message(
         if older else None
     )
     fragments = await rag.search(session, settings, chat.user_id, content, gateway=gateway)
+    personalization_row = await session.get(AgentPersonalization, chat.user_id)
+    personalization = None
+    if personalization_row is not None:
+        personalization = "\n".join(
+            part for part in (personalization_row.description, personalization_row.preferences) if part
+        ) or None
     local_responses = {
         local_reply(action, language, settings.chat_crisis_contacts)
         for language in TEXT
@@ -198,6 +211,8 @@ async def send_message(
         locale=locale,
         summary=summary_text,
         rag_fragments=tuple(fragments),
+        topic=select_topic(content),
+        personalization=personalization,
     )
     try:
         reply = MentorReply.model_validate(await provider(context, content))
@@ -209,7 +224,30 @@ async def send_message(
     if not screen_output(reply_content, scrubber):
         log_event("refusal", "output", category="private_content")
         reply_content = local_reply("refusal", locale, settings.chat_crisis_contacts)
-    return await save_exchange(session, chat, content, reply_content)
+    user_message, assistant_message = await save_exchange(session, chat, content, reply_content)
+
+    action_view = None
+    if settings.agent_tools_enabled and gateway is not None and hasattr(gateway, "structured_complete"):
+        tainted = any(fragment.get("tainted") for fragment in fragments)
+        try:
+            decision = await agent_tools.decide(
+                gateway, settings, chat.user_id, content,
+                {
+                    "student_type": context.student_type,
+                    "goal": context.goal,
+                    "interests": list(context.interests),
+                    "rag_documents": [fragment["document_name"] for fragment in fragments],
+                },
+                tainted,
+            )
+            if decision is not None:
+                action_view = await agent_tools.execute(
+                    session, settings, chat, decision,
+                    tainted=tainted, message_id=assistant_message.id, gateway=gateway,
+                )
+        except Exception:
+            action_view = None
+    return user_message, assistant_message, action_view
 
 
 async def save_exchange(

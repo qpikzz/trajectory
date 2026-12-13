@@ -129,3 +129,16 @@ L0 и L1 хранятся в `backend/src/trajectory_backend/mentor_prompts.py`;
 профиль и история сериализуются в JSON внутри `<mentor_data>`, отдельным
 сообщением в роли пользователя. Угловые скобки в самих данных экранируются.
 Вызовы инструментов в базовом чате отсутствуют.
+
+## Реализация BE-11-08-003
+
+- `mentor_prompts.py` содержит L2-шаблоны (`general`, `math`, `programming`, `science`,
+  `humanities`, `exam`, `planning`), выбор темы по ключевым словам и L3-валидатор.
+  L3 передаётся в `<l3>` и не считается инструкцией.
+- `services/agent_tools.py` реализует whitelist из восьми инструментов, Pydantic-валидацию
+  аргументов, owner-scoped доступ и журнал `agent_action`.
+- Tainted-запись создаёт `proposed`-действие и `agent_action_confirmation`; подтверждение
+  и откат доступны через `POST /chats/{id}/agent-actions/{action_id}/confirm|rollback`.
+- `edit_plan` применяет не более `PLAN_AGENT_IMMEDIATE_EDIT_LIMIT` изменений сразу;
+  большее число требует подтверждения. Закреплённые задачи не меняются.
+- `get_mastery` возвращает пустой список до реализации knowledge-check.

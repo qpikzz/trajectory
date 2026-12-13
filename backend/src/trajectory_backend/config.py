@@ -162,6 +162,15 @@ class Settings(BaseSettings):
     rag_index_max_chunks: PositiveInt = 64
     rag_min_score: float = Field(default=0.05, ge=0.0, le=1.0)
 
+    agent_tools_enabled: bool = True
+    tools_calls_per_message: PositiveInt = 1
+    tool_rate_per_hour: PositiveInt = 60
+    tool_write_rate_per_hour: PositiveInt = 20
+    plan_agent_immediate_edit_limit: PositiveInt = 3
+    personalization_tokens: PositiveInt = 200
+    description_max_tokens: PositiveInt = 120
+    agent_action_ttl_hours: PositiveInt = 24
+
     schedule_timezone: str = "Europe/Moscow"
     schedule_max_range_days: PositiveInt = 31
     schedule_semester_limit: PositiveInt = 8
