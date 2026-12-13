@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from pydantic import PositiveFloat, PositiveInt, SecretStr
+from pydantic import Field, PositiveFloat, PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -171,6 +171,16 @@ class Settings(BaseSettings):
     storage_quota_plus: PositiveInt = 300 * 1024 * 1024
     storage_quota_pro: PositiveInt = 2 * 1024 * 1024 * 1024
     rate_storage_upload: PositiveInt = 10
+    rate_storage_index: PositiveInt = 30
+    rate_export_link: PositiveInt = 5
+    storage_chunk_target_tokens: int = Field(default=256, ge=32, le=2048)
+    storage_chunk_overlap_tokens: PositiveInt = 32
+    storage_export_rate_per_hour: PositiveInt = 1
+    storage_export_ttl_hours: PositiveInt = 48
+    storage_export_max_bytes: PositiveInt = 100 * 1024 * 1024
+    storage_export_max_bytes_free: PositiveInt = 20 * 1024 * 1024
+    storage_export_max_bytes_plus: PositiveInt = 60 * 1024 * 1024
+    storage_export_max_bytes_pro: PositiveInt = 100 * 1024 * 1024
 
     storage_node_name_max: int = 255
     storage_max_depth: int = 32

@@ -47,6 +47,10 @@ def process_queue(root: Path, timeout: int) -> None:
             )
         except (subprocess.SubprocessError, OSError):
             write_result(result, {"status": "failed", "code": "DOCUMENT_PROCESSING_FAILED"})
+        finally:
+            if not source.exists():
+                result.unlink(missing_ok=True)
+                phase.unlink(missing_ok=True)
 
 
 def main() -> None:

@@ -17,6 +17,7 @@ from ..schemas import StrictModel
 from ..services import weekly_plan as service
 from ..services.auth_rate import rate_limit
 from ..services.documents import lock_owner
+from ..services.system_files import sync_plan_file
 from ..weekly_plan_model import WeeklyPlan
 
 router = APIRouter(prefix="/api/v1/plan", tags=["plan"])
@@ -134,6 +135,7 @@ async def confirm(
     row.confirmed = current
     row.version += 1
     row.proposal_id = row.proposal = None
+    await sync_plan_file(session, owner, settings.app_default_locale, row)
     return summary(row, settings.schedule_timezone)
 
 

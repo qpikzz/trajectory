@@ -85,6 +85,7 @@ async def init_models(engine: AsyncEngine) -> None:
     from . import onboarding_llm_models  # noqa: F401
     from . import profile_models  # noqa: F401
     from . import schedule_models  # noqa: F401
+    from . import storage_models  # noqa: F401
     from . import usage_models  # noqa: F401
     from . import weekly_plan_model  # noqa: F401
 

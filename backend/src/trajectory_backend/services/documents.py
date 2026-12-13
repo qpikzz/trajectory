@@ -5,43 +5,24 @@ import logging
 from datetime import timedelta
 from pathlib import Path
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth_models import User
 from ..config import Settings
-from ..db import set_database_owner
+from ..db import insert_with_conflict_handling, set_database_owner
 from ..document_files import FORMATS, TEXT_LIMIT, document_path, publish_job, read_result
 from ..document_models import DocumentReservation, StoredDocument
 from ..errors import ApiError, not_found
 from ..models import StorageNode, new_id, utcnow
 from ..security import normalize_display_name
+from ..storage_models import DocumentChunk
 from .storage import _assert_node_count, _validate_parent, lock_owner as lock_owner
+from .storage_quota import current_quota, quota as quota, require_writable
 
 logger = logging.getLogger(__name__)
 PENDING = {"uploaded", "scanning", "parsing"}
-
-
-async def quota(session: AsyncSession, settings: Settings, user_id: str, plan: str) -> dict:
-    limit = {
-        "free": settings.storage_quota_free,
-        "plus": settings.storage_quota_plus,
-        "pro": settings.storage_quota_pro,
-    }[plan]
-    used = await session.scalar(
-        select(func.coalesce(func.sum(StoredDocument.size_bytes), 0))
-        .join(StorageNode, (StorageNode.id == StoredDocument.node_id) & (StorageNode.user_id == user_id))
-        .where(StoredDocument.user_id == user_id, StorageNode.deleted_at.is_(None))
-    )
-    reserved = await session.scalar(
-        select(func.coalesce(func.sum(DocumentReservation.size_bytes), 0))
-        .where(DocumentReservation.user_id == user_id, DocumentReservation.expires_at > utcnow())
-    )
-    return {
-        "plan": plan, "limit_bytes": limit, "used_bytes": used, "reserved_bytes": reserved,
-        "upload_allowed": used + reserved < limit,
-    }
 
 
 async def reserve(sessionmaker, settings: Settings, user: User, size: int) -> str:
@@ -51,7 +32,7 @@ async def reserve(sessionmaker, settings: Settings, user: User, size: int) -> st
     async with sessionmaker.begin() as session:
         await set_database_owner(session, user.id)
         await lock_owner(session, user.id)
-        current = await quota(session, settings, user.id, user.plan)
+        current = await current_quota(session, settings, user.id)
         if current["used_bytes"] + current["reserved_bytes"] + size > current["limit_bytes"]:
             raise ApiError(413, "QUOTA_EXCEEDED", "storage.quota_exceeded")
         session.add(reservation)
@@ -80,6 +61,9 @@ async def create_document(
         ).with_for_update())
         if reservation is None:
             raise ApiError(409, "UPLOAD_EXPIRED", "storage.upload_expired")
+        current = await current_quota(session, settings, user_id)
+        if current["used_bytes"] + current["reserved_bytes"] > current["limit_bytes"]:
+            raise ApiError(413, "QUOTA_EXCEEDED", "storage.quota_exceeded")
         await _validate_parent(session, settings, user_id, parent_id)
         await _assert_node_count(session, settings, user_id)
         node = StorageNode(
@@ -103,6 +87,7 @@ async def owned_document(session: AsyncSession, user_id: str, document_id: str):
         select(StoredDocument, StorageNode).join(StorageNode, StorageNode.id == StoredDocument.node_id)
         .where(
             StoredDocument.id == document_id, StoredDocument.user_id == user_id,
+            StoredDocument.deleted_at.is_(None),
             StorageNode.user_id == user_id, StorageNode.deleted_at.is_(None),
         )
     )
@@ -110,6 +95,53 @@ async def owned_document(session: AsyncSession, user_id: str, document_id: str):
     if row is None:
         raise not_found("storage.not_found")
     return row
+
+
+async def set_indexing(session: AsyncSession, settings: Settings, owner: str, document_id: str, enabled: bool) -> dict:
+    await lock_owner(session, owner)
+    document, _ = await owned_document(session, owner, document_id)
+    await require_writable(session, settings, owner)
+    if enabled and document.status != "ready":
+        raise ApiError(409, "DOCUMENT_NOT_READY", "storage.document_not_ready")
+    if document.indexed != enabled:
+        await session.execute(delete(DocumentChunk).where(
+            DocumentChunk.document_id == document.id, DocumentChunk.user_id == owner,
+        ))
+        if enabled and document.extracted_text:
+            length = settings.storage_chunk_target_tokens * 4
+            stride = length - min(settings.storage_chunk_overlap_tokens * 4, length // 2)
+            chunks = []
+            for ordinal, start in enumerate(range(0, len(document.extracted_text), stride)):
+                section = document.extracted_text[start:start + length]
+                chunks.append({"id": new_id(), "document_id": document.id, "user_id": owner,
+                               "ordinal": ordinal, "content": section, "tainted": True})
+                if start + length >= len(document.extracted_text):
+                    break
+            await session.execute(insert_with_conflict_handling(session, DocumentChunk), chunks)
+        document.indexed = enabled
+    return {"indexed": enabled, "indexing_state": "lexical_ready" if enabled else "disabled"}
+
+
+async def chunk_source(session: AsyncSession, owner: str, document_id: str, after: int, limit: int) -> dict:
+    document, _ = await owned_document(session, owner, document_id)
+    if document.status != "ready" or not document.indexed:
+        return {"chunks": [], "next_cursor": None}
+    rows = (await session.scalars(
+        select(DocumentChunk).join(StoredDocument, (StoredDocument.id == DocumentChunk.document_id)
+                                  & (StoredDocument.user_id == DocumentChunk.user_id))
+        .join(StorageNode, (StorageNode.id == StoredDocument.node_id) & (StorageNode.user_id == owner))
+        .where(
+            DocumentChunk.user_id == owner, DocumentChunk.document_id == document.id,
+            DocumentChunk.ordinal > after, StoredDocument.indexed.is_(True),
+            StoredDocument.status == "ready", StoredDocument.deleted_at.is_(None),
+            StorageNode.deleted_at.is_(None),
+        ).order_by(DocumentChunk.ordinal).limit(limit + 1),
+    )).all()
+    return {
+        "chunks": [{"id": row.id, "document_id": row.document_id, "ordinal": row.ordinal,
+                    "content": row.content, "tainted": row.tainted} for row in rows[:limit]],
+        "next_cursor": rows[limit - 1].ordinal if len(rows) > limit else None,
+    }
 
 
 def forget_files(root: Path, document_id: str, *, original: bool = False) -> None:
@@ -149,10 +181,14 @@ async def prepare_pending(sessionmaker, root: Path, user_id: str) -> None:
             select(StoredDocument)
             .join(StorageNode, StorageNode.id == StoredDocument.node_id)
             .where(StoredDocument.user_id == user_id, StorageNode.user_id == user_id,
-                   StoredDocument.status.in_(PENDING), StorageNode.deleted_at.is_(None))
+                   StoredDocument.status.in_(PENDING), StoredDocument.deleted_at.is_(None),
+                   StorageNode.deleted_at.is_(None))
             .order_by(StoredDocument.created_at)
             .limit(50)
         )
+        if (await session.scalar(query.with_only_columns(StoredDocument.id).limit(1))) is None:
+            return
+        await lock_owner(session, user_id)
         for document in await session.scalars(query):
             queued = document_path(root, "incoming", document.id, document.extension)
             result = document_path(root, "results", document.id, "json")

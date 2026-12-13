@@ -4,9 +4,9 @@ import asyncio
 from pathlib import Path
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse
-from pydantic import ValidationError
+from pydantic import StrictBool, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import UploadFile
 
@@ -14,13 +14,17 @@ from ..config import Settings
 from ..deps import get_session, get_settings, require_csrf
 from ..document_files import FORMATS, GENERIC_MIME, copy_upload, document_path
 from ..errors import ApiError, not_found, validation_error
-from ..schemas import DocumentUpload
+from ..schemas import DocumentUpload, StrictModel
 from ..services import documents
 from ..services.auth_rate import rate_limit
 from ..services.sessions import active_session
 
 router = APIRouter(prefix="/api/v1/storage", tags=["storage"])
 FORM_OVERHEAD = 16 * 1024
+
+
+class DocumentIndexing(StrictModel):
+    indexed: StrictBool
 
 
 @router.post("/documents", status_code=202, dependencies=[Depends(require_csrf)])
@@ -105,9 +109,30 @@ async def metadata(document_id: UUID, request: Request, session: AsyncSession = 
     return {
         "id": document.id, "node_id": node.id, "name": node.display_name,
         "document_type": document.document_type, "size_bytes": document.size_bytes,
-        "status": document.status, "indexed": False, "failure_code": document.failure_code,
+        "status": document.status, "indexed": document.indexed, "failure_code": document.failure_code,
         "created_at": document.created_at, "updated_at": document.updated_at,
     }
+
+
+@router.patch("/documents/{document_id}/indexing", dependencies=[Depends(require_csrf)])
+async def indexing(
+    document_id: UUID, payload: DocumentIndexing, request: Request,
+    session: AsyncSession = Depends(get_session), settings: Settings = Depends(get_settings),
+) -> dict:
+    _, user = await active_session(request, session, touch=False)
+    await session.commit()
+    await rate_limit(request, "storage.indexing", user.id, settings.rate_storage_index, 60)
+    return await documents.set_indexing(session, settings, user.id, str(document_id), payload.indexed)
+
+
+@router.get("/documents/{document_id}/chunks")
+async def chunks(
+    document_id: UUID, request: Request,
+    after: int = Query(default=-1, ge=-1), limit: int = Query(default=30, ge=1, le=100),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    _, user = await active_session(request, session)
+    return await documents.chunk_source(session, user.id, str(document_id), after, limit)
 
 
 @router.get("/documents/{document_id}/download")
