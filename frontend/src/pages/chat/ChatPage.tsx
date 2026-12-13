@@ -10,6 +10,7 @@ import { Button, EmptyState, Icon, ProgressBar } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
 import { cn } from '../../lib/cn'
 import { useRouter } from '../../router/useRouter'
+import { notifyGuideEvidence } from '../guide/guide-api'
 import { ChatMarkdown } from './ChatMarkdown'
 import {
   chatErrorKey,
@@ -134,6 +135,7 @@ export function ChatPage() {
       .then((result) => {
         if (controller.signal.aborted) return
         setChatList(result)
+        notifyGuideEvidence()
         setHistoryLoading(true)
         setActiveChatId((current) => {
           const ids = [result.mentor_chat.id, ...result.chats.map((chat) => chat.id)]
@@ -209,6 +211,7 @@ export function ChatPage() {
 
     try {
       const result = await sendChatMessage(activeChatId, content, setStreaming)
+      notifyGuideEvidence()
       setMessages((previous) => {
         const withoutOptimistic = previous.filter((message) => message.id !== optimistic.id)
         return [
@@ -329,6 +332,7 @@ export function ChatPage() {
             key={tab.id}
             type="button"
             disabled={sending}
+            data-guide-target={tab.id === mentor.id ? 'mentor' : undefined}
             aria-current={tab.id === activeChatId ? 'page' : undefined}
             onClick={() => selectChat(tab.id)}
             className={cn(
@@ -413,6 +417,7 @@ export function ChatPage() {
             {t('chat.input.label')}
           </label>
           <textarea
+            data-guide-target={activeChatId === mentor.id ? 'message' : undefined}
             id={inputId}
             value={draft}
             rows={3}

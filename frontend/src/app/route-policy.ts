@@ -82,6 +82,14 @@ export const routeDefinitions: RouteDefinition[] = [
     nav: true,
   },
   {
+    id: 'guide',
+    path: '/guide',
+    labelKey: 'guide.title',
+    access: 'auth',
+    onboardingRequired: true,
+    nav: false,
+  },
+  {
     id: 'chat',
     path: '/chat',
     labelKey: 'app.sections.chat',
