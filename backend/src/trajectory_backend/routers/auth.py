@@ -76,7 +76,7 @@ async def register(
         raise auth_error(403, "AGE_RESTRICTED")
     if payload.test_registration and not settings.allows_test_registration(ip):
         raise auth_error(403, "TEST_REGISTRATION_UNAVAILABLE")
-    password_only = settings.auth_public_signup_without_email and not payload.test_registration
+    password_only = settings.auth_public_signup_without_email and not payload.email and not payload.test_registration
     if password_only:
         email = new_id() + accounts.SIGNUP_ADDRESS_SUFFIX
     else:

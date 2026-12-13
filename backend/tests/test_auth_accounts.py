@@ -42,7 +42,9 @@ def registration(client, auth_headers):
     }
 
 
-def test_register_persists_pending_account_and_consumes_age_token(client, auth_headers, registration):
+@pytest.mark.parametrize("public_signup", [False, True])
+def test_register_persists_pending_account_and_consumes_age_token(client, auth_headers, registration, public_signup):
+    client.app.state.settings.auth_public_signup_without_email = public_signup
     response = client.post("/api/v1/auth/register", headers=auth_headers, json=registration)
     assert response.status_code == 202
     assert response.json()["status"] == "pending_verification"
