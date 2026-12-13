@@ -28,7 +28,7 @@ from ..services.age_policy import require_eligible_age
 from ..services.auth_rate import rate_limit, subject_ip
 from ..services.auth_validation import auth_error, normalize_email, normalize_username, username_reserved, validate_password
 from ..services.accounts import verify_password
-from ..models import utcnow
+from ..models import new_id, utcnow
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -56,6 +56,7 @@ async def age_check(
         "age_token": token,
         "expires_in": accounts.AGE_TOKEN_TTL,
         "test_registration_enabled": settings.allows_test_registration(subject_ip(request)),
+        "public_signup_without_email": settings.auth_public_signup_without_email,
     }
 
 
@@ -75,15 +76,22 @@ async def register(
         raise auth_error(403, "AGE_RESTRICTED")
     if payload.test_registration and not settings.allows_test_registration(ip):
         raise auth_error(403, "TEST_REGISTRATION_UNAVAILABLE")
-    email = normalize_email(payload.email)
-    await rate_limit(request, "register.email.hour", email, settings.rate_register_account_hour, 3600)
-    challenge, mail = await accounts.register_account(
+    password_only = settings.auth_public_signup_without_email and not payload.email and not payload.test_registration
+    if password_only:
+        email = new_id() + accounts.SIGNUP_ADDRESS_SUFFIX
+    else:
+        email = normalize_email(payload.email)
+        await rate_limit(request, "register.email.hour", email, settings.rate_register_account_hour, 3600)
+    challenge, mail, created_user_id = await accounts.register_account(
         session, settings, request.app.state.password_hasher, payload, email, request,
+        password_only=password_only,
     )
     if mail is not None:
         background_tasks.add_task(verification.deliver, request.app.state.mail_sender, mail)
-    if payload.test_registration:
-        user = await session.scalar(select(User).where(User.username == normalize_username(payload.username)))
+    if payload.test_registration or password_only:
+        if created_user_id is None:
+            raise auth_error(422, "INVALID_FIELD")
+        user = await session.get(User, created_user_id)
         if user is None:
             raise auth_error(500, "INTERNAL_ERROR")
         await sessions.issue_session(session, request, response, user, settings)
@@ -163,6 +171,8 @@ async def login(
     if hasher.check_needs_rehash(user.password_hash):
         user.password_hash = await run_in_threadpool(hasher.hash, payload.password)
 
+    if accounts.is_password_only_account(user):
+        return await finish_login(request, response, background_tasks, session, settings, user)
     if user.role != "admin" and await trusted_devices.lookup(request, session, settings) is not None:
         return await finish_login(request, response, background_tasks, session, settings, user)
     if user.role == "admin" or settings.auth_2fa_enabled:
@@ -304,7 +314,8 @@ async def password_reset_route(
 ) -> dict[str, str]:
     user = await password_reset.consume_token(session, settings, payload.reset_token)
     await _change_password(request, response, session, settings, user, payload.new_password, payload.new_password_confirm, payload.reset_token)
-    background_tasks.add_task(verification.deliver, request.app.state.mail_sender, request.state.password_changed_mail)
+    if not accounts.is_password_only_account(user):
+        background_tasks.add_task(verification.deliver, request.app.state.mail_sender, request.state.password_changed_mail)
     return {"status": "password_changed"}
 
 
@@ -318,7 +329,8 @@ async def password_change(
     if not valid:
         raise auth_error(401, "INVALID_CREDENTIALS")
     await _change_password(request, response, session, settings, user, payload.new_password, payload.new_password_confirm)
-    background_tasks.add_task(verification.deliver, request.app.state.mail_sender, request.state.password_changed_mail)
+    if not accounts.is_password_only_account(user):
+        background_tasks.add_task(verification.deliver, request.app.state.mail_sender, request.state.password_changed_mail)
     return {"status": "password_changed"}
 
 

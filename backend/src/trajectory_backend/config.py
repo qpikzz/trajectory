@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     auth_hmac_key: SecretStr = SecretStr("")
     auth_2fa_enabled: bool = False
     auth_enable_test_registration: bool = False
+    auth_public_signup_without_email: bool = False
     auth_session_idle_days: int = 7
     auth_session_absolute_days: int = 30
     auth_admin_idle_min: int = 30
