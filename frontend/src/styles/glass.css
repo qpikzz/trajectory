@@ -1,18 +1,29 @@
-.glass {
+.glass,
+.glass-lite {
   background-color: var(--glass-bg);
   border: 1px solid var(--glass-border);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-glass);
+}
+
+.glass {
   -webkit-backdrop-filter: blur(20px) saturate(140%);
   backdrop-filter: blur(20px) saturate(140%);
 }
 
-:root[data-theme="dark"] .glass {
+.glass-lite {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-theme="dark"] .glass,
+:root[data-theme="dark"] .glass-lite {
   box-shadow: none;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] .glass {
+  :root[data-theme="system"] .glass,
+  :root[data-theme="system"] .glass-lite {
     box-shadow: none;
   }
 }
@@ -35,7 +46,8 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .glass {
+  .glass,
+  .glass-lite {
     background-color: var(--surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -43,7 +55,8 @@
 }
 
 @media (prefers-contrast: more) {
-  .glass {
+  .glass,
+  .glass-lite {
     background-color: var(--surface);
     border-color: var(--border);
     -webkit-backdrop-filter: none;

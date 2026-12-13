@@ -1,0 +1,146 @@
+[
+  {
+    "dataset": "full",
+    "theme": "light",
+    "width": 360,
+    "violations": []
+  },
+  {
+    "dataset": "full",
+    "theme": "light",
+    "width": 768,
+    "violations": []
+  },
+  {
+    "dataset": "full",
+    "theme": "light",
+    "width": 1280,
+    "violations": []
+  },
+  {
+    "dataset": "full",
+    "theme": "light",
+    "width": 1920,
+    "violations": []
+  },
+  {
+    "dataset": "full",
+    "theme": "dark",
+    "width": 360,
+    "violations": []
+  },
+  {
+    "dataset": "full",
+    "theme": "dark",
+    "width": 768,
+    "violations": []
+  },
+  {
+    "dataset": "full",
+    "theme": "dark",
+    "width": 1280,
+    "violations": []
+  },
+  {
+    "dataset": "full",
+    "theme": "dark",
+    "width": 1920,
+    "violations": []
+  },
+  {
+    "dataset": "empty",
+    "theme": "light",
+    "width": 360,
+    "violations": []
+  },
+  {
+    "dataset": "empty",
+    "theme": "light",
+    "width": 768,
+    "violations": []
+  },
+  {
+    "dataset": "empty",
+    "theme": "light",
+    "width": 1280,
+    "violations": []
+  },
+  {
+    "dataset": "empty",
+    "theme": "light",
+    "width": 1920,
+    "violations": []
+  },
+  {
+    "dataset": "empty",
+    "theme": "dark",
+    "width": 360,
+    "violations": []
+  },
+  {
+    "dataset": "empty",
+    "theme": "dark",
+    "width": 768,
+    "violations": []
+  },
+  {
+    "dataset": "empty",
+    "theme": "dark",
+    "width": 1280,
+    "violations": []
+  },
+  {
+    "dataset": "empty",
+    "theme": "dark",
+    "width": 1920,
+    "violations": []
+  },
+  {
+    "dataset": "partial",
+    "theme": "light",
+    "width": 360,
+    "violations": []
+  },
+  {
+    "dataset": "partial",
+    "theme": "light",
+    "width": 768,
+    "violations": []
+  },
+  {
+    "dataset": "partial",
+    "theme": "light",
+    "width": 1280,
+    "violations": []
+  },
+  {
+    "dataset": "partial",
+    "theme": "light",
+    "width": 1920,
+    "violations": []
+  },
+  {
+    "dataset": "partial",
+    "theme": "dark",
+    "width": 360,
+    "violations": []
+  },
+  {
+    "dataset": "partial",
+    "theme": "dark",
+    "width": 768,
+    "violations": []
+  },
+  {
+    "dataset": "partial",
+    "theme": "dark",
+    "width": 1280,
+    "violations": []
+  },
+  {
+    "dataset": "partial",
+    "theme": "dark",
+    "width": 1920,
+    "violations": []
+  }
+]

@@ -1,7 +1,25 @@
 {
   "greeting": "Welcome back, {name}",
   "greetingGuest": "Welcome back",
-  "daySummary": "Your day",
+  "dayLabel": "Your day",
+  "dayTasks": {
+    "one": "{count} task",
+    "few": "{count} tasks",
+    "many": "{count} tasks",
+    "other": "{count} tasks"
+  },
+  "dayDeadlines": {
+    "one": "{count} deadline",
+    "few": "{count} deadlines",
+    "many": "{count} deadlines",
+    "other": "{count} deadlines"
+  },
+  "dayRest": {
+    "one": "{count} rest window",
+    "few": "{count} rest windows",
+    "many": "{count} rest windows",
+    "other": "{count} rest windows"
+  },
   "errorTitle": "Could not load",
   "errorDescription": "Please try again.",
   "nextStep": {
@@ -18,19 +36,19 @@
     "planTitle": "Build your week plan",
     "planDescription": "Turn deadlines and free time into study tasks.",
     "planAction": "Open plan",
-    "chatTitle": "Continue with your mentor",
-    "chatDescription": "Discuss your studies, plan or materials in the chat.",
-    "chatAction": "Open chat"
+    "checklist": {
+      "title": "Learning path",
+      "subjects": "Subjects",
+      "schedule": "Schedule",
+      "plan": "Plan",
+      "mentor": "Mentor"
+    }
   },
   "today": {
     "title": "Today",
     "tasks": "Tasks",
     "deadlines": "Upcoming deadlines",
     "rest": "Rest windows",
-    "noTasks": "No tasks for today.",
-    "noDeadlines": "No upcoming deadlines.",
-    "noRest": "No rest windows.",
-    "openPlan": "Open plan",
     "openSchedule": "Open schedule",
     "statusTodo": "Planned",
     "statusDone": "Done",
@@ -59,56 +77,89 @@
       "few": "{count} minutes",
       "many": "{count} minutes",
       "other": "{count} minutes"
+    },
+    "dueToday": "today",
+    "dueTomorrow": "tomorrow",
+    "daysLeft": {
+      "one": "in {count} day",
+      "few": "in {count} days",
+      "many": "in {count} days",
+      "other": "in {count} days"
     }
+  },
+  "freeDay": {
+    "title": "A free day",
+    "description": "No tasks or deadlines today. Rest or discuss your plans with the mentor.",
+    "action": "Open chat"
   },
   "quick": {
     "title": "Quick actions",
     "chat": "Open chat",
     "note": "Create a note",
     "upload": "Upload a file",
-    "check": "Knowledge check"
+    "check": "Knowledge check",
+    "chatHint": "Talk through your plan with a mentor",
+    "noteHint": "Capture a thought in seconds",
+    "uploadHint": "Add notes or a PDF",
+    "checkHint": "See what you have mastered"
   },
   "stats": {
     "title": "Statistics",
     "open": "Open statistics",
     "streak": "Day streak",
-    "weekly": "Weekly completion",
-    "mastery": "Topic coverage",
-    "tokens": "Tokens left",
+    "weekly": "Week",
+    "mastery": "Mastery",
+    "tokens": "Tokens",
     "tokensOf": "{remaining} of {limit}",
+    "tokensReset": "of {limit} · reset at {time}",
     "tokensUnlimited": "No limit",
-    "noData": "No data yet.",
-    "chartLabel": "Completion by day",
-    "chartEmpty": "No weekly completion data yet.",
+    "topicsCovered": "Topics checked: {assessed} of {total}",
+    "ghostAction": "Mark your first plan task to see progress",
+    "ghostActionLink": "Open plan",
     "daySummary": "{day}: {done} of {planned} min",
-    "done": "Done",
-    "remaining": "Remaining",
+    "weekAria": "Weekly completion: {value}",
+    "tokensAria": "Tokens remaining: {remaining} of {limit}",
+    "streakAria": "Day streak: {value}",
     "summaryError": "Could not load statistics."
   },
   "continue": {
     "title": "Continue learning",
     "lastNote": "Latest note",
-    "mentorChat": "Mentor chat",
-    "empty": "Start with a note or a chat.",
+    "note": "Note",
+    "lastChat": "Latest chat",
+    "lowMastery": "Topic to review",
     "open": "Continue",
-    "createNote": "Create a note",
-    "startChat": "Open chat"
+    "updated": "Updated {date}"
   },
   "profile": {
     "title": "Profile",
-    "open": "Open profile",
+    "open": "Go to profile",
     "goal": "Goal",
-    "interest": "Interest",
-    "noGoal": "Goal is not defined yet",
-    "noInterest": "No interest selected",
+    "noGoal": "Goal is not set",
+    "setGoal": "Set a goal",
+    "coins": "Coins",
+    "interests": "Interests",
+    "moreInterests": "+{count}",
     "plan": {
       "free": "Free",
       "plus": "Plus",
       "pro": "Pro"
     }
   },
+  "insights": {
+    "title": "Plan, balance and skills",
+    "plan": "Plan",
+    "planCaption": "{done} of {planned} minutes this week",
+    "balance": "Balance",
+    "balanceCaption": "Rest kept: {value}",
+    "skills": "Skills",
+    "skillsCaption": "Average mastery: {value}",
+    "subjects": "Subjects",
+    "emptyPlan": "No planned minutes.",
+    "emptyBalance": "No rest reports.",
+    "emptySkills": "No mastery checks."
+  },
   "a11y": {
-    "retrySuccess": "Data refreshed.",
-    "widgetError": "The widget is unavailable."
+    "retrySuccess": "Data refreshed."
   }
 }

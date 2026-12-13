@@ -3,12 +3,14 @@ import {
   DEFAULT_TIME_ZONE,
   getHomePlan,
   getHomeWeek,
-  getLatestNote,
+  getKnowledgeTopics,
   getPlanActual,
+  getRecentNotes,
   getProfile,
   getStatsSummary,
   getSummary,
   getUsage,
+  getWallet,
   isMissingEndpoint,
   listChats,
   listSubjects,
@@ -93,6 +95,7 @@ export function useHomeData() {
 
   const profile = useQuery((signal) => getProfile(signal), [])
   const summary = useQuery((signal) => getSummary(signal), [])
+  const wallet = useQuery((signal) => getWallet(signal), [], true)
   const stats = useQuery((signal) => getStatsSummary(signal), [today], true)
   const actual = useQuery(
     (signal) => getPlanActual(week.start, week.end, signal),
@@ -109,14 +112,20 @@ export function useHomeData() {
     [week.start, week.end, String(revision)],
   )
   const subjects = useQuery((signal) => listSubjects(signal), [])
-  const note = useQuery((signal) => getLatestNote(signal), [])
+  const note = useQuery((signal) => getRecentNotes(signal), [])
   const chats = useQuery((signal) => listChats(signal), [])
+  const knowledge = useQuery(
+    (signal) => getKnowledgeTopics(signal),
+    [],
+    true,
+  )
 
   return {
     today,
     week,
     profile,
     summary,
+    wallet,
     stats,
     actual,
     usage,
@@ -125,5 +134,6 @@ export function useHomeData() {
     subjects,
     note,
     chats,
+    knowledge,
   }
 }

@@ -1,0 +1,50 @@
+[
+  {
+    "dataset": "full",
+    "theme": "light",
+    "width": 360,
+    "glass": 2,
+    "glassLite": 9,
+    "circles": 3,
+    "grids": 2,
+    "horizontalOverflow": false,
+    "viewportWidth": 360,
+    "documentWidth": 360
+  },
+  {
+    "dataset": "full",
+    "theme": "light",
+    "width": 1280,
+    "glass": 2,
+    "glassLite": 9,
+    "circles": 3,
+    "grids": 2,
+    "horizontalOverflow": false,
+    "viewportWidth": 1280,
+    "documentWidth": 1280
+  },
+  {
+    "dataset": "full",
+    "theme": "dark",
+    "width": 360,
+    "glass": 2,
+    "glassLite": 9,
+    "circles": 3,
+    "grids": 2,
+    "horizontalOverflow": false,
+    "viewportWidth": 360,
+    "documentWidth": 360
+  },
+  {
+    "dataset": "full",
+    "theme": "dark",
+    "width": 1280,
+    "glass": 2,
+    "glassLite": 9,
+    "circles": 3,
+    "grids": 2,
+    "horizontalOverflow": false,
+    "viewportWidth": 1280,
+    "documentWidth": 1280
+  }
+]

@@ -29,6 +29,7 @@
     "content": "Section content"
   },
   "nav": {
+    "subjects": "Subjects",
     "resize": "Resize navigation",
     "resizeHint": "Drag to resize. Double-click to reset.",
     "collapsed": "Navigation collapsed",

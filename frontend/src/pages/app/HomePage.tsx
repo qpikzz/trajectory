@@ -1,9 +1,11 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { useAuth } from '../../auth/useAuth'
+import { DecorLayer } from '../../components/decor/DecorLayer'
+import { TrajectoryArrow } from '../../components/illustrations/TrajectoryArrow'
 import {
   Button,
-  Card,
   GlassCard,
+  GlassLiteCard,
   Icon,
   Skeleton,
   type IconName,
@@ -11,23 +13,37 @@ import {
 import { useI18n } from '../../i18n/useI18n'
 import { cn } from '../../lib/cn'
 import { Link } from '../../router/Link'
+import type { ChatList, LlmUsage } from '../chat/chat-api'
+import type { OnboardingSummary } from '../../onboarding/types'
+import type { Profile } from '../profile/api'
+import type { Subject } from '../schedule/api'
 import { shiftDay } from '../schedule/dates'
 import {
   DEFAULT_TIME_ZONE,
+  daysBetween,
   formatClock,
   formatDay,
+  formatShortDate,
+  formatTime,
   formatWeekday,
   localClock,
   localDay,
   taskDone,
   type HomePlan,
   type HomeWeek,
+  type StatsSummary,
+  type PlanActual,
+  type WalletBalance,
+  type KnowledgeTopic,
+  type LatestNote,
 } from './home-api'
 import { useHomeData, type QueryState } from './useHomeData'
 
 const UNKNOWN = '—'
 const UPCOMING_DEADLINE_DAYS = 14
 const MAX_UPCOMING_DEADLINES = 3
+const LOW_MASTERY = 0.6
+const GRID_GAP = 'gap-8'
 
 interface WidgetBoundaryProps {
   title: string
@@ -147,27 +163,119 @@ function RetryAnnouncer({ active }: { active: boolean }) {
   )
 }
 
-function isReady(query: QueryState<unknown>) {
-  return query.status === 'ready'
+function isFailed(query: QueryState<unknown>) {
+  return query.status === 'error' || query.status === 'unavailable'
+}
+
+function formatLongDate(day: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date(`${day}T12:00:00Z`))
+}
+
+function formatNumber(value: number, locale: string) {
+  return new Intl.NumberFormat(locale).format(value)
+}
+
+function percentValue(value: number, locale: string) {
+  return new Intl.NumberFormat(locale, {
+    style: 'percent',
+    maximumFractionDigits: 0,
+  }).format(value)
+}
+
+interface DayOverview {
+  tasks: HomePlan['tasks']
+  overdue: HomeWeek['deadlines']
+  upcoming: HomeWeek['deadlines']
+  rests: HomePlan['rest_windows']
+  subjectNames: Map<string, string>
+  hasData: boolean
+}
+
+function buildDayOverview(
+  plan: QueryState<HomePlan>,
+  schedule: QueryState<HomeWeek>,
+  subjects: QueryState<Subject[]>,
+  today: string,
+): DayOverview {
+  const tasks = (plan.data?.tasks ?? []).filter((task) => task.date === today)
+  const deadlines = schedule.data?.deadlines ?? []
+  const deadlineLimit = shiftDay(today, UPCOMING_DEADLINE_DAYS)
+  const overdue = deadlines.filter((item) => localDay(item.local_due_at) < today)
+  const upcoming = deadlines
+    .filter((item) => {
+      const day = localDay(item.local_due_at)
+      return day >= today && day <= deadlineLimit
+    })
+    .slice(0, MAX_UPCOMING_DEADLINES)
+  const rests = (plan.data?.rest_windows ?? []).filter(
+    (window) => window.date === today,
+  )
+  const subjectNames = new Map(
+    (subjects.data ?? []).map((subject) => [subject.id, subject.name]),
+  )
+
+  return {
+    tasks,
+    overdue,
+    upcoming,
+    rests,
+    subjectNames,
+    hasData:
+      tasks.length > 0 ||
+      overdue.length > 0 ||
+      upcoming.length > 0 ||
+      rests.length > 0,
+  }
 }
 
 function Greeting({
   name,
-  showSummary,
+  dateLabel,
+  summary,
 }: {
   name: string
-  showSummary: boolean
+  dateLabel: string
+  summary: { tasks?: number; deadlines?: number; rests?: number } | null
 }) {
   const { t } = useI18n()
   const greeting = name
     ? t('dashboard.greeting', { name })
     : t('dashboard.greetingGuest')
+  const parts =
+    summary === null
+      ? []
+      : [
+          summary.tasks === undefined
+            ? null
+            : t('dashboard.dayTasks', { count: summary.tasks }),
+          summary.deadlines === undefined
+            ? null
+            : t('dashboard.dayDeadlines', { count: summary.deadlines }),
+          summary.rests === undefined || summary.rests === 0
+            ? null
+            : t('dashboard.dayRest', { count: summary.rests }),
+        ].filter((part): part is string => part !== null)
 
   return (
     <header className="flex min-w-0 flex-col gap-2">
       <h1 className="type-h1 wrap-anywhere text-ink">{greeting}</h1>
-      {showSummary ? (
-        <p className="type-body-sm text-ink-2">{t('dashboard.daySummary')}</p>
+      {dateLabel ? (
+        <p className="type-body-sm text-ink-2">{dateLabel}</p>
+      ) : null}
+      {parts.length > 0 ? (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-ink-2">
+          <span className="font-medium text-ink">{t('dashboard.dayLabel')}</span>
+          {parts.map((part, index) => (
+            <span key={part} className="flex items-center gap-x-3">
+              {index > 0 ? <span aria-hidden="true">·</span> : null}
+              <span>{part}</span>
+            </span>
+          ))}
+        </p>
       ) : null}
     </header>
   )
@@ -180,12 +288,18 @@ interface NextStep {
   to: string
 }
 
+interface NextStepResult {
+  step?: NextStep
+  loading: boolean
+  failed?: QueryState<unknown>
+}
+
 function nextStepFor(
   onboardingCompleted: boolean,
-  subjects: QueryState<unknown[]>,
+  subjects: QueryState<Subject[]>,
   schedule: QueryState<HomeWeek>,
   plan: QueryState<HomePlan>,
-): { step?: NextStep; loading: boolean; failed?: QueryState<unknown> } {
+): NextStepResult {
   if (!onboardingCompleted) {
     return {
       loading: false,
@@ -199,8 +313,7 @@ function nextStepFor(
   }
 
   if (subjects.status === 'loading') return { loading: true }
-  if (subjects.status === 'error') return { loading: false, failed: subjects }
-  if (subjects.data && subjects.data.length === 0) {
+  if (!isFailed(subjects) && subjects.data && subjects.data.length === 0) {
     return {
       loading: false,
       step: {
@@ -213,8 +326,8 @@ function nextStepFor(
   }
 
   if (schedule.status === 'loading') return { loading: true }
-  if (schedule.status === 'error') return { loading: false, failed: schedule }
   if (
+    !isFailed(schedule) &&
     schedule.data &&
     (schedule.data.semesters.length === 0 || schedule.data.patterns.length === 0)
   ) {
@@ -230,7 +343,7 @@ function nextStepFor(
   }
 
   if (plan.status === 'loading') return { loading: true }
-  if (plan.status === 'error') return { loading: false, failed: plan }
+  if (isFailed(plan)) return { loading: false, failed: plan }
   if (plan.data && plan.data.tasks.length === 0) {
     return {
       loading: false,
@@ -243,78 +356,135 @@ function nextStepFor(
     }
   }
 
-  return {
-    loading: false,
-    step: {
-      titleKey: 'dashboard.nextStep.chatTitle',
-      descriptionKey: 'dashboard.nextStep.chatDescription',
-      actionKey: 'dashboard.nextStep.chatAction',
-      to: '/chat',
-    },
-  }
+  return { loading: false }
 }
 
-function NextStepCard({
-  onboardingCompleted,
-  subjects,
-  schedule,
-  plan,
-}: {
-  onboardingCompleted: boolean
-  subjects: QueryState<unknown[]>
-  schedule: QueryState<HomeWeek>
-  plan: QueryState<HomePlan>
-}) {
+const checklistSteps = [
+  'dashboard.nextStep.checklist.subjects',
+  'dashboard.nextStep.checklist.schedule',
+  'dashboard.nextStep.checklist.plan',
+  'dashboard.nextStep.checklist.mentor',
+] as const
+
+function checklistIndexFor(step: NextStep) {
+  if (step.titleKey === 'dashboard.nextStep.subjectsTitle') return 0
+  if (step.titleKey === 'dashboard.nextStep.scheduleTitle') return 1
+  if (step.titleKey === 'dashboard.nextStep.planTitle') return 2
+  return -1
+}
+
+function NextStepCard({ step }: { step: NextStep }) {
   const { t } = useI18n()
-  const result = nextStepFor(onboardingCompleted, subjects, schedule, plan)
-  const retry = () => result.failed?.retry()
+  const currentIndex = checklistIndexFor(step)
 
   return (
-    <Card className="flex h-full flex-col gap-4 border border-border-subtle">
-      <CardHeader title={t('dashboard.nextStep.title')} />
-      {result.loading ? (
-        <WidgetSkeleton label={t('dashboard.nextStep.title')} lines={2} />
-      ) : result.failed ? (
-        <WidgetError
-          message={t('dashboard.errorTitle')}
-          onRetry={() => retry()}
-        />
-      ) : result.step ? (
-        <>
-          <div className="flex flex-col gap-1">
-            <h3 className="type-title text-ink">{t(result.step.titleKey)}</h3>
-            <p className="type-body-sm text-ink-2">
-              {t(result.step.descriptionKey)}
-            </p>
-          </div>
-          <div>
-            <Link
-              to={result.step.to}
-              className="focus-ring motion-standard inline-flex min-h-11 items-center gap-2 rounded-sm bg-teal-500 px-4 type-button text-ink-on-teal hover:bg-primary-hover"
-            >
-              {t(result.step.actionKey)}
-              <Icon name="chevronRight" size={16} />
-            </Link>
-          </div>
-        </>
-      ) : null}
-      <RetryAnnouncer
-        active={
-          subjects.refreshed && subjects.status === 'ready' ||
-          schedule.refreshed && schedule.status === 'ready' ||
-          plan.refreshed && plan.status === 'ready'
-        }
+    <div className="relative">
+      <DecorLayer
+        shapes={[
+          {
+            kind: 'circle',
+            tone: 'slate',
+            size: 'md',
+            className: '-right-20 top-1/3',
+          },
+        ]}
       />
-    </Card>
+      <GlassCard className="relative z-10 flex h-full flex-col gap-6 p-6 sm:p-8">
+        <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
+          <div className="flex min-w-0 flex-col gap-4">
+            <CardHeader title={t('dashboard.nextStep.title')} />
+            <div className="flex flex-col gap-1">
+              <h3 className="type-title text-ink">{t(step.titleKey)}</h3>
+              <p className="type-body-sm text-ink-2">{t(step.descriptionKey)}</p>
+            </div>
+            <div>
+              <Link
+                to={step.to}
+                className="focus-ring motion-standard inline-flex min-h-11 items-center gap-2 rounded-sm bg-teal-500 px-4 type-button text-ink-on-teal hover:bg-primary-hover"
+              >
+                {t(step.actionKey)}
+                <Icon name="chevronRight" size={16} />
+              </Link>
+            </div>
+            <TrajectoryArrow className="hidden h-20 w-48 self-start sm:block" />
+          </div>
+          <ol
+            aria-label={t('dashboard.nextStep.checklist.title')}
+            className="flex flex-col gap-3"
+          >
+            {checklistSteps.map((labelKey, index) => {
+              const state =
+                currentIndex < 0
+                  ? 'ahead'
+                  : index < currentIndex
+                    ? 'done'
+                    : index === currentIndex
+                      ? 'current'
+                      : 'ahead'
+              return (
+                <li
+                  key={labelKey}
+                  aria-current={state === 'current' ? 'step' : undefined}
+                  data-state={state}
+                  className="flex items-center gap-3"
+                >
+                  <span
+                    className={cn(
+                      'grid size-8 shrink-0 place-items-center rounded-pill type-caption tabular',
+                      state === 'done' &&
+                        'border border-green-500 bg-surface text-green-500',
+                      state === 'current' &&
+                        'border border-teal-500 bg-teal-500 text-ink-on-teal',
+                      state === 'ahead' &&
+                        'border border-border-subtle bg-surface text-ink-2',
+                    )}
+                  >
+                    {state === 'done' ? (
+                      <Icon name="check" size={16} />
+                    ) : (
+                      index + 1
+                    )}
+                  </span>
+                  <span
+                    className={cn(
+                      'type-body-sm',
+                      state === 'current'
+                        ? 'font-semibold text-ink'
+                        : state === 'done'
+                          ? 'text-ink'
+                          : 'text-ink-2',
+                    )}
+                  >
+                    {t(labelKey)}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+      </GlassCard>
+    </div>
+  )
+}
+
+function DailySkeleton() {
+  const { t } = useI18n()
+  return (
+    <GlassLiteCard className="flex h-full flex-col gap-4">
+      <CardHeader title={t('dashboard.nextStep.title')} />
+      <WidgetSkeleton label={t('dashboard.nextStep.title')} lines={3} />
+    </GlassLiteCard>
   )
 }
 
 function TodayTasks({
   plan,
+  overview,
   today,
   locale,
 }: {
   plan: QueryState<HomePlan>
+  overview: DayOverview
   today: string
   locale: string
 }) {
@@ -323,7 +493,7 @@ function TodayTasks({
   if (plan.status === 'loading') {
     return <WidgetSkeleton label={t('dashboard.today.tasks')} lines={2} />
   }
-  if (plan.status === 'error') {
+  if (isFailed(plan)) {
     return (
       <WidgetError
         compact
@@ -334,27 +504,20 @@ function TodayTasks({
   }
 
   const timeZone = plan.data?.timezone ?? DEFAULT_TIME_ZONE
-  const tasks = (plan.data?.tasks ?? []).filter((task) => task.date === today)
+  const tasks = overview.tasks.filter((task) => task.date === today)
 
-  if (tasks.length === 0) {
-    return (
-      <div className="flex flex-wrap items-center gap-3">
-        <p className="type-body-sm text-ink-2">{t('dashboard.today.noTasks')}</p>
-        <Link
-          to="/plan"
-          className="focus-ring rounded-xs type-body-sm text-teal-500 underline-offset-4 hover:underline"
-        >
-          {t('dashboard.today.openPlan')}
-        </Link>
-      </div>
-    )
-  }
+  if (tasks.length === 0) return null
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="type-caption text-ink-muted">
-        {t('dashboard.today.taskCount', { count: tasks.length })}
-      </p>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="type-body font-medium text-ink">
+          {t('dashboard.today.tasks')}
+        </h3>
+        <span className="type-caption text-ink-2">
+          {t('dashboard.today.taskCount', { count: tasks.length })}
+        </span>
+      </div>
       <ul className="flex flex-col gap-2">
         {tasks.map((task) => {
           const done = taskDone(task.status)
@@ -374,7 +537,7 @@ function TodayTasks({
                 <p className="type-body-sm font-medium wrap-anywhere text-ink">
                   {task.title}
                 </p>
-                <p className="type-caption text-ink-muted">
+                <p className="type-caption text-ink-2">
                   {task.subject_name} ·{' '}
                   {formatClock(task.starts_at, timeZone, locale)}–
                   {formatClock(task.ends_at, timeZone, locale)} ·{' '}
@@ -398,12 +561,12 @@ function TodayTasks({
 
 function TodayDeadlines({
   schedule,
-  subjects,
+  overview,
   today,
   locale,
 }: {
   schedule: QueryState<HomeWeek>
-  subjects: QueryState<unknown[]>
+  overview: DayOverview
   today: string
   locale: string
 }) {
@@ -412,7 +575,7 @@ function TodayDeadlines({
   if (schedule.status === 'loading') {
     return <WidgetSkeleton label={t('dashboard.today.deadlines')} lines={2} />
   }
-  if (schedule.status === 'error') {
+  if (isFailed(schedule)) {
     return (
       <WidgetError
         compact
@@ -422,40 +585,43 @@ function TodayDeadlines({
     )
   }
 
-  const names = new Map(
-    (subjects.data as { id: string; name: string }[] | null)?.map((subject) => [
-      subject.id,
-      subject.name,
-    ]) ?? [],
-  )
-  const limit = shiftDay(today, UPCOMING_DEADLINE_DAYS)
-  const deadlines = schedule.data?.deadlines ?? []
-  const overdue = deadlines.filter((item) => localDay(item.local_due_at) < today)
-  const upcoming = deadlines
-    .filter((item) => {
-      const day = localDay(item.local_due_at)
-      return day >= today && day <= limit
-    })
-    .slice(0, MAX_UPCOMING_DEADLINES)
+  if (overview.overdue.length === 0 && overview.upcoming.length === 0) {
+    return null
+  }
 
   return (
     <div className="flex flex-col gap-2">
-      {overdue.length > 0 ? (
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="type-body font-medium text-ink">
+          {t('dashboard.today.deadlines')}
+        </h3>
+        {overview.upcoming.length > 0 ? (
+          <span className="type-caption text-ink-2">
+            {t('dashboard.today.deadlineCount', {
+              count: overview.upcoming.length,
+            })}
+          </span>
+        ) : null}
+      </div>
+      {overview.overdue.length > 0 ? (
         <p className="type-body-sm text-error">
-          {t('dashboard.today.overdueCount', { count: overdue.length })}
+          {t('dashboard.today.overdueCount', {
+            count: overview.overdue.length,
+          })}
         </p>
       ) : null}
-      {upcoming.length === 0 ? (
-        <p className="type-body-sm text-ink-2">
-          {t('dashboard.today.noDeadlines')}
-        </p>
-      ) : (
-        <>
-          <p className="type-caption text-ink-muted">
-            {t('dashboard.today.deadlineCount', { count: upcoming.length })}
-          </p>
-          <ul className="flex flex-col gap-2">
-            {upcoming.map((item) => (
+      {overview.upcoming.length > 0 ? (
+        <ul className="flex flex-col gap-2">
+          {overview.upcoming.map((item) => {
+            const dueDay = localDay(item.local_due_at)
+            const remaining = daysBetween(today, dueDay)
+            const when =
+              remaining === 0
+                ? t('dashboard.today.dueToday')
+                : remaining === 1
+                  ? t('dashboard.today.dueTomorrow')
+                  : t('dashboard.today.daysLeft', { count: remaining })
+            return (
               <li
                 key={item.id}
                 className="flex flex-wrap items-baseline justify-between gap-2 rounded-sm border border-border-subtle p-3"
@@ -463,60 +629,51 @@ function TodayDeadlines({
                 <span className="type-body-sm font-medium wrap-anywhere text-ink">
                   {item.title}
                 </span>
-                <span className="type-caption text-ink-muted">
-                  {names.get(item.subject_id) ?? ''} ·{' '}
-                  {formatDay(localDay(item.local_due_at), locale)},{' '}
-                  {localClock(item.local_due_at)}
+                <span className="type-caption text-ink-2">
+                  {overview.subjectNames.get(item.subject_id) ?? ''} ·{' '}
+                  {formatDay(dueDay, locale)}, {localClock(item.local_due_at)} ·{' '}
+                  {when}
                 </span>
               </li>
-            ))}
-          </ul>
-        </>
-      )}
+            )
+          })}
+        </ul>
+      ) : null}
     </div>
   )
 }
 
 function TodayRest({
+  overview,
   plan,
-  today,
   locale,
 }: {
+  overview: DayOverview
   plan: QueryState<HomePlan>
-  today: string
   locale: string
 }) {
   const { t } = useI18n()
 
-  if (plan.status === 'loading' || plan.status === 'error') {
-    return null
-  }
+  if (overview.rests.length === 0 || plan.status !== 'ready') return null
 
   const timeZone = plan.data?.timezone ?? DEFAULT_TIME_ZONE
-  const rests = (plan.data?.rest_windows ?? []).filter(
-    (window) => window.date === today,
-  )
 
   return (
     <div className="flex flex-col gap-1">
-      <h3 className="type-body-sm font-medium text-ink">
+      <h3 className="type-body font-medium text-ink">
         {t('dashboard.today.rest')}
       </h3>
-      {rests.length === 0 ? (
-        <p className="type-body-sm text-ink-2">{t('dashboard.today.noRest')}</p>
-      ) : (
-        <ul className="flex flex-wrap gap-2">
-          {rests.map((window) => (
-            <li
-              key={`${window.start}-${window.end}`}
-              className="rounded-pill bg-teal-100 px-3 py-1 type-caption tabular text-ink"
-            >
-              {formatClock(window.start, timeZone, locale)}–
-              {formatClock(window.end, timeZone, locale)}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="flex flex-wrap gap-2">
+        {overview.rests.map((window) => (
+          <li
+            key={`${window.start}-${window.end}`}
+            className="rounded-pill bg-teal-100 px-3 py-1 type-caption tabular text-ink"
+          >
+            {formatClock(window.start, timeZone, locale)}–
+            {formatClock(window.end, timeZone, locale)}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -524,19 +681,19 @@ function TodayRest({
 function TodayCard({
   plan,
   schedule,
-  subjects,
+  overview,
   today,
 }: {
   plan: QueryState<HomePlan>
   schedule: QueryState<HomeWeek>
-  subjects: QueryState<unknown[]>
+  overview: DayOverview
   today: string
 }) {
   const { t, locale } = useI18n()
 
-  if (plan.status === 'error' && schedule.status === 'error') {
+  if (isFailed(plan) && isFailed(schedule)) {
     return (
-      <Card className="flex h-full flex-col gap-4 border border-border-subtle">
+      <GlassLiteCard className="flex h-full flex-col gap-4">
         <CardHeader title={t('dashboard.today.title')} />
         <WidgetError
           message={t('dashboard.errorTitle')}
@@ -545,64 +702,103 @@ function TodayCard({
             schedule.retry()
           }}
         />
-      </Card>
+      </GlassLiteCard>
     )
   }
 
-  const loading =
-    plan.status === 'loading' &&
-    schedule.status === 'loading' &&
-    subjects.status === 'loading'
-
   return (
-    <Card className="flex h-full flex-col gap-4 border border-border-subtle">
+    <GlassLiteCard className="flex h-full flex-col gap-4">
       <CardHeader
         title={t('dashboard.today.title')}
         to="/schedule"
         linkLabel={t('dashboard.today.openSchedule')}
       />
-      {loading ? (
-        <WidgetSkeleton label={t('dashboard.today.title')} lines={4} />
-      ) : (
-        <>
-          <section className="flex flex-col gap-2">
-            <h3 className="type-body-sm font-medium text-ink">
-              {t('dashboard.today.tasks')}
-            </h3>
-            <TodayTasks plan={plan} today={today} locale={locale} />
-          </section>
-          <section className="flex flex-col gap-2">
-            <h3 className="type-body-sm font-medium text-ink">
-              {t('dashboard.today.deadlines')}
-            </h3>
-            <TodayDeadlines
-              schedule={schedule}
-              subjects={subjects}
-              today={today}
-              locale={locale}
-            />
-          </section>
-          <TodayRest plan={plan} today={today} locale={locale} />
-        </>
-      )}
+      <div className="flex flex-col gap-4">
+        <TodayTasks
+          plan={plan}
+          overview={overview}
+          today={today}
+          locale={locale}
+        />
+        <TodayDeadlines
+          schedule={schedule}
+          overview={overview}
+          today={today}
+          locale={locale}
+        />
+        <TodayRest overview={overview} plan={plan} locale={locale} />
+      </div>
       <RetryAnnouncer
         active={
-          plan.refreshed && plan.status === 'ready' ||
-          schedule.refreshed && schedule.status === 'ready'
+          (plan.refreshed && plan.status === 'ready') ||
+          (schedule.refreshed && schedule.status === 'ready')
         }
       />
-    </Card>
+    </GlassLiteCard>
   )
 }
 
-const quickActions: Array<{ icon: IconName; labelKey: string; to: string }> = [
-  { icon: 'chat', labelKey: 'dashboard.quick.chat', to: '/chat' },
-  { icon: 'notePlus', labelKey: 'dashboard.quick.note', to: '/storage?new=note' },
-  { icon: 'upload', labelKey: 'dashboard.quick.upload', to: '/storage?upload=1' },
+function FreeDayCard() {
+  const { t } = useI18n()
+
+  return (
+    <GlassLiteCard className="flex h-full flex-col gap-3">
+      <CardHeader title={t('dashboard.freeDay.title')} />
+      <p className="type-body-sm text-ink-2">
+        {t('dashboard.freeDay.description')}
+      </p>
+      <div>
+        <Link
+          to="/chat"
+          className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-sm border border-teal-500 px-4 type-button text-teal-500 hover:bg-teal-100"
+        >
+          {t('dashboard.freeDay.action')}
+          <Icon name="chevronRight" size={16} />
+        </Link>
+      </div>
+    </GlassLiteCard>
+  )
+}
+
+const quickActions: Array<{
+  icon: IconName
+  labelKey: string
+  hintKey: string
+  to: string
+  tileClass: string
+  iconClass: string
+}> = [
+  {
+    icon: 'chat',
+    labelKey: 'dashboard.quick.chat',
+    hintKey: 'dashboard.quick.chatHint',
+    to: '/chat',
+    tileClass: 'bg-teal-100',
+    iconClass: 'text-teal-500',
+  },
+  {
+    icon: 'notePlus',
+    labelKey: 'dashboard.quick.note',
+    hintKey: 'dashboard.quick.noteHint',
+    to: '/storage?new=note',
+    tileClass: 'bg-coral-100',
+    iconClass: 'text-coral-700',
+  },
+  {
+    icon: 'upload',
+    labelKey: 'dashboard.quick.upload',
+    hintKey: 'dashboard.quick.uploadHint',
+    to: '/storage?upload=1',
+    tileClass: 'bg-slate-100',
+    iconClass: 'text-slate-700',
+  },
   {
     icon: 'knowledgeCheck',
     labelKey: 'dashboard.quick.check',
+    hintKey: 'dashboard.quick.checkHint',
     to: '/knowledge-check',
+    tileClass: 'bg-warning-100',
+    iconClass: 'text-warning',
   },
 ]
 
@@ -610,417 +806,70 @@ function QuickActionsCard() {
   const { t } = useI18n()
 
   return (
-    <Card className="flex h-full flex-col gap-3 border border-border-subtle">
-      <CardHeader title={t('dashboard.quick.title')} />
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
-        {quickActions.map((action) => (
-          <li key={action.to}>
-            <Link
-              to={action.to}
-              className="focus-ring motion-standard flex min-h-11 items-center gap-3 rounded-sm border border-border-subtle bg-bg-raised px-3 py-2 type-body-sm text-ink hover:bg-teal-100"
-            >
-              <Icon name={action.icon} size={20} className="text-teal-500" />
-              <span>{t(action.labelKey)}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  )
-}
-
-function percentValue(value: number, locale: string) {
-  return new Intl.NumberFormat(locale, {
-    style: 'percent',
-    maximumFractionDigits: 0,
-  }).format(value)
-}
-
-function StatValue({
-  label,
-  value,
-  loading,
-}: {
-  label: string
-  value: string
-  loading: boolean
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <span className="type-caption text-ink-muted">{label}</span>
-      {loading ? (
-        <Skeleton className="h-7 w-16" label={label} />
-      ) : (
-        <span className="type-stat tabular text-ink">{value}</span>
-      )}
-    </div>
-  )
-}
-
-function WeekBars({
-  actual,
-  start,
-  locale,
-}: {
-  actual: QueryState<{ days: { date: string; planned_minutes: number; reported_actual_minutes: number | null }[] }>
-  start: string
-  locale: string
-}) {
-  const { t } = useI18n()
-
-  if (actual.status === 'loading') {
-    return <WidgetSkeleton label={t('dashboard.stats.chartLabel')} lines={2} />
-  }
-  if (actual.status !== 'ready') {
-    return (
-      <p className="type-body-sm text-ink-2">
-        {t('dashboard.stats.chartEmpty')}
-      </p>
-    )
-  }
-
-  const byDate = new Map((actual.data?.days ?? []).map((day) => [day.date, day]))
-  const days = Array.from({ length: 7 }, (_, index) => shiftDay(start, index))
-  const hasData = days.some((day) => (byDate.get(day)?.planned_minutes ?? 0) > 0)
-
-  if (!hasData) {
-    return (
-      <p className="type-body-sm text-ink-2">
-        {t('dashboard.stats.chartEmpty')}
-      </p>
-    )
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex h-24 items-end gap-2" role="list">
-        {days.map((day) => {
-          const entry = byDate.get(day)
-          const planned = entry?.planned_minutes ?? 0
-          const done = Math.min(entry?.reported_actual_minutes ?? 0, planned)
-          const ratio = planned > 0 ? done / planned : 0
-          const weekday = formatWeekday(day, locale)
-          return (
-            <div
-              key={day}
-              role="listitem"
-              aria-label={t('dashboard.stats.daySummary', {
-                day: weekday,
-                done: Math.round(done),
-                planned,
-              })}
-              className="flex min-w-0 flex-1 flex-col justify-end"
-            >
-              <div className="flex h-20 flex-col justify-end overflow-hidden rounded-xs bg-track">
-                {planned > 0 ? (
-                  <>
-                    <div
-                      aria-hidden="true"
-                      className="bg-coral-500"
-                      style={{ height: `${(1 - ratio) * 100}%` }}
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="bg-teal-500"
-                      style={{ height: `${ratio * 100}%` }}
-                    />
-                  </>
-                ) : null}
-              </div>
-              <span className="mt-1 truncate type-caption text-ink-muted">
-                {weekday}
-              </span>
-            </div>
-          )
-        })}
-      </div>
-      <div className="flex flex-wrap gap-3 type-caption text-ink-2">
-        <span className="flex items-center gap-1">
-          <span aria-hidden="true" className="size-2 rounded-pill bg-teal-500" />
-          {t('dashboard.stats.done')}
-        </span>
-        <span className="flex items-center gap-1">
-          <span aria-hidden="true" className="size-2 rounded-pill bg-coral-500" />
-          {t('dashboard.stats.remaining')}
-        </span>
-      </div>
-    </div>
-  )
-}
-
-function StatsCard({
-  stats,
-  actual,
-  usage,
-  start,
-}: {
-  stats: QueryState<{
-    weekly_completion: number | null
-    learning_streak_days: number | null
-    mastery_average: number | null
-    assessed_topics: number | null
-    total_topics: number | null
-  }>
-  actual: QueryState<{
-    days: {
-      date: string
-      planned_minutes: number
-      reported_actual_minutes: number | null
-    }[]
-  }>
-  usage: QueryState<{
-    tokens_remaining: number | null
-    tokens_limit: number | null
-    key_source?: 'system' | 'own' | null
-  }>
-  start: string
-}) {
-  const { t, locale } = useI18n()
-  const queries = [stats, actual, usage]
-  const allLoading = queries.every((query) => query.status === 'loading')
-  const allFailed = queries.every(
-    (query) => query.status === 'error' || query.status === 'unavailable',
-  )
-
-  if (allFailed) {
-    return (
-      <GlassCard className="flex h-full flex-col gap-4">
-        <CardHeader
-          title={t('dashboard.stats.title')}
-          to="/progress"
-          linkLabel={t('dashboard.stats.open')}
-        />
-        <WidgetError
-          message={t('dashboard.errorTitle')}
-          onRetry={() => queries.forEach((query) => query.retry())}
-        />
+    <div className="relative h-full">
+      <DecorLayer
+        shapes={[
+          {
+            kind: 'circle',
+            tone: 'coral',
+            size: 'lg',
+            className: '-bottom-16 -right-16',
+            keepMobile: true,
+          },
+          {
+            kind: 'dots',
+            className: 'right-4 top-4 h-24 w-32',
+          },
+        ]}
+      />
+      <GlassCard className="relative z-10 flex h-full flex-col gap-4 p-6 sm:p-8">
+        <CardHeader title={t('dashboard.quick.title')} />
+        <ul className="grid flex-1 grid-cols-2 gap-3">
+          {quickActions.map((action) => (
+            <li key={action.to} className="min-h-0">
+              <Link
+                to={action.to}
+                aria-label={t(action.labelKey)}
+                className={cn(
+                  'focus-ring motion-standard flex h-full min-h-24 flex-col justify-between gap-3 rounded-md p-4 type-body-sm text-ink hover:brightness-95',
+                  action.tileClass,
+                )}
+              >
+                <span className="grid size-12 place-items-center rounded-pill bg-surface">
+                  <Icon
+                    name={action.icon}
+                    size={28}
+                    className={action.iconClass}
+                  />
+                </span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="font-medium">{t(action.labelKey)}</span>
+                  <span className="truncate type-caption text-ink">
+                    {t(action.hintKey)}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </GlassCard>
-    )
-  }
-
-  const summary = stats.data
-  const summaryLoading = stats.status === 'loading'
-  const streak =
-    summary?.learning_streak_days === null || summary?.learning_streak_days === undefined
-      ? UNKNOWN
-      : new Intl.NumberFormat(locale).format(summary.learning_streak_days)
-  const weekly =
-    summary?.weekly_completion === null || summary?.weekly_completion === undefined
-      ? UNKNOWN
-      : percentValue(summary.weekly_completion, locale)
-  const coverage =
-    summary?.assessed_topics !== null &&
-    summary?.assessed_topics !== undefined &&
-    summary?.total_topics
-      ? percentValue(summary.assessed_topics / summary.total_topics, locale)
-      : summary?.mastery_average !== null && summary?.mastery_average !== undefined
-        ? percentValue(summary.mastery_average, locale)
-        : UNKNOWN
-
-  let tokens = UNKNOWN
-  if (usage.status === 'ready') {
-    const remaining = usage.data?.tokens_remaining
-    const limit = usage.data?.tokens_limit
-    const number = new Intl.NumberFormat(locale)
-    if (remaining !== null && remaining !== undefined) {
-      tokens =
-        limit !== null && limit !== undefined
-          ? t('dashboard.stats.tokensOf', {
-              remaining: number.format(remaining),
-              limit: number.format(limit),
-            })
-          : number.format(remaining)
-    } else if (usage.data?.key_source === 'own') {
-      tokens = t('dashboard.stats.tokensUnlimited')
-    }
-  }
-
-  return (
-    <GlassCard className="flex h-full flex-col gap-4">
-      <CardHeader
-        title={t('dashboard.stats.title')}
-        to="/progress"
-        linkLabel={t('dashboard.stats.open')}
-      />
-      {allLoading ? (
-        <WidgetSkeleton label={t('dashboard.stats.title')} lines={3} />
-      ) : (
-        <>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <StatValue
-              label={t('dashboard.stats.streak')}
-              value={streak}
-              loading={summaryLoading}
-            />
-            <StatValue
-              label={t('dashboard.stats.weekly')}
-              value={weekly}
-              loading={summaryLoading}
-            />
-            <StatValue
-              label={t('dashboard.stats.mastery')}
-              value={coverage}
-              loading={summaryLoading}
-            />
-            <StatValue
-              label={t('dashboard.stats.tokens')}
-              value={tokens}
-              loading={usage.status === 'loading'}
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <h3 className="type-body-sm font-medium text-ink">
-              {t('dashboard.stats.chartLabel')}
-            </h3>
-            <WeekBars actual={actual} start={start} locale={locale} />
-          </div>
-          {stats.status === 'error' && usage.status === 'error' ? (
-            <WidgetError
-              compact
-              message={t('dashboard.stats.summaryError')}
-              onRetry={() => {
-                stats.retry()
-                usage.retry()
-              }}
-            />
-          ) : null}
-        </>
-      )}
-      <RetryAnnouncer
-        active={queries.some(
-          (query) => query.refreshed && query.status === 'ready',
-        )}
-      />
-    </GlassCard>
-  )
-}
-
-function ContinueCard({
-  note,
-  chats,
-}: {
-  note: QueryState<{ id: string; title: string } | null>
-  chats: QueryState<unknown>
-}) {
-  const { t } = useI18n()
-  const loading = note.status === 'loading' && chats.status === 'loading'
-  const failed =
-    (note.status === 'error' || note.status === 'unavailable') &&
-    (chats.status === 'error' || chats.status === 'unavailable')
-  const latest = note.status === 'ready' ? note.data : null
-  const chatReady = chats.status === 'ready'
-
-  return (
-    <Card className="flex h-full flex-col gap-4 border border-border-subtle">
-      <CardHeader title={t('dashboard.continue.title')} />
-      {loading ? (
-        <WidgetSkeleton label={t('dashboard.continue.title')} lines={2} />
-      ) : failed ? (
-        <WidgetError
-          message={t('dashboard.errorTitle')}
-          onRetry={() => {
-            note.retry()
-            chats.retry()
-          }}
-        />
-      ) : latest ? (
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <span className="type-caption text-ink-muted">
-              {t('dashboard.continue.lastNote')}
-            </span>
-            <span className="type-body font-medium wrap-anywhere text-ink">
-              {latest.title}
-            </span>
-          </div>
-          <Link
-            to={`/notes/${latest.id}`}
-            className="focus-ring inline-flex min-h-11 items-center gap-2 self-start rounded-sm border border-teal-500 px-4 type-button text-teal-500 hover:bg-teal-100"
-          >
-            {t('dashboard.continue.open')}
-            <Icon name="chevronRight" size={16} />
-          </Link>
-        </div>
-      ) : chatReady ? (
-        <div className="flex flex-col gap-3">
-          <span className="type-body-sm text-ink-2">
-            {t('dashboard.continue.mentorChat')}
-          </span>
-          <Link
-            to="/chat"
-            className="focus-ring inline-flex min-h-11 items-center gap-2 self-start rounded-sm border border-teal-500 px-4 type-button text-teal-500 hover:bg-teal-100"
-          >
-            {t('dashboard.continue.startChat')}
-            <Icon name="chevronRight" size={16} />
-          </Link>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <p className="type-body-sm text-ink-2">
-            {t('dashboard.continue.empty')}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              to="/storage?new=note"
-              className="focus-ring inline-flex min-h-11 items-center rounded-sm border border-teal-500 px-4 type-button text-teal-500 hover:bg-teal-100"
-            >
-              {t('dashboard.continue.createNote')}
-            </Link>
-            <Link
-              to="/chat"
-              className="focus-ring inline-flex min-h-11 items-center rounded-sm border border-teal-500 px-4 type-button text-teal-500 hover:bg-teal-100"
-            >
-              {t('dashboard.continue.startChat')}
-            </Link>
-          </div>
-        </div>
-      )}
-      <RetryAnnouncer
-        active={
-          note.refreshed && note.status === 'ready' ||
-          chats.refreshed && chats.status === 'ready'
-        }
-      />
-    </Card>
+    </div>
   )
 }
 
 function MiniProfileCard({
   profile,
   summary,
+  wallet,
 }: {
-  profile: QueryState<{
-    display_name: string
-    username: string
-    avatar_id: string
-    plan: 'free' | 'plus' | 'pro'
-  }>
-  summary: QueryState<{
-    goal: { status: 'defined' | 'undefined'; text: string | null }
-    interests: { name_key: string | null; is_primary: boolean; custom_text?: string | null }[]
-  }>
+  profile: QueryState<Profile>
+  summary: QueryState<OnboardingSummary>
+  wallet: QueryState<WalletBalance>
 }) {
   const { user } = useAuth()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const loading = profile.status === 'loading' && summary.status === 'loading'
-  const failed =
-    (profile.status === 'error' || profile.status === 'unavailable') &&
-    (summary.status === 'error' || summary.status === 'unavailable')
-
-  if (failed) {
-    return (
-      <Card className="flex h-full flex-col gap-4 border border-border-subtle">
-        <CardHeader title={t('dashboard.profile.title')} />
-        <WidgetError
-          message={t('dashboard.errorTitle')}
-          onRetry={() => {
-            profile.retry()
-            summary.retry()
-          }}
-        />
-      </Card>
-    )
-  }
+  const failed = isFailed(profile) && isFailed(summary)
 
   const name = profile.data?.display_name ?? user?.displayName ?? ''
   const username = profile.data?.username ?? user?.username ?? ''
@@ -1028,90 +877,761 @@ function MiniProfileCard({
   const plan = profile.data?.plan ?? user?.plan ?? 'free'
   const goal =
     summary.data?.goal.status === 'defined' ? summary.data.goal.text : null
-  const interests = summary.data?.interests ?? []
-  const primary =
-    interests.find((interest) => interest.is_primary) ?? interests[0] ?? null
-  const interestName = primary
-    ? primary.custom_text || (primary.name_key ? t(primary.name_key) : null)
-    : null
+  const interests = (summary.data?.interests ?? []).filter(
+    (interest) => interest.custom_text || interest.name_key,
+  )
+  const subjectLine = interests
+    .map(
+      (interest) =>
+        interest.custom_text ||
+        (interest.name_key ? t(interest.name_key) : ''),
+    )
+    .filter(Boolean)
+    .join(' · ')
+  const coins =
+    wallet.status === 'ready' && wallet.data
+      ? formatNumber(wallet.data.balance, locale)
+      : null
 
   return (
-    <Card className="flex h-full flex-col gap-4 border border-border-subtle">
-      <CardHeader
-        title={t('dashboard.profile.title')}
-        to="/profile"
-        linkLabel={t('dashboard.profile.open')}
-      />
-      {loading ? (
-        <WidgetSkeleton label={t('dashboard.profile.title')} lines={3} />
-      ) : (
-        <>
-          <div className="flex items-center gap-3">
-            <img
-              src={`/avatars/${avatar}.svg`}
-              alt=""
-              width={56}
-              height={56}
-              className="size-14 rounded-full"
-            />
-            <div className="flex min-w-0 flex-col gap-1">
-              <span className="type-title wrap-anywhere text-ink">{name}</span>
-              <div className="flex flex-wrap items-center gap-2">
-                {username ? (
-                  <span className="type-caption text-ink-muted">
-                    {'@' + username}
-                  </span>
-                ) : null}
-                <span className="rounded-pill bg-teal-100 px-3 py-1 type-caption font-medium text-ink">
+    <GlassLiteCard className="relative flex h-full flex-col overflow-hidden rounded-xl p-0">
+      <h2 className="sr-only">{t('dashboard.profile.title')}</h2>
+      <div className="relative">
+        <div aria-hidden="true" className="profile-banner" />
+        <img
+          src={`/avatars/${avatar}.svg`}
+          alt=""
+          width={72}
+          height={72}
+          className="profile-avatar absolute bottom-2 left-6 rounded-pill bg-surface object-cover sm:left-8"
+        />
+        <Link
+          to="/profile"
+          aria-label={t('dashboard.profile.open')}
+          className="focus-ring motion-standard absolute top-4 right-4 inline-flex size-10 items-center justify-center rounded-pill border border-border bg-surface text-ink hover:border-teal-500 hover:text-teal-500 sm:right-6"
+        >
+          <Icon name="profile" size={20} />
+        </Link>
+      </div>
+      <div className="relative z-10 flex flex-1 flex-col justify-between gap-4 px-6 pt-4 pb-6 sm:px-8 sm:pb-8">
+        {failed ? (
+          <WidgetError
+            message={t('dashboard.errorTitle')}
+            onRetry={() => {
+              profile.retry()
+              summary.retry()
+              wallet.retry()
+            }}
+          />
+        ) : loading ? (
+          <WidgetSkeleton label={t('dashboard.profile.title')} lines={3} />
+        ) : (
+          <>
+            <div className="min-w-0">
+              <h3 className="type-h3 wrap-anywhere text-ink">
+                {name || UNKNOWN}
+              </h3>
+              <p className="flex flex-wrap items-center gap-2 type-caption text-ink-2">
+                <span className="wrap-anywhere">
+                  {subjectLine || (username ? '@' + username : null)}
+                </span>
+                <span className="rounded-pill bg-teal-100 px-2.5 py-0.5 font-medium text-ink">
                   {t('dashboard.profile.plan.' + plan)}
                 </span>
-              </div>
+              </p>
             </div>
-          </div>
-          <dl className="flex flex-col gap-2">
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <dt className="type-caption text-ink-muted">
+            <blockquote className="border-s-2 border-coral-500 ps-3">
+              <p className="type-caption text-ink-2">
                 {t('dashboard.profile.goal')}
-              </dt>
-              <dd className="type-body-sm wrap-anywhere text-ink">
+              </p>
+              <p className="type-title wrap-anywhere text-ink">
                 {goal ?? t('dashboard.profile.noGoal')}
-              </dd>
+                {!goal ? (
+                  <Link
+                    to="/onboarding"
+                    className="focus-ring ms-2 rounded-xs text-teal-500 underline-offset-4 hover:underline"
+                  >
+                    {t('dashboard.profile.setGoal')}
+                  </Link>
+                ) : null}
+              </p>
+            </blockquote>
+            <div className="flex flex-wrap items-center gap-3">
+              {coins !== null ? (
+                <span className="inline-flex items-center gap-2 rounded-pill bg-bg-raised px-3 py-1.5 type-body-sm tabular text-ink">
+                  <Icon name="coins" size={16} className="text-coin" />
+                  <span className="sr-only">
+                    {t('dashboard.profile.coins')}
+                  </span>
+                  {coins}
+                </span>
+              ) : null}
             </div>
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <dt className="type-caption text-ink-muted">
-                {t('dashboard.profile.interest')}
-              </dt>
-              <dd className="type-body-sm wrap-anywhere text-ink">
-                {interestName ?? t('dashboard.profile.noInterest')}
-              </dd>
-            </div>
-          </dl>
-        </>
-      )}
+          </>
+        )}
+      </div>
       <RetryAnnouncer
         active={
-          profile.refreshed && profile.status === 'ready' ||
-          summary.refreshed && summary.status === 'ready'
+          (profile.refreshed && profile.status === 'ready') ||
+          (summary.refreshed && summary.status === 'ready') ||
+          (wallet.refreshed && wallet.status === 'ready')
         }
       />
-    </Card>
+    </GlassLiteCard>
+  )
+}
+
+function WeekCells({
+  actual,
+  start,
+  locale,
+  ghost,
+}: {
+  actual: QueryState<PlanActual>
+  start: string
+  locale: string
+  ghost: boolean
+}) {
+  const { t } = useI18n()
+  const byDate = new Map((actual.data?.days ?? []).map((day) => [day.date, day]))
+  const days = Array.from({ length: 7 }, (_, index) => shiftDay(start, index))
+
+  return (
+    <div className="flex h-10 items-end gap-1" role="list">
+      {days.map((day) => {
+        const entry = byDate.get(day)
+        const planned = entry?.planned_minutes ?? 0
+        const done = Math.min(entry?.reported_actual_minutes ?? 0, planned)
+        const ratio = !ghost && planned > 0 ? done / planned : 0
+        const weekday = formatWeekday(day, locale)
+        return (
+          <div
+            key={day}
+            role="listitem"
+            aria-label={t('dashboard.stats.daySummary', {
+              day: weekday,
+              done: Math.round(done),
+              planned,
+            })}
+            className="flex h-full min-w-0 flex-1 items-end overflow-hidden rounded-xs bg-track"
+          >
+            <span
+              aria-hidden="true"
+              className="w-full bg-teal-500"
+              style={{ height: `${Math.max(ratio * 100, ratio > 0 ? 8 : 0)}%` }}
+            />
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function Ring({
+  value,
+  label,
+  ghost,
+  inner,
+}: {
+  value: number
+  label: string
+  ghost: boolean
+  inner?: string
+}) {
+  const percent = Math.max(0, Math.min(1, value)) * 100
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      className="grid size-12 shrink-0 place-items-center rounded-pill"
+      style={{
+        background: ghost
+          ? 'var(--track)'
+          : `conic-gradient(var(--teal-500) ${percent}%, var(--track) 0)`,
+      }}
+    >
+      <span className="grid size-9 place-items-center rounded-pill bg-bg-base type-caption tabular text-ink">
+        {ghost ? UNKNOWN : inner}
+      </span>
+    </div>
+  )
+}
+
+function StatTile({
+  label,
+  value,
+  caption,
+  loading,
+  ghost,
+  to,
+  ghostTo,
+  icon,
+  iconClass,
+  children,
+}: {
+  label: string
+  value: string
+  caption?: string
+  loading: boolean
+  ghost: boolean
+  to: string
+  ghostTo?: string
+  icon: IconName
+  iconClass: string
+  children?: ReactNode
+}) {
+  const { t } = useI18n()
+
+  return (
+    <Link
+      to={ghost && ghostTo ? ghostTo : to}
+      className="glass-lite focus-ring motion-standard flex h-full min-w-0 flex-col gap-3 p-6 hover:border-teal-500"
+    >
+      <span className="flex items-center gap-3">
+        <span
+          className={cn(
+            'grid size-10 shrink-0 place-items-center rounded-pill bg-bg-raised',
+            iconClass,
+          )}
+        >
+          <Icon name={icon} size={20} />
+        </span>
+        <span className="type-caption text-ink-2">{label}</span>
+      </span>
+      {loading ? (
+        <Skeleton className="h-8 w-20" label={label} />
+      ) : (
+        <span
+          className={cn(
+            'type-stat whitespace-nowrap tabular',
+            ghost ? 'text-ink-2' : 'text-ink',
+          )}
+        >
+          {value}
+        </span>
+      )}
+      {children}
+      {!loading && ghost ? (
+        <span className="type-caption text-teal-500 underline-offset-4">
+          {t('dashboard.stats.ghostActionLink')}
+        </span>
+      ) : null}
+      {!loading && caption ? (
+        <span className="type-caption text-ink-2">{caption}</span>
+      ) : null}
+    </Link>
+  )
+}
+
+function StatsSection({
+  stats,
+  actual,
+  usage,
+  start,
+}: {
+  stats: QueryState<StatsSummary>
+  actual: QueryState<PlanActual>
+  usage: QueryState<LlmUsage>
+  start: string
+}) {
+  const { t, locale } = useI18n()
+  const summary = stats.data
+  const summaryLoading = stats.status === 'loading'
+  const allFailed = isFailed(stats) && isFailed(actual) && isFailed(usage)
+
+  if (allFailed) {
+    return (
+      <section aria-labelledby="home-stats-title" className="flex flex-col gap-4">
+        <div id="home-stats-title">
+          <CardHeader
+            title={t('dashboard.stats.title')}
+            to="/progress"
+            linkLabel={t('dashboard.stats.open')}
+          />
+        </div>
+        <GlassLiteCard>
+          <WidgetError
+            message={t('dashboard.stats.summaryError')}
+            onRetry={() => {
+              stats.retry()
+              actual.retry()
+              usage.retry()
+            }}
+          />
+        </GlassLiteCard>
+      </section>
+    )
+  }
+
+  const streak =
+    summary?.learning_streak_days !== null &&
+    summary?.learning_streak_days !== undefined
+      ? formatNumber(summary.learning_streak_days, locale)
+      : UNKNOWN
+  const weekly =
+    summary?.weekly_completion !== null &&
+    summary?.weekly_completion !== undefined
+      ? percentValue(summary.weekly_completion, locale)
+      : UNKNOWN
+  const mastery =
+    summary?.mastery_average !== null && summary?.mastery_average !== undefined
+      ? percentValue(summary.mastery_average, locale)
+      : null
+  const topicsCaption =
+    summary?.assessed_topics !== null &&
+    summary?.assessed_topics !== undefined &&
+    summary?.total_topics !== null &&
+    summary?.total_topics !== undefined
+      ? t('dashboard.stats.topicsCovered', {
+          assessed: formatNumber(summary.assessed_topics, locale),
+          total: formatNumber(summary.total_topics, locale),
+        })
+      : null
+
+  const tokensRemaining = usage.data?.tokens_remaining
+  const tokensLimit = usage.data?.tokens_limit
+  const ownKey = usage.data?.key_source === 'own'
+  const tokensValue =
+    usage.status === 'ready' && tokensRemaining !== null && tokensRemaining !== undefined
+      ? formatNumber(tokensRemaining, locale)
+      : usage.status === 'ready' && ownKey
+        ? t('dashboard.stats.tokensUnlimited')
+        : UNKNOWN
+  const tokensGhost =
+    !(usage.status === 'ready' && (tokensRemaining !== null && tokensRemaining !== undefined || ownKey))
+  const tokensRatio =
+    tokensRemaining !== null &&
+    tokensRemaining !== undefined &&
+    tokensLimit !== null &&
+    tokensLimit !== undefined &&
+    tokensLimit > 0
+      ? tokensRemaining / tokensLimit
+      : ownKey
+        ? 1
+        : 0
+  const resetAt = usage.data?.reset_at ?? null
+  const tokensCaption =
+    resetAt && tokensLimit !== null && tokensLimit !== undefined
+      ? t('dashboard.stats.tokensReset', {
+          limit: formatNumber(tokensLimit, locale),
+          time: `${formatShortDate(resetAt, locale)} ${formatTime(resetAt, locale)}`,
+        })
+      : tokensRemaining !== null &&
+          tokensRemaining !== undefined &&
+          tokensLimit !== null &&
+          tokensLimit !== undefined
+        ? t('dashboard.stats.tokensOf', {
+            remaining: formatNumber(tokensRemaining, locale),
+            limit: formatNumber(tokensLimit, locale),
+          })
+        : undefined
+
+  return (
+    <section aria-labelledby="home-stats-title" className="flex flex-col gap-4">
+      <div id="home-stats-title">
+        <CardHeader
+          title={t('dashboard.stats.title')}
+          to="/progress"
+          linkLabel={t('dashboard.stats.open')}
+        />
+      </div>
+      <div
+        className={cn(
+          'grid gap-4 sm:grid-cols-2',
+          mastery !== null ? 'xl:grid-cols-4' : 'xl:grid-cols-3',
+        )}
+      >
+        <StatTile
+          label={t('dashboard.stats.streak')}
+          value={streak}
+          loading={summaryLoading}
+          ghost={!summaryLoading && summary?.learning_streak_days == null}
+          to="/progress"
+          ghostTo="/plan"
+          icon="achievements"
+          iconClass="text-amber-500"
+        >
+          <WeekCells
+            actual={actual}
+            start={start}
+            locale={locale}
+            ghost={!summaryLoading && summary?.learning_streak_days == null}
+          />
+        </StatTile>
+        <StatTile
+          label={t('dashboard.stats.weekly')}
+          value={weekly}
+          loading={summaryLoading}
+          ghost={!summaryLoading && summary?.weekly_completion == null}
+          to="/schedule"
+          ghostTo="/plan"
+          icon="progress"
+          iconClass="text-teal-500"
+        >
+          <Ring
+            value={summary?.weekly_completion ?? 0}
+            label={t('dashboard.stats.weekAria', {
+              value: weekly,
+            })}
+            ghost={!summaryLoading && summary?.weekly_completion == null}
+            inner={weekly}
+          />
+        </StatTile>
+        <StatTile
+          label={t('dashboard.stats.tokens')}
+          value={tokensValue}
+          caption={tokensCaption}
+          loading={usage.status === 'loading'}
+          ghost={tokensGhost}
+          to="/plans"
+          ghostTo="/plans"
+          icon="coins"
+          iconClass="text-coin"
+        >
+          <Ring
+            value={tokensRatio}
+            label={t('dashboard.stats.tokensAria', {
+              remaining: formatNumber(tokensRemaining ?? 0, locale),
+              limit: formatNumber(tokensLimit ?? 0, locale),
+            })}
+            ghost={tokensGhost}
+          />
+        </StatTile>
+        {mastery !== null ? (
+          <StatTile
+            label={t('dashboard.stats.mastery')}
+            value={mastery}
+            loading={summaryLoading}
+            ghost={false}
+            to="/progress"
+            icon="knowledgeCheck"
+            iconClass="text-green-500"
+          >
+            <p className="type-caption text-ink-2">
+              {topicsCaption ?? t('dashboard.insights.emptySkills')}
+            </p>
+          </StatTile>
+        ) : null}
+      </div>
+      <RetryAnnouncer
+        active={[stats, actual, usage].some(
+          (query) => query.refreshed && query.status === 'ready',
+        )}
+      />
+    </section>
+  )
+}
+
+interface ContinueItem {
+  key: string
+  label: string
+  title: string
+  meta?: string
+  to: string
+  icon: IconName
+  iconClass: string
+  featured?: boolean
+}
+
+function ContinueSection({
+  note,
+  chats,
+  knowledge,
+  subjects,
+}: {
+  note: QueryState<LatestNote[]>
+  chats: QueryState<ChatList>
+  knowledge: QueryState<KnowledgeTopic[]>
+  subjects: QueryState<Subject[]>
+}) {
+  const { t, locale } = useI18n()
+  const allFailed = isFailed(note) && isFailed(chats) && isFailed(knowledge)
+  const allLoading =
+    note.status === 'loading' &&
+    chats.status === 'loading' &&
+    knowledge.status === 'loading'
+
+  const items: ContinueItem[] = []
+  const recentNotes =
+    note.status === 'ready'
+      ? [...(note.data ?? [])].sort((a, b) =>
+          (b.updated_at ?? '').localeCompare(a.updated_at ?? ''),
+        )
+      : []
+  recentNotes.forEach((recent, index) => {
+    items.push({
+      key: `note:${recent.id}`,
+      label:
+        index === 0
+          ? t('dashboard.continue.lastNote')
+          : t('dashboard.continue.note'),
+      title: recent.title,
+      meta: recent.updated_at
+        ? t('dashboard.continue.updated', {
+            date: formatShortDate(recent.updated_at, locale),
+          })
+        : undefined,
+      to: `/notes/${recent.id}`,
+      icon: 'notes',
+      iconClass: 'bg-teal-100 text-teal-500',
+      featured: index === 0,
+    })
+  })
+
+  const chat = chats.status === 'ready' ? chats.data?.chats?.[0] : undefined
+  if (chat) {
+    items.push({
+      key: 'chat',
+      label: t('dashboard.continue.lastChat'),
+      title: chat.name || (chat.name_key ? t(chat.name_key) : UNKNOWN),
+      to: `/chat?chat=${encodeURIComponent(chat.id)}`,
+      icon: 'chat',
+      iconClass: 'bg-slate-100 text-slate-700',
+    })
+  }
+
+  const subjectNames = new Map(
+    (subjects.data ?? []).map((subject) => [subject.id, subject.name]),
+  )
+  const lowMastery = (knowledge.data ?? [])
+    .filter(
+      (topic): topic is KnowledgeTopic & { mastery: number } =>
+        topic.mastery !== null && topic.mastery < LOW_MASTERY,
+    )
+    .sort((a, b) => a.mastery - b.mastery)[0]
+  if (lowMastery) {
+    items.push({
+      key: 'knowledge',
+      label: t('dashboard.continue.lowMastery'),
+      title: lowMastery.name,
+      meta: subjectNames.get(lowMastery.subject_id),
+      to: `/knowledge-check?topic=${encodeURIComponent(lowMastery.topic_id)}`,
+      icon: 'knowledgeCheck',
+      iconClass: 'bg-warning-100 text-warning',
+    })
+  }
+
+  if (allLoading) {
+    return (
+      <section aria-labelledby="home-continue-title">
+        <GlassCard className="flex flex-col gap-4">
+          <div id="home-continue-title">
+            <CardHeader title={t('dashboard.continue.title')} />
+          </div>
+          <WidgetSkeleton label={t('dashboard.continue.title')} lines={2} />
+        </GlassCard>
+      </section>
+    )
+  }
+
+  if (allFailed) {
+    return (
+      <section aria-labelledby="home-continue-title">
+        <GlassCard className="flex flex-col gap-4">
+          <div id="home-continue-title">
+            <CardHeader title={t('dashboard.continue.title')} />
+          </div>
+          <WidgetError
+            message={t('dashboard.errorTitle')}
+            onRetry={() => {
+              note.retry()
+              chats.retry()
+              knowledge.retry()
+            }}
+          />
+        </GlassCard>
+      </section>
+    )
+  }
+
+  if (items.length === 0) return null
+
+  return (
+    <section aria-labelledby="home-continue-title">
+      <div className="relative overflow-hidden rounded-lg">
+        <DecorLayer
+          shapes={[
+            {
+              kind: 'circle',
+              tone: 'coral',
+              size: 'lg',
+              className: '-right-24 top-10',
+            },
+          ]}
+        />
+        <GlassCard className="relative z-10 flex flex-col gap-4 p-6">
+          <div id="home-continue-title">
+            <CardHeader title={t('dashboard.continue.title')} />
+          </div>
+          <ul className="continue-grid m-0 list-none p-0">
+            {items.map((item) => (
+              <li
+                key={item.key}
+                className={cn(
+                  'flex min-h-40 flex-col gap-3 rounded-md bg-surface p-4',
+                  item.featured && 'border border-teal-500',
+                )}
+              >
+                <span className="flex items-center gap-2 type-caption text-ink-2">
+                  <span
+                    className={cn(
+                      'grid size-10 place-items-center rounded-pill',
+                      item.iconClass,
+                    )}
+                  >
+                    <Icon name={item.icon} size={20} />
+                  </span>
+                  {item.label}
+                </span>
+                <span className="type-body font-medium wrap-anywhere text-ink">
+                  {item.title}
+                </span>
+                {item.meta ? (
+                  <span className="type-caption text-ink-2">{item.meta}</span>
+                ) : null}
+                <Link
+                  to={item.to}
+                  className="focus-ring motion-standard mt-auto inline-flex min-h-11 w-fit items-center gap-2 rounded-sm bg-teal-500 px-4 type-button text-ink-on-teal hover:bg-primary-hover"
+                >
+                  {t('dashboard.continue.open')}
+                  <Icon name="chevronRight" size={16} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </GlassCard>
+      </div>
+      <RetryAnnouncer
+        active={
+          (note.refreshed && note.status === 'ready') ||
+          (chats.refreshed && chats.status === 'ready') ||
+          (knowledge.refreshed && knowledge.status === 'ready')
+        }
+      />
+    </section>
+  )
+}
+
+function InsightsSection({
+  plan,
+  stats,
+  subjects,
+}: {
+  plan: QueryState<HomePlan>
+  stats: QueryState<StatsSummary>
+  subjects: QueryState<Subject[]>
+}) {
+  const { t, locale } = useI18n()
+  const plannedMinutes = (plan.data?.tasks ?? []).reduce(
+    (sum, task) => sum + task.estimated_minutes,
+    0,
+  )
+  const doneMinutes = (plan.data?.tasks ?? []).reduce(
+    (sum, task) => sum + (taskDone(task.status) ? task.estimated_minutes : 0),
+    0,
+  )
+  const planRatio = plannedMinutes > 0 ? doneMinutes / plannedMinutes : null
+  const balance = stats.data?.reported_rest_adherence ?? null
+  const mastery = stats.data?.mastery_average ?? null
+  const subjectCount =
+    subjects.status === 'ready' ? subjects.data?.length ?? 0 : null
+
+  if (planRatio === null && balance === null && mastery === null) {
+    return null
+  }
+
+  return (
+    <section aria-labelledby="home-insights-title" className="flex flex-col gap-4">
+      <div id="home-insights-title">
+        <CardHeader title={t('dashboard.insights.title')} />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <GlassLiteCard className="flex flex-col gap-2">
+          <h3 className="type-caption text-ink-2">{t('dashboard.insights.plan')}</h3>
+          <span className="type-stat tabular text-ink">
+            {planRatio === null ? UNKNOWN : percentValue(planRatio, locale)}
+          </span>
+          <p className="type-body-sm text-ink-2">
+            {planRatio === null
+              ? t('dashboard.insights.emptyPlan')
+              : t('dashboard.insights.planCaption', {
+                  done: formatNumber(doneMinutes, locale),
+                  planned: formatNumber(plannedMinutes, locale),
+                })}
+          </p>
+        </GlassLiteCard>
+        <GlassLiteCard className="flex flex-col gap-2">
+          <h3 className="type-caption text-ink-2">
+            {t('dashboard.insights.balance')}
+          </h3>
+          <span className="type-stat tabular text-ink">
+            {balance === null ? UNKNOWN : percentValue(balance, locale)}
+          </span>
+          <p className="type-body-sm text-ink-2">
+            {balance === null
+              ? t('dashboard.insights.emptyBalance')
+              : t('dashboard.insights.balanceCaption', {
+                  value: percentValue(balance, locale),
+                })}
+          </p>
+        </GlassLiteCard>
+        <GlassLiteCard className="flex flex-col gap-2">
+          <h3 className="type-caption text-ink-2">
+            {t('dashboard.insights.skills')}
+          </h3>
+          <span className="type-stat tabular text-ink">
+            {mastery === null ? UNKNOWN : percentValue(mastery, locale)}
+          </span>
+          <p className="type-body-sm text-ink-2">
+            {mastery === null
+              ? t('dashboard.insights.emptySkills')
+              : t('dashboard.insights.skillsCaption', {
+                  value: percentValue(mastery, locale),
+                })}
+          </p>
+          {subjectCount !== null ? (
+            <p className="type-caption text-ink-2">
+              {t('dashboard.insights.subjects')}: {formatNumber(subjectCount, locale)}
+            </p>
+          ) : null}
+        </GlassLiteCard>
+      </div>
+    </section>
   )
 }
 
 export function HomePage() {
   const { user } = useAuth()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const data = useHomeData()
   const name = data.profile.data?.display_name ?? user?.displayName ?? ''
-  const showSummary = [
-    data.profile,
-    data.summary,
-    data.stats,
+  const overview = buildDayOverview(
     data.plan,
     data.schedule,
-    data.note,
-    data.chats,
-  ].some(isReady)
+    data.subjects,
+    data.today,
+  )
+  const nextStep = nextStepFor(
+    user?.onboardingCompleted ?? false,
+    data.subjects,
+    data.schedule,
+    data.plan,
+  )
+
+  const showToday =
+    !nextStep.step && !nextStep.loading && overview.hasData
+  const summary = showToday
+    ? {
+        tasks:
+          data.plan.status === 'ready' ? overview.tasks.length : undefined,
+        deadlines:
+          data.schedule.status === 'ready'
+            ? overview.overdue.length + overview.upcoming.length
+            : undefined,
+        rests:
+          data.plan.status === 'ready' ? overview.rests.length : undefined,
+      }
+    : null
 
   const boundary = (key: string, onRetry: () => void, children: ReactNode) => (
     <WidgetBoundary
@@ -1125,50 +1645,90 @@ export function HomePage() {
     </WidgetBoundary>
   )
 
+  let daily: ReactNode
+  if (nextStep.loading) {
+    daily = <DailySkeleton />
+  } else if (nextStep.step) {
+    daily = <NextStepCard step={nextStep.step} />
+  } else if (nextStep.failed && !overview.hasData) {
+    daily = (
+      <GlassLiteCard className="flex h-full flex-col gap-4">
+        <CardHeader title={t('dashboard.nextStep.title')} />
+        <WidgetError
+          message={t('dashboard.errorTitle')}
+          onRetry={() => nextStep.failed?.retry()}
+        />
+      </GlassLiteCard>
+    )
+  } else if (showToday) {
+    daily = (
+      <TodayCard
+        plan={data.plan}
+        schedule={data.schedule}
+        overview={overview}
+        today={data.today}
+      />
+    )
+  } else {
+    daily = <FreeDayCard />
+  }
+
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-12">
-      <div className="md:col-span-2 lg:col-span-8 lg:col-start-1 lg:row-start-1">
-        <Greeting name={name} showSummary={showSummary} />
-      </div>
-
-      <div className="md:order-1 md:col-span-2 lg:order-none lg:col-span-8 lg:col-start-1 lg:row-start-2">
-        {boundary(
-          'next-step',
-          () => {
-            data.subjects.retry()
-            data.schedule.retry()
-            data.plan.retry()
+    <div className="relative isolate overflow-x-clip">
+      <DecorLayer
+        shapes={[
+          {
+            kind: 'dots',
+            className: 'right-0 top-0 h-28 w-48',
           },
-          <NextStepCard
-            onboardingCompleted={user?.onboardingCompleted ?? false}
-            subjects={data.subjects}
-            schedule={data.schedule}
-            plan={data.plan}
-          />,
-        )}
-      </div>
-
-      <div className="md:order-2 lg:col-span-8 lg:col-start-1 lg:row-start-3">
-        {boundary(
-          'today',
-          () => {
-            data.plan.retry()
-            data.schedule.retry()
+          {
+            kind: 'circle',
+            tone: 'slate',
+            size: 'sm',
+            className: '-left-20 bottom-10',
           },
-          <TodayCard
-            plan={data.plan}
-            schedule={data.schedule}
-            subjects={data.subjects}
-            today={data.today}
-          />,
-        )}
-      </div>
+        ]}
+      />
+      <div className={cn('relative z-10 flex flex-col', GRID_GAP)}>
+        <Greeting
+          name={name}
+          dateLabel={formatLongDate(data.today, locale)}
+          summary={summary}
+        />
 
-      <div className="md:order-4 md:col-span-2 lg:order-none lg:col-span-4 lg:col-start-9 lg:row-start-1">
-        {boundary('quick', () => undefined, <QuickActionsCard />)}
-      </div>
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            {boundary(
+              'profile',
+              () => {
+                data.profile.retry()
+                data.summary.retry()
+                data.wallet.retry()
+              },
+              <MiniProfileCard
+                profile={data.profile}
+                summary={data.summary}
+                wallet={data.wallet}
+              />,
+            )}
+          </div>
+          <div className="lg:col-span-5">
+            {boundary('quick', () => undefined, <QuickActionsCard />)}
+          </div>
+        </div>
 
-      <div className="md:order-5 lg:col-span-8 lg:col-start-1 lg:row-start-4">
+        <div>
+          {boundary(
+            'daily',
+            () => {
+              data.subjects.retry()
+              data.schedule.retry()
+              data.plan.retry()
+            },
+            daily,
+          )}
+        </div>
+
         {boundary(
           'stats',
           () => {
@@ -1176,38 +1736,45 @@ export function HomePage() {
             data.actual.retry()
             data.usage.retry()
           },
-          <StatsCard
+          <StatsSection
             stats={data.stats}
             actual={data.actual}
             usage={data.usage}
             start={data.week.start}
           />,
         )}
-      </div>
 
-      <div className="md:order-6 lg:col-span-4 lg:col-start-9 lg:row-start-4">
         {boundary(
           'continue',
           () => {
             data.note.retry()
             data.chats.retry()
+            data.knowledge.retry()
           },
-          <ContinueCard note={data.note} chats={data.chats} />,
+          <ContinueSection
+            note={data.note}
+            chats={data.chats}
+            knowledge={data.knowledge}
+            subjects={data.subjects}
+          />,
         )}
-      </div>
 
-      <div className="md:order-3 lg:col-span-4 lg:col-start-9 lg:row-start-3">
         {boundary(
-          'profile',
+          'insights',
           () => {
-            data.profile.retry()
-            data.summary.retry()
+            data.plan.retry()
+            data.stats.retry()
+            data.subjects.retry()
           },
-          <MiniProfileCard profile={data.profile} summary={data.summary} />,
+          <InsightsSection
+            plan={data.plan}
+            stats={data.stats}
+            subjects={data.subjects}
+          />,
         )}
       </div>
     </div>
   )
 }
 
-export { WidgetBoundary, NextStepCard, TodayCard, StatsCard, ContinueCard, MiniProfileCard }
+export { WidgetBoundary, NextStepCard, TodayCard, StatsSection, ContinueSection, MiniProfileCard }

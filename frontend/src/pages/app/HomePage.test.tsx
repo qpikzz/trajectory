@@ -18,34 +18,36 @@ function subject() {
   return { id: 'subject-1', name: 'Math', priority_weight: 1, version: 1 }
 }
 
-function plan() {
+function plan(tasks = true) {
   return {
     plan_id: 'plan-1',
     version: 1,
     proposal_id: null,
     timezone: DEFAULT_TIME_ZONE,
-    tasks: [
-      {
-        id: 'task-1',
-        subject_id: 'subject-1',
-        subject_name: 'Math',
-        title: 'Lecture',
-        estimated_minutes: 60,
-        priority_score: 1,
-        due_at: null,
-        date: today,
-        kind: 'study',
-        status: 'todo',
-        starts_at: today + 'T09:00:00+03:00',
-        ends_at: today + 'T10:00:00+03:00',
-        is_pinned: false,
-        source: 'system',
-        topic_id: null,
-        actual_minutes: null,
-        evidence_attempt_id: null,
-        version: 1,
-      },
-    ],
+    tasks: tasks
+      ? [
+          {
+            id: 'task-1',
+            subject_id: 'subject-1',
+            subject_name: 'Math',
+            title: 'Lecture',
+            estimated_minutes: 60,
+            priority_score: 1,
+            due_at: null,
+            date: today,
+            kind: 'study',
+            status: 'todo',
+            starts_at: today + 'T09:00:00+03:00',
+            ends_at: today + 'T10:00:00+03:00',
+            is_pinned: false,
+            source: 'system',
+            topic_id: null,
+            actual_minutes: null,
+            evidence_attempt_id: null,
+            version: 1,
+          },
+        ]
+      : [],
     rest_windows: [
       {
         date: today,
@@ -106,11 +108,65 @@ function schedule() {
   }
 }
 
-interface MockOptions {
-  schedule?: () => Response
+function statsSummary() {
+  return {
+    period: 'week',
+    timezone: DEFAULT_TIME_ZONE,
+    mastery_average: 0.8,
+    assessed_topics: 4,
+    total_topics: 5,
+    weekly_completion: 0.5,
+    reported_rest_adherence: 0.75,
+    learning_streak_days: 3,
+  }
 }
 
-function mockHome({ schedule: scheduleResponse }: MockOptions = {}) {
+function planActual() {
+  return {
+    days: Array.from({ length: 7 }, (_, index) => ({
+      date: shiftDay(week.start, index),
+      planned_minutes: index === 0 ? 60 : 0,
+      reported_actual_minutes: index === 0 ? 30 : 0,
+      completed_tasks: index === 0 ? 1 : 0,
+      confirmed_tasks: 0,
+    })),
+  }
+}
+
+interface MockOptions {
+  schedule?: () => Response
+  stats?: () => Response
+  plan?: () => Response
+  wallet?: () => Response
+  chats?: () => Response
+  knowledge?: () => Response
+  note?: () => Response
+}
+
+function chatList() {
+  return {
+    mentor_chat: { id: 'mentor-1', name_key: 'chat.mentor.name' },
+    chats: [{ id: 'chat-1', name: 'Physics help' }],
+  }
+}
+
+function withoutSchedule() {
+  return {
+    ...schedule(),
+    semesters: [],
+    patterns: [],
+  }
+}
+
+function mockHome({
+  schedule: scheduleResponse,
+  stats: statsResponse,
+  plan: planResponse,
+  wallet: walletResponse,
+  chats: chatsResponse,
+  knowledge: knowledgeResponse,
+  note: noteResponse,
+}: MockOptions = {}) {
   return vi.fn(async (input: string) => {
     const url = new URL(input, 'http://localhost')
     const path = url.pathname
@@ -143,6 +199,10 @@ function mockHome({ schedule: scheduleResponse }: MockOptions = {}) {
         completed_at: '2026-12-01T10:00:00Z',
       })
     }
+    if (path === '/api/v1/wallet') {
+      if (walletResponse) return walletResponse()
+      return Response.json({ balance: 120, version: 1, currency: 'coin' })
+    }
     if (path === '/api/v1/llm/usage') {
       return Response.json({
         plan: 'free',
@@ -153,6 +213,7 @@ function mockHome({ schedule: scheduleResponse }: MockOptions = {}) {
       })
     }
     if (path === '/api/v1/chats') {
+      if (chatsResponse) return chatsResponse()
       return Response.json({
         mentor_chat: { id: 'mentor-1', name_key: 'chat.mentor.name' },
         chats: [],
@@ -161,7 +222,34 @@ function mockHome({ schedule: scheduleResponse }: MockOptions = {}) {
     if (path === '/api/v1/curriculum/subjects') {
       return Response.json({ subjects: [subject()], next_cursor: null })
     }
+    if (path === '/api/v1/knowledge-check/topics') {
+      if (knowledgeResponse) return knowledgeResponse()
+      return Response.json({
+        topics: [
+          {
+            topic_id: 'topic-1',
+            subject_id: 'subject-1',
+            name: 'Algebra',
+            mastery: 0.3,
+            coverage: 0.4,
+            next_review_at: null,
+            source_available: true,
+          },
+          {
+            topic_id: 'topic-2',
+            subject_id: 'subject-1',
+            name: 'Geometry',
+            mastery: 0.5,
+            coverage: 0.5,
+            next_review_at: null,
+            source_available: true,
+          },
+        ],
+        next_cursor: null,
+      })
+    }
     if (path === '/api/v1/notes') {
+      if (noteResponse) return noteResponse()
       return Response.json({
         items: [
           {
@@ -176,9 +264,18 @@ function mockHome({ schedule: scheduleResponse }: MockOptions = {}) {
         next_cursor: null,
       })
     }
+    if (path === '/api/v1/stats/summary') {
+      if (statsResponse) return statsResponse()
+      return Response.json(statsSummary())
+    }
+    if (path === '/api/v1/stats/plan-actual') {
+      if (statsResponse) return statsResponse()
+      return Response.json(planActual())
+    }
     if (path === '/api/v1/plan') {
       expect(url.searchParams.get('from')).toBe(week.start)
       expect(url.searchParams.get('to')).toBe(week.end)
+      if (planResponse) return planResponse()
       return Response.json(plan())
     }
     if (path === '/api/v1/schedule') {
@@ -196,9 +293,9 @@ afterEach(() => {
 })
 
 describe('HomePage', () => {
-  it('renders independent widgets with real data', async () => {
+  it('renders the v3 layout with data, day summary and independent blocks', async () => {
     vi.stubGlobal('fetch', mockHome())
-    renderWithProviders(<HomePage />, { locale: 'en' })
+    const { container } = renderWithProviders(<HomePage />, { locale: 'en' })
 
     expect(
       await screen.findByRole('heading', {
@@ -207,31 +304,50 @@ describe('HomePage', () => {
       }),
     ).toBeVisible()
     expect(screen.getByText('Your day')).toBeVisible()
-    expect(
-      screen.getByRole('heading', { name: 'Next step', level: 2 }),
-    ).toBeVisible()
-    expect(screen.getByText('Continue with your mentor')).toBeVisible()
+    expect(screen.getAllByText('1 task').length).toBeGreaterThan(0)
+    expect(screen.getByText('2 deadlines')).toBeVisible()
+    expect(screen.getByText('1 rest window')).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'Next step' })).toBeNull()
+    expect(screen.queryByText('Continue with your mentor')).toBeNull()
 
-    expect(await screen.findByText('Lecture')).toBeVisible()
-    expect(screen.getByText(/09:00–10:00/)).toBeVisible()
-    expect(screen.getByText(/60 minutes/)).toBeVisible()
-    expect(screen.getByText('Essay')).toBeVisible()
-    expect(screen.getByText('1 overdue deadline')).toBeVisible()
-    expect(screen.getByText('12:00–12:30')).toBeVisible()
+    const todayCard = (
+      await screen.findByRole('heading', { name: 'Today', level: 2 })
+    ).closest('.glass-lite') as HTMLElement
+    expect(await within(todayCard).findByText('Lecture')).toBeVisible()
+    expect(within(todayCard).getByText(/09:00–10:00/)).toBeVisible()
+    expect(within(todayCard).getByText(/60 minutes/)).toBeVisible()
+    expect(within(todayCard).getByText('Essay')).toBeVisible()
+    expect(within(todayCard).getByText('1 overdue deadline')).toBeVisible()
+    expect(within(todayCard).getByText('12:00–12:30')).toBeVisible()
 
-    expect(screen.getByText('400 of 1,000')).toBeVisible()
-    expect(screen.getAllByText('—')).toHaveLength(3)
-    expect(screen.getByText('No weekly completion data yet.')).toBeVisible()
+    const stats = screen
+      .getByRole('heading', { name: 'Statistics', level: 2 })
+      .closest('section') as HTMLElement
+    expect(within(stats).getByText('3')).toBeVisible()
+    expect(within(stats).getAllByText('50%').length).toBeGreaterThan(0)
+    expect(within(stats).getByText('400')).toBeVisible()
+    expect(within(stats).getByText(/of 1,000/)).toBeVisible()
+    expect(within(stats).getByText('80%')).toBeVisible()
+    expect(within(stats).getByText('Topics checked: 4 of 5')).toBeVisible()
 
     expect(await screen.findByText('Lecture notes')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute(
-      'href',
-      `/notes/${noteId}`,
-    )
+    expect(screen.getByText('Topic to review')).toBeVisible()
+    expect(screen.getByText('Algebra')).toBeVisible()
+    expect(container.querySelector(`a[href="/notes/${noteId}"]`)).not.toBeNull()
+    expect(
+      container.querySelector('a[href="/knowledge-check?topic=topic-1"]'),
+    ).not.toBeNull()
 
     expect(screen.getByText('Become an engineer')).toBeVisible()
     expect(screen.getByText('Mathematics')).toBeVisible()
     expect(screen.getByText('Free')).toBeVisible()
+    expect(screen.getByText('120')).toBeVisible()
+
+    expect(
+      screen.getByRole('heading', { name: 'Plan', level: 3 }),
+    ).toBeVisible()
+    expect(screen.getByText('Rest kept: 75%')).toBeVisible()
+    expect(screen.getByText('Average mastery: 80%')).toBeVisible()
 
     expect(
       screen.getByRole('link', { name: 'Upload a file' }),
@@ -239,6 +355,57 @@ describe('HomePage', () => {
     expect(
       screen.getByRole('link', { name: 'Knowledge check' }),
     ).toHaveAttribute('href', '/knowledge-check')
+  })
+
+  it('shows a real zero coin balance returned by the wallet API', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockHome({
+        wallet: () =>
+          Response.json({ balance: 0, version: 1, currency: 'coin' }),
+      }),
+    )
+    renderWithProviders(<HomePage />, { locale: 'en' })
+
+    const profile = (
+      await screen.findByRole('heading', { name: 'Profile', level: 2 })
+    ).closest('.glass-lite') as HTMLElement
+    expect(await within(profile).findByText('0')).toBeVisible()
+    expect(within(profile).getByText('Coins')).toBeInTheDocument()
+  })
+
+  it('hides the coin chip when the wallet API is unavailable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockHome({ wallet: () => new Response(null, { status: 404 }) }),
+    )
+    renderWithProviders(<HomePage />, { locale: 'en' })
+
+    const profile = (
+      await screen.findByRole('heading', { name: 'Profile', level: 2 })
+    ).closest('.glass-lite') as HTMLElement
+    expect(await within(profile).findByText('Student')).toBeVisible()
+    expect(within(profile).queryByText('Coins')).toBeNull()
+    expect(within(profile).queryByText('—')).toBeNull()
+  })
+
+  it('links each statistics tile to its destination', async () => {
+    vi.stubGlobal('fetch', mockHome())
+    renderWithProviders(<HomePage />, { locale: 'en' })
+
+    await screen.findByText('Lecture notes')
+    const stats = screen
+      .getByRole('heading', { name: 'Statistics', level: 2 })
+      .closest('section') as HTMLElement
+    expect(
+      within(stats).getByRole('link', { name: /Day streak/ }),
+    ).toHaveAttribute('href', '/progress')
+    expect(
+      within(stats).getByRole('link', { name: /Week/ }),
+    ).toHaveAttribute('href', '/schedule')
+    expect(
+      within(stats).getByRole('link', { name: /Tokens/ }),
+    ).toHaveAttribute('href', '/plans')
   })
 
   it('starts the next-step queue with onboarding and hides the day summary without data', async () => {
@@ -266,12 +433,62 @@ describe('HomePage', () => {
       screen.getByRole('link', { name: 'Fill in onboarding' }),
     ).toHaveAttribute('href', '/onboarding')
     expect(screen.queryByText('Your day')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Today' })).toBeNull()
     expect(
       screen.getByRole('heading', {
         level: 1,
         name: 'Welcome back, Student',
       }),
     ).toBeVisible()
+  })
+
+  it('shows the plan setup before the day block when the queue is not empty', async () => {
+    vi.stubGlobal('fetch', mockHome({ plan: () => Response.json(plan(false)) }))
+    renderWithProviders(<HomePage />, { locale: 'en' })
+
+    expect(await screen.findByText('Build your week plan')).toBeVisible()
+    expect(
+      screen.getByRole('link', { name: 'Open plan' }),
+    ).toHaveAttribute('href', '/plan')
+    expect(screen.queryByRole('heading', { name: 'Today' })).toBeNull()
+    expect(screen.queryByText('Your day')).toBeNull()
+
+    const checklist = screen.getByRole('list', { name: 'Learning path' })
+    const subjectsStep = within(checklist)
+      .getByText('Subjects')
+      .closest('li') as HTMLElement
+    const scheduleStep = within(checklist)
+      .getByText('Schedule')
+      .closest('li') as HTMLElement
+    const planStep = within(checklist)
+      .getByText('Plan')
+      .closest('li') as HTMLElement
+    const mentorStep = within(checklist)
+      .getByText('Mentor')
+      .closest('li') as HTMLElement
+    expect(subjectsStep).toHaveAttribute('data-state', 'done')
+    expect(scheduleStep).toHaveAttribute('data-state', 'done')
+    expect(planStep).toHaveAttribute('data-state', 'current')
+    expect(mentorStep).toHaveAttribute('data-state', 'ahead')
+    expect(subjectsStep.querySelector('svg')).not.toBeNull()
+    expect(planStep.querySelector('svg')).toBeNull()
+  })
+
+  it('marks the schedule step current when the week has no classes', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockHome({ schedule: () => Response.json(withoutSchedule()) }),
+    )
+    renderWithProviders(<HomePage />, { locale: 'en' })
+
+    expect(await screen.findByText('Set up your schedule')).toBeVisible()
+    const checklist = screen.getByRole('list', { name: 'Learning path' })
+    const step = (label: string) =>
+      within(checklist).getByText(label).closest('li') as HTMLElement
+    expect(step('Subjects')).toHaveAttribute('data-state', 'done')
+    expect(step('Schedule')).toHaveAttribute('data-state', 'current')
+    expect(step('Plan')).toHaveAttribute('data-state', 'ahead')
+    expect(step('Mentor')).toHaveAttribute('data-state', 'ahead')
   })
 
   it('keeps other widgets alive when one request fails and recovers on retry', async () => {
@@ -295,7 +512,7 @@ describe('HomePage', () => {
 
     const todayCard = screen
       .getByRole('heading', { name: 'Today' })
-      .closest('.rounded-md') as HTMLElement
+      .closest('.glass-lite') as HTMLElement
     fireEvent.click(within(todayCard).getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByText('Essay')).toBeVisible()
@@ -303,14 +520,133 @@ describe('HomePage', () => {
     expect((await screen.findAllByText('Data refreshed.')).length).toBeGreaterThan(0)
   })
 
-  it('shows dashes instead of fake zeros when the statistics API is missing', async () => {
-    vi.stubGlobal('fetch', mockHome())
+  it('shows ghost charts instead of fake zeros when the statistics API is missing', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockHome({ stats: () => new Response(null, { status: 404 }) }),
+    )
     renderWithProviders(<HomePage />, { locale: 'en' })
 
-    expect(await screen.findByText('400 of 1,000')).toBeVisible()
-    expect(screen.getAllByText('—')).toHaveLength(3)
+    const stats = await screen.findByRole('heading', {
+      name: 'Statistics',
+      level: 2,
+    })
+    const section = stats.closest('section') as HTMLElement
+    expect(within(section).getByText('400')).toBeVisible()
+    expect(within(section).getAllByText('—')).toHaveLength(3)
+    expect(within(section).getAllByText('Open plan').length).toBeGreaterThan(0)
     expect(screen.queryByText('Could not load statistics.')).toBeNull()
-    expect(screen.getByText('No weekly completion data yet.')).toBeVisible()
+  })
+
+  it('renders one continue tile without stretching it to the full card', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockHome({
+        knowledge: () => Response.json({ topics: [], next_cursor: null }),
+      }),
+    )
+    renderWithProviders(<HomePage />, { locale: 'en' })
+
+    expect(await screen.findByText('Lecture notes')).toBeVisible()
+    const section = screen
+      .getByRole('heading', { name: 'Continue learning', level: 2 })
+      .closest('section') as HTMLElement
+    const items = within(section).getAllByRole('listitem')
+    expect(items).toHaveLength(1)
+    expect(
+      within(items[0]).getByRole('link', { name: 'Continue' }),
+    ).toHaveAttribute('href', `/notes/${noteId}`)
+  })
+
+  it('renders two continue tiles from notes and chats', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockHome({
+        chats: () => Response.json(chatList()),
+        knowledge: () => Response.json({ topics: [], next_cursor: null }),
+      }),
+    )
+    renderWithProviders(<HomePage />, { locale: 'en' })
+
+    expect(await screen.findByText('Physics help')).toBeVisible()
+    const section = screen
+      .getByRole('heading', { name: 'Continue learning', level: 2 })
+      .closest('section') as HTMLElement
+    expect(within(section).getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('renders three continue tiles including a low-mastery topic', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockHome({ chats: () => Response.json(chatList()) }),
+    )
+    renderWithProviders(<HomePage />, { locale: 'en' })
+
+    expect(await screen.findByText('Physics help')).toBeVisible()
+    expect(await screen.findByText('Algebra')).toBeVisible()
+    const section = screen
+      .getByRole('heading', { name: 'Continue learning', level: 2 })
+      .closest('section') as HTMLElement
+    expect(within(section).getAllByRole('listitem')).toHaveLength(3)
+  })
+
+  it('shows recent notes as a journal with the latest first', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockHome({
+        note: () =>
+          Response.json({
+            items: [
+              {
+                id: 'note-old',
+                title: 'Older note',
+                updated_at: '2026-12-09T10:00:00Z',
+              },
+              {
+                id: 'note-new',
+                title: 'Newest note',
+                updated_at: '2026-12-12T10:00:00Z',
+              },
+              {
+                id: 'note-mid',
+                title: 'Middle note',
+                updated_at: '2026-12-10T10:00:00Z',
+              },
+            ],
+            next_cursor: null,
+          }),
+        chats: () =>
+          Response.json({
+            mentor_chat: { id: 'mentor-1', name_key: 'chat.mentor.name' },
+            chats: [],
+          }),
+        knowledge: () => Response.json({ topics: [], next_cursor: null }),
+      }),
+    )
+    renderWithProviders(<HomePage />, { locale: 'en' })
+
+    expect(await screen.findByText('Newest note')).toBeVisible()
+    const section = screen
+      .getByRole('heading', { name: 'Continue learning', level: 2 })
+      .closest('section') as HTMLElement
+    const items = within(section).getAllByRole('listitem')
+    expect(items).toHaveLength(3)
+    expect(within(items[0]).getByText('Newest note')).toBeVisible()
+    expect(within(items[0]).getByText('Latest note')).toBeVisible()
+    expect(within(items[1]).getByText('Middle note')).toBeVisible()
+    expect(within(items[2]).getByText('Older note')).toBeVisible()
+    expect(within(items[1]).getByText('Note')).toBeVisible()
+    expect(within(items[2]).getByText('Note')).toBeVisible()
+  })
+
+  it('uses at most three blurred glass surfaces', async () => {
+    vi.stubGlobal('fetch', mockHome({ plan: () => Response.json(plan(false)) }))
+    const { container } = renderWithProviders(<HomePage />, { locale: 'en' })
+
+    expect(await screen.findByText('Build your week plan')).toBeVisible()
+    expect(await screen.findByText('Lecture notes')).toBeVisible()
+    expect(container.querySelectorAll('.glass').length).toBeLessThanOrEqual(3)
+    expect(container.querySelectorAll('.glass-lite').length).toBeGreaterThan(0)
   })
 
   it('navigates from a quick action', async () => {

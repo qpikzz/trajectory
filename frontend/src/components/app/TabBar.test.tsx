@@ -34,15 +34,15 @@ describe('TabBar', () => {
       />,
     )
 
-    expect(screen.getByRole('tab', { name: 'Чаты' })).toHaveAttribute(
-      'aria-selected',
-      'true',
+    expect(screen.getByRole('button', { name: 'Чаты' })).toHaveAttribute(
+      'aria-current',
+      'page',
     )
-    expect(screen.getByRole('tab', { name: 'Чаты' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Чаты' })).toHaveAttribute(
       'tabindex',
       '0',
     )
-    expect(screen.getByRole('tab', { name: 'Главная' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Главная' })).toHaveAttribute(
       'tabindex',
       '-1',
     )
@@ -66,7 +66,7 @@ describe('TabBar', () => {
       />,
     )
 
-    const chat = screen.getByRole('tab', { name: 'Чаты' })
+    const chat = screen.getByRole('button', { name: 'Чаты' })
 
     fireEvent.keyDown(chat, { key: 'ArrowRight' })
     expect(onActivate).toHaveBeenLastCalledWith('/notes')
@@ -93,7 +93,7 @@ describe('TabBar', () => {
       />,
     )
 
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'Чаты' }), {
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Чаты' }), {
       key: 'Delete',
     })
     expect(onClose).toHaveBeenLastCalledWith('/chat')

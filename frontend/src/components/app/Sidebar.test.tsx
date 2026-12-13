@@ -29,15 +29,20 @@ describe('Sidebar', () => {
 
     expect(screen.getByRole('link', { name: 'Главная' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Расписание' })).toHaveAttribute('href', '/schedule')
+    expect(screen.getByRole('link', { name: 'Предметы' })).toHaveAttribute('href', '/subjects')
     expect(screen.getByRole('link', { name: 'Статистика' })).toHaveAttribute('href', '/progress')
 
     const nav = screen.getByRole('navigation', { name: 'Боковая навигация' })
-    expect(within(nav).getAllByRole('link')).toHaveLength(3)
+    expect(within(nav).getAllByRole('link')).toHaveLength(4)
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Главная', 'Расписание', 'Предметы', 'Статистика'])
     expect(within(nav).queryByText('Основное')).toBeNull()
     expect(within(nav).queryByText('Учёба')).toBeNull()
     expect(within(nav).queryByRole('link', { name: 'Проверка знаний' })).toBeNull()
     expect(within(nav).queryByRole('link', { name: 'Импорт программы' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Предметы' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Достижения' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Профиль' })).toBeNull()
   })
@@ -118,7 +123,7 @@ describe('Sidebar', () => {
     )
 
     const rail = container.querySelector<HTMLElement>('[data-sidebar-rail]')
-    expect(rail?.querySelectorAll('a')).toHaveLength(3)
+    expect(rail?.querySelectorAll('a')).toHaveLength(4)
 
     fireEvent.click(within(rail as HTMLElement).getByTitle('Расписание'))
     expect(onNavigate).toHaveBeenCalledWith('/schedule')
@@ -136,7 +141,7 @@ describe('Sidebar', () => {
     const labels = aside?.querySelectorAll('[data-sidebar-label]') ?? []
     const icons = aside?.querySelectorAll('[data-sidebar-icon]') ?? []
 
-    expect(items).toHaveLength(3)
+    expect(items).toHaveLength(4)
     expect(labels).toHaveLength(items.length)
     expect(icons).toHaveLength(items.length)
   })

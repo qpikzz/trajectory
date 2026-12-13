@@ -60,10 +60,10 @@ describe('RouteView', () => {
     expect(
       screen.getByRole('link', { name: 'Главная' }),
     ).toBeInTheDocument()
-    const tablist = screen.getByRole('tablist', { name: 'Открытые вкладки' })
-    expect(within(tablist).getByRole('tab', { name: 'Чаты' })).toHaveAttribute(
-      'aria-selected',
-      'true',
+    const nav = screen.getByRole('navigation', { name: 'Открытые вкладки' })
+    expect(within(nav).getByRole('button', { name: 'Чаты' })).toHaveAttribute(
+      'aria-current',
+      'page',
     )
   })
 

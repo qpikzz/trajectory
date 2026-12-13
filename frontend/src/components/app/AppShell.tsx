@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTabs } from '../../app/useTabs'
-import { getTabDomId } from '../../app/tabs'
 import { useI18n } from '../../i18n/useI18n'
 import { useRouter } from '../../router/useRouter'
 import { normalizePath } from '../../router/location'
@@ -151,19 +150,12 @@ export function AppShell({ children }: AppShellProps) {
             onOpenMenu={() => setMobileOpen(true)}
           />
 
-          <main className="min-w-0 flex-1 p-4 md:p-8">
-            <div
-              id="main-content"
-              role="tabpanel"
-              aria-labelledby={
-                tabs.activeTab ? getTabDomId(tabs.activeTab.routeKey) : undefined
-              }
-              aria-label={
-                tabs.activeTab ? undefined : t('app.shell.content')
-              }
-              tabIndex={-1}
-              className="mx-auto max-w-dashboard"
-            >
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="min-w-0 flex-1 px-5 py-6 md:px-6 md:py-8 lg:px-8"
+          >
+            <div className="mx-auto max-w-dashboard">
               {typeof children === 'function' ? children({ openTab: tabs.openTab, refreshNotes }) : children}
               {tabs.tabs.map((tab) => {
                 const noteId = noteIdFromPath(tab.path)

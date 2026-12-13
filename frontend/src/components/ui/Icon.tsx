@@ -203,6 +203,7 @@ const sizeClasses = {
   16: 'size-4',
   20: 'size-5',
   24: 'size-6',
+  28: 'size-7',
 } as const
 
 export interface IconProps extends Omit<SVGAttributes<SVGSVGElement>, 'name'> {

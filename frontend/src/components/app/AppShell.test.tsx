@@ -28,13 +28,15 @@ function seed(tabs: AppTab[]) {
 }
 
 function openTabs() {
-  const tablist = screen.getByRole('tablist', { name: 'Открытые вкладки' })
-  return within(tablist).getAllByRole('tab')
+  const nav = screen.getByRole('navigation', { name: 'Открытые вкладки' })
+  return within(nav)
+    .getAllByRole('button')
+    .filter((button) => !button.getAttribute('aria-label'))
 }
 
 function appTab(name: string) {
-  const tablist = screen.getByRole('tablist', { name: 'Открытые вкладки' })
-  return within(tablist).getByRole('tab', { name })
+  const nav = screen.getByRole('navigation', { name: 'Открытые вкладки' })
+  return within(nav).getByRole('button', { name })
 }
 
 describe('AppShell', () => {
@@ -63,10 +65,7 @@ describe('AppShell', () => {
       'Главная',
       'Чаты',
     ])
-    expect(appTab('Чаты')).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
+    expect(appTab('Чаты')).toHaveAttribute('aria-current', 'page')
   })
 
   it('opens a new tab when navigating inside the shell', async () => {
@@ -83,10 +82,7 @@ describe('AppShell', () => {
     await waitFor(() => {
       expect(openTabs()).toHaveLength(2)
     })
-    expect(appTab('Расписание')).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
+    expect(appTab('Расписание')).toHaveAttribute('aria-current', 'page')
     expect(readStoredTabs()).toHaveLength(2)
   })
 
@@ -114,9 +110,7 @@ describe('AppShell', () => {
       await screen.findByRole('heading', { name: 'Расписание' }),
     ).toBeInTheDocument()
     await waitFor(() => {
-      expect(
-        screen.getByRole('tabpanel', { name: 'Расписание' }),
-      ).toHaveFocus()
+      expect(screen.getByRole('main')).toHaveFocus()
     })
   })
 
@@ -141,10 +135,7 @@ describe('AppShell', () => {
     await waitFor(() => {
       expect(openTabs()).toHaveLength(12)
     })
-    expect(appTab('Чаты')).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
+    expect(appTab('Чаты')).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByRole('heading', { name: 'Расписание' })).toBeNull()
   })
 
