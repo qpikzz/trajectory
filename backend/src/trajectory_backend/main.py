@@ -21,6 +21,7 @@ from .routers import auth as auth_router
 from .routers import chats as chats_router
 from .routers import documents as documents_router
 from .routers import exports as exports_router
+from .routers import guide as guide_router
 from .routers import notes as notes_router
 from .routers import onboarding as onboarding_router
 from .routers import profile as profile_router
@@ -153,6 +154,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(system_files_router.router)
     app.include_router(documents_router.router)
     app.include_router(exports_router.router)
+    app.include_router(guide_router.router)
     app.include_router(notes_router.router)
     app.include_router(chats_router.router)
     app.include_router(onboarding_router.router)
