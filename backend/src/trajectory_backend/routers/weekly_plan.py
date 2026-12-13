@@ -20,7 +20,7 @@ from ..services.documents import lock_owner
 from ..weekly_plan_model import WeeklyPlan
 
 router = APIRouter(prefix="/api/v1/plan", tags=["plan"])
-Session = Annotated[AsyncSession, Depends(get_session)]
+Session = Annotated[AsyncSession, Depends(get_session, scope="function")]
 Config = Annotated[Settings, Depends(get_settings)]
 Match = Annotated[str | None, Header(alias="If-Match")]
 

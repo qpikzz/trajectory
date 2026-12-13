@@ -214,6 +214,21 @@ if (glassRatio + 0.005 < text) {
   )
 }
 
+const darkGlass = composite(tokenColor(dark, 'glass-bg'), tokenColor(dark, 'bg-base'))
+const glassPairs = [
+  ['light', lightGlass, 'ink-2', text],
+  ['dark', darkGlass, 'ink', text],
+  ['dark', darkGlass, 'ink-2', text],
+]
+for (const [theme, background, foreground, minimum] of glassPairs) {
+  const ratio = contrast(tokenColor(theme === 'dark' ? dark : light, foreground), background)
+  if (ratio + 0.005 < minimum) {
+    failures.push(
+      `${theme}: --${foreground} on glass is ${ratio.toFixed(2)}:1, expected at least ${minimum}:1`,
+    )
+  }
+}
+
 const white = [255, 255, 255, 1]
 const whitePairs = [
   ['light', 'teal-500', text],

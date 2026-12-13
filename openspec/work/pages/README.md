@@ -10,6 +10,7 @@
 | [two-factor](./two-factor.md) | `/login/2fa` | public (challenge) | [auth](../api/auth.md) | [auth](../modules/auth.md) |
 | [password-recovery](./password-recovery.md) | `/password-recovery` | public | [auth](../api/auth.md) | [auth](../modules/auth.md) |
 | [onboarding](./onboarding.md) | `/onboarding` | auth | [onboarding](../api/onboarding.md) | [goals-onboarding](../modules/goals-onboarding.md) |
+| [home](./home.md) | `/` | auth | [profile](../api/profile.md), [onboarding](../api/onboarding.md), [curriculum](../api/curriculum.md), [schedule](../api/schedule.md), [plan](../api/plan.md), [stats](../api/stats.md), [notes](../api/notes.md), [chats](../api/chats.md), [llm](../api/llm.md) | [app-shell](../modules/app-shell.md), [progress-stats](../modules/progress-stats.md) |
 | [profile-own](./profile-own.md) | `/profile` | auth | [profile](../api/profile.md) | [profile](../modules/profile.md) |
 | [profile-public](./profile-public.md) | `/p/:shareToken` | public | [profile](../api/profile.md) | [profile](../modules/profile.md) |
 | [chat](./chat.md) | `/chat`, `/chat/:chatId` | auth | [chats](../api/chats.md), [llm](../api/llm.md) | [mentor-chat](../modules/mentor-chat.md), [ai-chat](../modules/ai-chat.md), [agent-tools](../modules/agent-tools.md) |

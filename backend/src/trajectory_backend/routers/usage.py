@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api/v1/llm", tags=["llm"])
 async def usage(
     request: Request,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> UsageSummary:
     await session.commit()  # Release a possible session last-seen write before independent transactions.
     await rate_limit(request, "llm.usage.read", user_id, request.app.state.settings.rate_llm_usage_read, 60)

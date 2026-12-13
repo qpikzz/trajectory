@@ -1,0 +1,26 @@
+[
+  {
+    "dataset": "full",
+    "theme": "light",
+    "width": 360,
+    "violations": []
+  },
+  {
+    "dataset": "full",
+    "theme": "light",
+    "width": 1280,
+    "violations": []
+  },
+  {
+    "dataset": "full",
+    "theme": "dark",
+    "width": 360,
+    "violations": []
+  },
+  {
+    "dataset": "full",
+    "theme": "dark",
+    "width": 1280,
+    "violations": []
+  }
+]

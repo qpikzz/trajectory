@@ -23,7 +23,7 @@ from ..services.auth_rate import rate_limit
 from ..services.documents import lock_owner
 
 router = APIRouter(prefix="/api/v1", tags=["schedule"])
-Session = Annotated[AsyncSession, Depends(get_session)]
+Session = Annotated[AsyncSession, Depends(get_session, scope="function")]
 Config = Annotated[Settings, Depends(get_settings)]
 Match = Annotated[str | None, Header(alias="If-Match")]
 

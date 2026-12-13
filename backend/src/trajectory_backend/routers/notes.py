@@ -19,7 +19,7 @@ async def list_notes(
     cursor: str | None = Query(default=None),
     limit: int | None = Query(default=None, ge=1),
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     return await notes_service.list_notes(
@@ -37,7 +37,7 @@ async def search_notes(
     q: str = Query(min_length=1),
     limit: int | None = Query(default=None, ge=1),
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     return await notes_service.search(session, settings, user_id, q, limit)
@@ -48,7 +48,7 @@ async def create_note(
     payload: NoteCreate,
     response: Response,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     result = await notes_service.create_note(
@@ -68,7 +68,7 @@ async def get_note(
     note_id: UUID,
     response: Response,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> dict:
     result = await notes_service.get_note(session, user_id, str(note_id))
     response.headers["ETag"] = result["etag"]
@@ -82,7 +82,7 @@ async def update_note(
     response: Response,
     if_match: str | None = Header(default=None, alias="If-Match"),
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     result = await notes_service.update_note(
@@ -101,7 +101,7 @@ async def update_note(
 async def delete_note(
     note_id: UUID,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> dict:
     return await notes_service.delete_note(session, user_id, str(note_id))
 
@@ -111,7 +111,7 @@ async def resolve_links(
     note_id: UUID,
     payload: ResolveRequest,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     references = [item.model_dump() for item in payload.references]
@@ -124,7 +124,7 @@ async def resolve_links(
 async def get_backlinks(
     note_id: UUID,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> dict:
     return await notes_service.backlinks(session, user_id, str(note_id))
 
@@ -133,7 +133,7 @@ async def get_backlinks(
 async def get_versions(
     note_id: UUID,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     return await notes_service.versions(session, settings, user_id, str(note_id))
@@ -146,7 +146,7 @@ async def restore_version(
     response: Response,
     if_match: str | None = Header(default=None, alias="If-Match"),
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     result = await notes_service.restore_version(

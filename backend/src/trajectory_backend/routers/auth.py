@@ -45,7 +45,7 @@ def issue_csrf(
 async def age_check(
     payload: AgeCheckRequest,
     request: Request,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     await rate_limit(request, "age.ip.hour", subject_ip(request), 10, 3600)
@@ -65,7 +65,7 @@ async def register(
     request: Request,
     response: Response,
     background_tasks: BackgroundTasks,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     ip = subject_ip(request)
@@ -103,7 +103,7 @@ async def register(
 async def verify_email(
     payload: VerifyCodeRequest,
     request: Request,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     await rate_limit(request, "code.verify.ip.hour", subject_ip(request), settings.rate_code_verify, 3600)
@@ -122,7 +122,7 @@ async def register_resend_code(
     payload: ChallengeRequest,
     request: Request,
     background_tasks: BackgroundTasks,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     await rate_limit(request, "code.resend.ip.hour", subject_ip(request), settings.rate_code_verify, 3600)
@@ -136,7 +136,7 @@ async def register_resend_code(
 async def username_availability(
     request: Request,
     username: str = Query(max_length=128),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict[str, bool]:
     await rate_limit(request, "username.ip.minute", subject_ip(request), settings.rate_username_check, 60)
@@ -154,7 +154,7 @@ async def login(
     request: Request,
     response: Response,
     background_tasks: BackgroundTasks,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     await rate_limit(request, "login.ip.15min", subject_ip(request), settings.rate_login_attempt, 900)
@@ -201,7 +201,7 @@ async def login_verify(
     request: Request,
     response: Response,
     background_tasks: BackgroundTasks,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     await rate_limit(request, "code.verify.ip.hour", subject_ip(request), settings.rate_code_verify, 3600)
@@ -226,7 +226,7 @@ async def login_resend_code(
     payload: ChallengeRequest,
     request: Request,
     background_tasks: BackgroundTasks,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     await rate_limit(request, "code.resend.ip.hour", subject_ip(request), settings.rate_code_verify, 3600)
@@ -237,7 +237,7 @@ async def login_resend_code(
 
 
 @router.get("/me")
-async def me(request: Request, session: AsyncSession = Depends(get_session)) -> dict:
+async def me(request: Request, session: AsyncSession = Depends(get_session, scope="function")) -> dict:
     _, user = await sessions.active_session(request, session)
     completed = await onboarding_service.is_completed(session, user.id)
     return {"user": accounts.public_user(user, onboarding_completed=completed)}
@@ -247,7 +247,7 @@ async def me(request: Request, session: AsyncSession = Depends(get_session)) -> 
 async def logout(
     request: Request,
     response: Response,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> None:
     await sessions.revoke_session(request, response, session, settings)

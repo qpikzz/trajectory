@@ -21,3 +21,9 @@ export const GlassCard = forwardRef<HTMLDivElement, CardProps>(
     return <div ref={ref} className={cn('glass p-6', className)} {...rest} />
   },
 )
+
+export const GlassLiteCard = forwardRef<HTMLDivElement, CardProps>(
+  function GlassLiteCard({ className, ...rest }, ref) {
+    return <div ref={ref} className={cn('glass-lite p-6', className)} {...rest} />
+  },
+)

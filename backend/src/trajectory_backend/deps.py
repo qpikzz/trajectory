@@ -28,7 +28,7 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
 
 
 async def get_current_user_id(
-    request: Request, session: AsyncSession = Depends(get_session),
+    request: Request, session: AsyncSession = Depends(get_session, scope="function"),
 ) -> str:
     _, user = await active_session(request, session)
     return user.id

@@ -26,11 +26,20 @@ const tabs: Array<{ id: PanelId; labelKey: string; icon: IconName }> = [
 
 const navIcons: Record<string, IconName> = {
   home: 'home',
-  schedule: 'plan',
+  schedule: 'schedule',
+  subjects: 'subjects',
   progress: 'progress',
 }
 
-const elementIds = ['home', 'schedule', 'progress']
+const elementActive = (id: string, path: string, activePath: string) =>
+  activePath === path ||
+  ((id === 'progress' && activePath.startsWith('/progress/')) ||
+    (id === 'subjects' && activePath.startsWith('/subjects/')))
+
+const elementIds = ['home', 'schedule', 'subjects', 'progress']
+
+const elementLabelKey = (id: string, fallback: string) =>
+  id === 'subjects' ? 'app.nav.subjects' : fallback
 
 export const SIDEBAR_MODES_TWO_COLUMN_WIDTH = 232
 
@@ -158,14 +167,12 @@ export function Sidebar({
         : elementIds.flatMap((id) => {
             const route = routesById.get(id)
             if (!route) return []
-            const active =
-              activePath === route.path ||
-              (route.id === 'progress' && activePath.startsWith('/progress/'))
+            const active = elementActive(route.id, route.path, activePath)
             return [
               {
                 id: route.id,
                 path: route.path,
-                labelKey: route.labelKey,
+                labelKey: elementLabelKey(route.id, route.labelKey),
                 icon: navIcons[route.id] ?? 'notes',
                 active,
               },
@@ -291,7 +298,7 @@ export function Sidebar({
           collapsed ? 'md:hidden' : '',
         )}
       >
-        <p className="px-2 pb-2 type-caption font-semibold uppercase tracking-wide text-ink-muted">
+        <p className="px-2 pb-2 type-caption font-semibold text-ink-2">
           {t(panelLabel)}
         </p>
 
@@ -300,9 +307,8 @@ export function Sidebar({
             {elementIds.map((id) => {
               const route = routesById.get(id)
               if (!route) return null
-              const active = activePath === route.path ||
-                (route.id === 'progress' && activePath.startsWith('/progress/'))
-              const label = t(route.labelKey)
+              const active = elementActive(route.id, route.path, activePath)
+              const label = t(elementLabelKey(route.id, route.labelKey))
               return (
                 <a
                   key={route.id}

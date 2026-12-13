@@ -33,7 +33,7 @@ async def read_own_profile(session: AsyncSession, user: User) -> ProfileResponse
 @router.get("/me")
 async def get_profile(
     request: Request,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> ProfileResponse:
     _, user = await active_session(request, session)
     return await read_own_profile(session, user)
@@ -43,7 +43,7 @@ async def get_profile(
 async def patch_profile(
     payload: ProfilePatch,
     request: Request,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> ProfileResponse:
     # The limiter uses its own transaction. Touch the session only after its write.

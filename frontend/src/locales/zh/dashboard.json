@@ -1,19 +1,165 @@
 {
   "greeting": "欢迎回来，{name}",
   "greetingGuest": "欢迎回来",
-  "coins": "金币",
-  "tokens": "令牌余额",
-  "tokensHint": "令牌统计将在后续模块中添加。",
-  "plan": "计划",
-  "balance": "平衡",
-  "skills": "技能",
-  "planDescription": "连接学习计划后将显示每周图表和近期任务。",
-  "balanceDescription": "连接进度统计后将显示学习与休息的比例。",
-  "skillsDescription": "连接知识检查后将显示科目掌握度。",
-  "openPlan": "打开计划",
-  "openProgress": "打开进度",
-  "openSubjects": "打开科目",
-  "skeletonTitle": "正在加载卡片",
+  "dayLabel": "你的一天",
+  "dayTasks": {
+    "one": "{count} 个任务",
+    "few": "{count} 个任务",
+    "many": "{count} 个任务",
+    "other": "{count} 个任务"
+  },
+  "dayDeadlines": {
+    "one": "{count} 个截止事项",
+    "few": "{count} 个截止事项",
+    "many": "{count} 个截止事项",
+    "other": "{count} 个截止事项"
+  },
+  "dayRest": {
+    "one": "{count} 个休息时段",
+    "few": "{count} 个休息时段",
+    "many": "{count} 个休息时段",
+    "other": "{count} 个休息时段"
+  },
   "errorTitle": "加载失败",
-  "errorDescription": "请稍后重试。"
+  "errorDescription": "请重试。",
+  "nextStep": {
+    "title": "下一步",
+    "onboardingTitle": "完成入门问卷",
+    "onboardingDescription": "回答问题，获取适合你的目标、节奏和建议。",
+    "onboardingAction": "填写问卷",
+    "subjectsTitle": "添加第一门科目",
+    "subjectsDescription": "课程表和计划需要先添加科目。",
+    "subjectsAction": "打开科目",
+    "scheduleTitle": "设置课程表",
+    "scheduleDescription": "添加学期和课程，让计划考虑你的上课时间。",
+    "scheduleAction": "打开日程",
+    "planTitle": "制定本周计划",
+    "planDescription": "把截止事项和空闲时间变成学习任务。",
+    "planAction": "打开计划",
+    "checklist": {
+      "title": "学习路径",
+      "subjects": "科目",
+      "schedule": "课程表",
+      "plan": "计划",
+      "mentor": "导师"
+    }
+  },
+  "today": {
+    "title": "今天",
+    "tasks": "任务",
+    "deadlines": "近期截止事项",
+    "rest": "休息时段",
+    "openSchedule": "打开日程",
+    "statusTodo": "已计划",
+    "statusDone": "已完成",
+    "planError": "无法加载任务。",
+    "scheduleError": "无法加载截止事项。",
+    "taskCount": {
+      "one": "{count} 个任务",
+      "few": "{count} 个任务",
+      "many": "{count} 个任务",
+      "other": "{count} 个任务"
+    },
+    "deadlineCount": {
+      "one": "{count} 个截止事项",
+      "few": "{count} 个截止事项",
+      "many": "{count} 个截止事项",
+      "other": "{count} 个截止事项"
+    },
+    "overdueCount": {
+      "one": "已逾期 {count} 个截止事项",
+      "few": "已逾期 {count} 个截止事项",
+      "many": "已逾期 {count} 个截止事项",
+      "other": "已逾期 {count} 个截止事项"
+    },
+    "minutes": {
+      "one": "{count} 分钟",
+      "few": "{count} 分钟",
+      "many": "{count} 分钟",
+      "other": "{count} 分钟"
+    },
+    "dueToday": "今天",
+    "dueTomorrow": "明天",
+    "daysLeft": {
+      "one": "{count} 天后",
+      "few": "{count} 天后",
+      "many": "{count} 天后",
+      "other": "{count} 天后"
+    }
+  },
+  "freeDay": {
+    "title": "自由的一天",
+    "description": "今天没有任务和截止事项。可以休息，也可以和导师讨论计划。",
+    "action": "打开聊天"
+  },
+  "quick": {
+    "title": "快捷操作",
+    "chat": "打开聊天",
+    "note": "新建笔记",
+    "upload": "上传文件",
+    "check": "知识检查",
+    "chatHint": "和导师讨论学习计划",
+    "noteHint": "快速记录一个想法",
+    "uploadHint": "添加笔记或 PDF",
+    "checkHint": "看看已经掌握了什么"
+  },
+  "stats": {
+    "title": "统计",
+    "open": "打开统计",
+    "streak": "连续天数",
+    "weekly": "本周",
+    "mastery": "掌握度",
+    "tokens": "令牌",
+    "tokensOf": "剩余 {remaining}，共 {limit}",
+    "tokensReset": "共 {limit} · {time} 重置",
+    "tokensUnlimited": "无限制",
+    "topicsCovered": "已检查主题：{assessed}/{total}",
+    "ghostAction": "完成第一个计划任务即可看到进度",
+    "ghostActionLink": "打开计划",
+    "daySummary": "{day}：{done}/{planned} 分钟",
+    "weekAria": "本周完成率：{value}",
+    "tokensAria": "剩余令牌：{remaining}/{limit}",
+    "streakAria": "连续天数：{value}",
+    "summaryError": "无法加载统计。"
+  },
+  "continue": {
+    "title": "继续学习",
+    "lastNote": "最近的笔记",
+    "note": "笔记",
+    "lastChat": "最近的聊天",
+    "lowMastery": "待复习主题",
+    "open": "继续",
+    "updated": "更新于 {date}"
+  },
+  "profile": {
+    "title": "个人资料",
+    "open": "前往个人资料",
+    "goal": "目标",
+    "noGoal": "尚未设定目标",
+    "setGoal": "设定目标",
+    "coins": "硬币",
+    "interests": "兴趣",
+    "moreInterests": "+{count}",
+    "plan": {
+      "free": "免费版",
+      "plus": "Plus",
+      "pro": "Pro"
+    }
+  },
+  "insights": {
+    "title": "计划、平衡与技能",
+    "plan": "计划",
+    "planCaption": "本周 {done}/{planned} 分钟",
+    "balance": "平衡",
+    "balanceCaption": "按计划休息：{value}",
+    "skills": "技能",
+    "skillsCaption": "平均掌握度：{value}",
+    "subjects": "科目",
+    "emptyPlan": "没有计划分钟。",
+    "emptyBalance": "没有休息报告。",
+    "emptySkills": "没有掌握度检查。"
+  },
+  "a11y": {
+    "retrySuccess": "数据已更新。"
+  }
 }

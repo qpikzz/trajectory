@@ -143,7 +143,7 @@ export const routeDefinitions: RouteDefinition[] = [
     labelKey: 'app.sections.subjects',
     access: 'auth',
     onboardingRequired: true,
-    nav: false,
+    nav: true,
   },
   {
     id: 'progress',

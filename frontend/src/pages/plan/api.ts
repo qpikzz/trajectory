@@ -14,6 +14,7 @@ export interface Task extends Item {
   date: string
   starts_at: string
   ends_at: string
+  status?: string
 }
 
 interface Snapshot {

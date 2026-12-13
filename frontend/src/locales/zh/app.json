@@ -29,6 +29,7 @@
     "content": "区块内容"
   },
   "nav": {
+    "subjects": "科目",
     "resize": "调整导航宽度",
     "resizeHint": "拖动以调整宽度，双击可重置。",
     "collapsed": "导航已收起",

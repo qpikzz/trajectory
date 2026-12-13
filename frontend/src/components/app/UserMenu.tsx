@@ -170,14 +170,14 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
           <span className="block truncate type-body-sm font-medium text-ink">
             {user.displayName}
           </span>
-          <span className="block truncate type-caption text-ink-muted">
+          <span className="block truncate type-caption text-ink-2">
             @{user.username}
           </span>
         </span>
         <Icon
           name={open ? 'chevronLeft' : 'chevronRight'}
           size={16}
-          className={cn('text-ink-muted', collapsed ? 'md:hidden' : '')}
+          className={cn('text-ink-2', collapsed ? 'md:hidden' : '')}
         />
       </button>
 
@@ -203,7 +203,7 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
               <span className="block truncate type-body-sm font-medium text-ink">
                 {user.displayName}
               </span>
-              <span className="block truncate type-caption text-ink-muted">
+              <span className="block truncate type-caption text-ink-2">
                 @{user.username}
               </span>
             </span>
