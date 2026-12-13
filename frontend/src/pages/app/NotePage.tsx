@@ -68,13 +68,18 @@ export function NotePage({ noteId, revision, active, onDirty, onTitle, openTab, 
   )
   if (!note) return <p role="status">{t('common.states.loading')}</p>
 
-  return <NoteDocument key={generation} initialNote={note} reload={reload}
-    onDirty={onDirty} onTitle={onTitle} openTab={openTab} revision={revision} active={active}
-    onTreeChanged={onTreeChanged} />
+  return <NoteDocument key={generation} initialNote={note} onTitle={onTitle} markDirty={markDirty}
+    reload={() => {
+      markDirty(false)
+      setNote(null)
+      setAttempt((value) => value + 1)
+    }} />
 }
 
-function NoteDocument({ initialNote, reload, onDirty, onTitle, openTab, revision, active, onTreeChanged }: {
+function NoteDocument({ initialNote, onTitle, markDirty, reload }: {
   initialNote: Note
+  onTitle: (id: string, title: string) => void
+  markDirty: (value: boolean) => void
   reload: () => void
   onDirty: (id: string, dirty: boolean) => void
   onTitle: (id: string, title: string) => void
@@ -88,7 +93,9 @@ function NoteDocument({ initialNote, reload, onDirty, onTitle, openTab, revision
   const [draft, setDraft] = useState(initialNote.markdown)
   const [title, setTitle] = useState(initialNote.title)
   const [saved, setSaved] = useState(initialNote)
+  const [title, setTitle] = useState(initialNote.title)
   const [saving, setSaving] = useState(false)
+  const [titleSaving, setTitleSaving] = useState(false)
   const [failure, setFailure] = useState<{ key: string; conflict: boolean } | null>(null)
   const [titleError, setTitleError] = useState('')
   const [retryToken, setRetryToken] = useState(0)
@@ -98,11 +105,12 @@ function NoteDocument({ initialNote, reload, onDirty, onTitle, openTab, revision
   const [notesOpen, setNotesOpen] = useState(false)
   const closeDrawer = useCallback(() => setNotesOpen(false), [])
   const currentDraft = useRef(draft)
-  const currentTitle = useRef(title)
-  const updateDirty = useRef(onDirty)
+  const updateDirty = useRef(markDirty)
+  const updateTitle = useRef(onTitle)
   const alive = useRef(false)
 
-  useEffect(() => { updateDirty.current = onDirty }, [onDirty])
+  useEffect(() => { updateDirty.current = markDirty }, [markDirty])
+  useEffect(() => { updateTitle.current = onTitle }, [onTitle])
   useEffect(() => {
     alive.current = true
     return () => { alive.current = false }
@@ -227,95 +235,85 @@ function NoteDocument({ initialNote, reload, onDirty, onTitle, openTab, revision
     if (failure && !failure.conflict) setFailure(null)
   }
 
-  function resetTitle() {
-    currentTitle.current = saved.title
-    setTitle(saved.title)
-    setTitleError('')
-    markDirty(currentDraft.current !== saved.markdown)
-  }
+  const status = saving || titleSaving ? 'notes.saving' : draft === saved.markdown ? 'notes.saved' : 'notes.pending'
 
-  function handleTitleBlur() {
-    const trimmed = title.trim()
-    if (!trimmed) {
-      resetTitle()
-      setTitleError('notes.errors.title')
+  async function saveTitle() {
+    const next = title.trim()
+    if (!next) {
+      setTitle(saved.title)
       return
     }
-    if (trimmed !== title) {
-      currentTitle.current = trimmed
-      setTitle(trimmed)
+    if (next === saved.title || titleSaving) return
+    setTitleSaving(true)
+    try {
+      const result = await updateNote(saved.id, saved.etag, { title: next })
+      if (!alive.current) return
+      setSaved((previous) => ({ ...previous, title: result.title, etag: result.etag }))
+      setTitle(result.title)
+      updateTitle.current(saved.id, result.title)
+      if (failure && !failure.conflict) setFailure(null)
+    } catch (error) {
+      if (!alive.current) return
+      setTitle(saved.title)
+      setFailure({
+        key: storageErrorKey(error),
+        conflict: error instanceof ApiError && error.code === 'NOTE_VERSION_CONFLICT',
+      })
+    } finally {
+      if (alive.current) setTitleSaving(false)
     }
   }
-
-  function copyDraft() {
-    if (!navigator.clipboard) {
-      setCopyError(true)
-      return
-    }
-    const text = `${currentTitle.current.trim() || saved.title}\n\n${currentDraft.current}`
-    void navigator.clipboard.writeText(text).then(() => setCopyError(false), () => setCopyError(true))
-  }
-
-  function openLink(link: ResolvedNoteLink) {
-    if (!link.target_id) return
-    openTab(link.target_type === 'note' ? notePath(link.target_id) : '/storage')
-  }
-
-  const titleLabel = t('notes.title')
 
   return (
-    <section className="mx-auto max-w-reading space-y-4">
-      <h1 className="type-h1">
+    <section className="space-y-4">
+      <label className="block">
+        <span className="sr-only">{t('storage.name')}</span>
         <input
+          type="text"
           value={title}
-          maxLength={NOTE_TITLE_MAX_CHARS}
-          aria-label={titleLabel}
-          onChange={(event) => handleTitle(event.target.value)}
-          onBlur={handleTitleBlur}
+          aria-label={t('storage.name')}
+          disabled={titleSaving}
+          onChange={(event) => setTitle(event.target.value)}
+          onFocus={(event) => {
+            if (event.currentTarget.value === t('storage.untitled')) event.currentTarget.select()
+          }}
+          onBlur={() => void saveTitle()}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               event.preventDefault()
               event.currentTarget.blur()
             } else if (event.key === 'Escape') {
               event.preventDefault()
-              resetTitle()
+              setTitle(saved.title)
+              event.currentTarget.blur()
             }
           }}
-          className="focus-ring w-full rounded-xs border-0 bg-transparent px-0 py-1 type-h1 text-ink"
+          className="w-full break-all rounded-sm border border-transparent bg-transparent px-0 py-1 type-title text-ink focus-ring hover:border-border-subtle focus:border-teal-500"
         />
-      </h1>
-      {titleError ? <p role="alert" className="type-caption text-error">{t(titleError)}</p> : null}
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {failure ? (
-          <div className="space-y-2" role="alert">
-            <p>{t(failure.key)}</p>
-            {failure.conflict ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <Button variant="secondary" onClick={copyDraft}>{t('notes.copy')}</Button>
-                <Button variant="ghost" onClick={reload}>{t('notes.reload')}</Button>
-                {copyError ? <p className="type-caption text-error">{t('notes.errors.copy')}</p> : null}
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2">
-                <Button variant="secondary" onClick={() => {
-                  setFailure(null)
-                  setRetryToken((value) => value + 1)
-                }}>{t('storage.retry')}</Button>
-                <Button variant="ghost" onClick={reload}>{t('notes.reload')}</Button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <p role="status" aria-live="polite" className="type-caption text-ink-muted">{t(statusKey)}</p>
-        )}
-        <Button size="sm" variant="ghost" className="md:hidden"
-          aria-label={t('notes.drawer.open')} title={t('notes.drawer.open')}
-          onClick={() => setNotesOpen(true)}>
-          <Icon name="notes" size={20} />
-        </Button>
-      </div>
-
+      </label>
+      {failure ? (
+        <div className="space-y-2" role="alert">
+          <p>{t(failure.key)}</p>
+          {failure.conflict ? (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={() => {
+                if (!navigator.clipboard) {
+                  setCopyError(true)
+                  return
+                }
+                void navigator.clipboard.writeText(draft).then(() => setCopyError(false), () => setCopyError(true))
+              }}>{t('notes.copy')}</Button>
+              <Button variant="ghost" onClick={reload}>{t('notes.reload')}</Button>
+              {copyError ? <p>{t('notes.errors.copy')}</p> : null}
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={() => setFailure(null)}>{t('storage.retry')}</Button>
+              <Button variant="ghost" onClick={reload}>{t('notes.reload')}</Button>
+            </div>
+          )}
+        </div>
+      ) : <p className="type-caption text-ink-muted" role="status">{t(status)}</p>}
       <Suspense fallback={<p role="status">{t('common.states.loading')}</p>}>
         <MilkdownEditor initialMarkdown={initialNote.markdown} onEdit={handleEdit}
           resolved={resolved} brokenLabel={t('notes.links.broken')} onOpenLink={openLink} />

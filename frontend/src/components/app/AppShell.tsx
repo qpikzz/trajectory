@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+﻿import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTabs } from '../../app/useTabs'
 import { useI18n } from '../../i18n/useI18n'
 import { useRouter } from '../../router/useRouter'
@@ -13,7 +13,11 @@ import { SearchDialog } from './SearchDialog'
 import { Sidebar } from './Sidebar'
 
 interface AppShellProps {
-  children: ReactNode | ((actions: { openTab: (path: string) => boolean; refreshNotes: () => void }) => ReactNode)
+  children: ReactNode | ((actions: {
+    openTab: (path: string) => boolean
+    refreshNotes: () => void
+    storageRevision: number
+  }) => ReactNode)
 }
 
 export function AppShell({ children }: AppShellProps) {
@@ -25,9 +29,11 @@ export function AppShell({ children }: AppShellProps) {
   const [dirtyNotes, setDirtyNotes] = useState<Set<string>>(() => new Set())
   const [notesRevision, setNotesRevision] = useState(0)
   const [treeRevision, setTreeRevision] = useState(0)
+  const [storageRevision, setStorageRevision] = useState(0)
   const [noteTitles, setNoteTitles] = useState<Record<string, string>>({})
   const reportTitle = useCallback((id: string, title: string) => {
     setNoteTitles((previous) => previous[id] === title ? previous : { ...previous, [id]: title })
+    setStorageRevision((value) => value + 1)
   }, [])
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -44,10 +50,15 @@ export function AppShell({ children }: AppShellProps) {
     }
   }, [])
 
-  const refreshTree = useCallback(() => setTreeRevision((value) => value + 1), [])
-  const refreshNotes = () => {
+  const refreshNotes = (update?: { noteId: string; title: string }) => {
+    if (update) {
+      setNoteTitles((previous) =>
+        previous[update.noteId] === update.title
+          ? previous
+          : { ...previous, [update.noteId]: update.title })
+    }
     setNotesRevision((value) => value + 1)
-    refreshTree()
+    setStorageRevision((value) => value + 1)
   }
   const onDirty = useCallback((id: string, dirty: boolean) => {
     setDirtyNotes((previous) => {
@@ -140,7 +151,8 @@ export function AppShell({ children }: AppShellProps) {
           activePath={pathname}
           onNavigate={handleNavigate}
           onOpenSearch={openSearch}
-          storageRevision={treeRevision}
+          onStorageChange={refreshNotes}
+          storageRevision={storageRevision}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -161,7 +173,9 @@ export function AppShell({ children }: AppShellProps) {
             className="min-w-0 flex-1 px-5 py-6 md:px-6 md:py-8 lg:px-8"
           >
             <div className="mx-auto max-w-dashboard">
-              {typeof children === 'function' ? children({ openTab: tabs.openTab, refreshNotes }) : children}
+              {typeof children === 'function'
+                ? children({ openTab: tabs.openTab, refreshNotes, storageRevision })
+                : children}
               {tabs.tabs.map((tab) => {
                 const noteId = noteIdFromPath(tab.path)
                 return noteId ? (
@@ -186,7 +200,8 @@ export function AppShell({ children }: AppShellProps) {
           onNavigate={handleNavigate}
           onAfterNavigate={closeMobileAfterNavigate}
           onOpenSearch={openSearch}
-          storageRevision={treeRevision}
+          onStorageChange={refreshNotes}
+          storageRevision={storageRevision}
         />
       </MobileNavDrawer>
 

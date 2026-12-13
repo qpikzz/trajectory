@@ -45,6 +45,38 @@ def test_storage_tree_links_to_the_saved_note(client, auth_a, csrf_headers):
     assert opened.json()["markdown"] == "Saved text"
 
 
+def test_storage_search_filters_and_paginates_only_owned_nodes(client, auth_a, auth_b, csrf_headers):
+    root = create_folder(client, auth_a, csrf_headers, "Material").json()["id"]
+    create_note(client, auth_a, csrf_headers, "Calculus B", parent_id=root)
+    create_note(client, auth_a, csrf_headers, "Calculus A", parent_id=root)
+    create_note(client, auth_a, csrf_headers, "Calculus A", parent_id=root)
+    create_note(client, auth_a, csrf_headers, "100% complete", parent_id=root)
+    create_note(client, auth_b, csrf_headers, "Calculus private")
+    endpoint = "/api/v1/storage/search"
+    args = {"q": "CALCULUS", "kind": "note", "sort": "name", "order": "asc", "limit": 1}
+    cursor = None
+    names = []
+    ids = set()
+    for _ in range(3):
+        response = client.get(endpoint, params={**args, **({"cursor": cursor} if cursor else {})}, cookies=auth_a)
+        assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+        body = response.json()
+        assert len(body["nodes"]) == 1
+        node = body["nodes"][0]
+        assert node["id"] not in ids
+        assert node["created_at"]
+        ids.add(node["id"])
+        names.append(node["name"])
+        cursor = body["next_cursor"]
+    assert names == ["Calculus A", "Calculus A", "Calculus B"]
+    assert cursor is None
+
+    result = client.get(endpoint, params={"parent_id": root, "q": "%"}, cookies=auth_a)
+    assert [node["name"] for node in result.json()["nodes"]] == ["100% complete"]
+    assert client.get(endpoint, params={"parent_id": root}, cookies=auth_b).status_code == 404
+    assert client.get(endpoint, params={"cursor": next(iter(ids))}, cookies=auth_b).status_code == 422
+
+
 def test_mutations_require_csrf(client, auth_a):
     response = client.post(
         "/api/v1/storage/nodes",
@@ -98,6 +130,102 @@ def test_create_rename_move_delete_folder(client, auth_a, csrf_headers):
     tree_after = client.get("/api/v1/storage/tree", cookies=auth_a).json()
     assert all(node["id"] != target["id"] for node in tree_after["nodes"])
     assert all(node["id"] != folder["id"] for node in tree_after["nodes"])
+
+
+def test_storage_nodes_accept_tags_and_owned_subjects(client, auth_a, csrf_headers):
+    subject = client.post(
+        "/api/v1/curriculum/subjects",
+        json={"name": "Physics", "priority_weight": 3},
+        cookies=auth_a,
+        headers=csrf_headers,
+    ).json()
+    folder = create_folder(client, auth_a, csrf_headers, "Physics notes").json()
+    updated = client.patch(
+        f"/api/v1/storage/nodes/{folder['id']}",
+        json={"tags": ["exam", "semester 1"], "subject_ids": [subject["id"]], "version": folder["version"]},
+        cookies=auth_a,
+        headers=csrf_headers,
+    )
+    assert updated.status_code == 200
+    assert updated.json()["tags"] == ["exam", "semester 1"]
+    assert updated.json()["subject_ids"] == [subject["id"]]
+
+    tree_node = next(
+        node for node in client.get("/api/v1/storage/tree", cookies=auth_a).json()["nodes"]
+        if node["id"] == folder["id"]
+    )
+    assert tree_node["tags"] == ["exam", "semester 1"]
+    assert tree_node["subject_ids"] == [subject["id"]]
+
+    note = create_note(client, auth_a, csrf_headers, "Lab").json()
+    note_node = next(
+        node for node in client.get("/api/v1/storage/tree", cookies=auth_a).json()["nodes"]
+        if node.get("note_id") == note["id"]
+    )
+    note_update = client.patch(
+        f"/api/v1/storage/nodes/{note_node['id']}",
+        json={"tags": ["lab"], "subject_ids": [subject["id"]], "version": note_node["version"]},
+        cookies=auth_a,
+        headers=csrf_headers,
+    )
+    assert note_update.status_code == 200
+    listed = client.get("/api/v1/notes", cookies=auth_a).json()["items"]
+    saved = next(item for item in listed if item["id"] == note["id"])
+    assert saved["storage_node_id"] == note_node["id"]
+    assert saved["tags"] == ["lab"]
+    assert saved["subject_ids"] == [subject["id"]]
+
+
+def test_storage_node_accepts_icon_and_exposes_it_in_notes(client, auth_a, csrf_headers):
+    note = create_note(client, auth_a, csrf_headers, "Lab").json()
+    note_node = next(
+        node for node in client.get("/api/v1/storage/tree", cookies=auth_a).json()["nodes"]
+        if node.get("note_id") == note["id"]
+    )
+    updated = client.patch(
+        f"/api/v1/storage/nodes/{note_node['id']}",
+        json={"icon": "flask", "version": note_node["version"]},
+        cookies=auth_a,
+        headers=csrf_headers,
+    )
+    assert updated.status_code == 200
+    assert updated.json()["icon"] == "flask"
+
+    tree_node = next(
+        node for node in client.get("/api/v1/storage/tree", cookies=auth_a).json()["nodes"]
+        if node["id"] == note_node["id"]
+    )
+    assert tree_node["icon"] == "flask"
+
+    listed = client.get("/api/v1/notes", cookies=auth_a).json()["items"]
+    saved = next(item for item in listed if item["id"] == note["id"])
+    assert saved["icon"] == "flask"
+
+    invalid = client.patch(
+        f"/api/v1/storage/nodes/{note_node['id']}",
+        json={"icon": "unknown", "version": updated.json()["version"]},
+        cookies=auth_a,
+        headers=csrf_headers,
+    )
+    assert invalid.status_code == 422
+
+
+def test_storage_node_rejects_a_foreign_subject(client, auth_a, auth_b, csrf_headers):
+    foreign = client.post(
+        "/api/v1/curriculum/subjects",
+        json={"name": "Chemistry", "priority_weight": 3},
+        cookies=auth_b,
+        headers=csrf_headers,
+    ).json()
+    folder = create_folder(client, auth_a, csrf_headers).json()
+    response = client.patch(
+        f"/api/v1/storage/nodes/{folder['id']}",
+        json={"subject_ids": [foreign["id"]], "version": folder["version"]},
+        cookies=auth_a,
+        headers=csrf_headers,
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 def test_move_folder_into_descendant_is_rejected(client, auth_a, csrf_headers):

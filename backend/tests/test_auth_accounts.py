@@ -42,7 +42,9 @@ def registration(client, auth_headers):
     }
 
 
-def test_register_persists_pending_account_and_consumes_age_token(client, auth_headers, registration):
+@pytest.mark.parametrize("public_signup", [False, True])
+def test_register_persists_pending_account_and_consumes_age_token(client, auth_headers, registration, public_signup):
+    client.app.state.settings.auth_public_signup_without_email = public_signup
     response = client.post("/api/v1/auth/register", headers=auth_headers, json=registration)
     assert response.status_code == 202
     assert response.json()["status"] == "pending_verification"
@@ -263,3 +265,39 @@ def test_login_rotates_session_and_logout_revokes_it(client, auth_headers, seed_
     auth_headers["X-CSRF-Token"] = client.cookies["csrf"]
     assert client.post("/api/v1/auth/logout", headers=auth_headers).status_code == 204
     assert client.get("/api/v1/auth/me", headers={"Cookie": f"sid={sid}"}).status_code == 401
+
+
+def test_public_signup_without_email_preserves_password_login(client, auth_headers, registration):
+    client.app.state.settings.auth_public_signup_without_email = True
+    client.app.state.settings.auth_2fa_enabled = True
+    age = client.post("/api/v1/auth/age-check", headers=auth_headers, json={"birth_date": "2003-10-19"})
+    assert age.json()["public_signup_without_email"] is True
+    assert age.json()["test_registration_enabled"] is False
+    registration.update(
+        age_token=age.json()["age_token"], email="", pd_document_version="demo-draft",
+        terms_document_version="demo-draft",
+    )
+    path = "/api/v1/auth/register"
+    assert client.post(path, headers=auth_headers, json={**registration, "terms_accepted": False}).status_code == 422
+    response = client.post(path, headers=auth_headers, json=registration)
+    assert response.status_code == 202, response.text
+    user = response.json()["user"]
+    assert client.get("/api/v1/auth/me").json()["user"] == user
+
+    async def inspect():
+        async with client.app.state.sessionmaker() as session:
+            record = await session.get(User, user["id"])
+            assert record.email_verified_at is None
+            assert record.email_normalized.endswith("@registration.invalid")
+            consents = await session.scalars(select(Consent).where(Consent.user_id == user["id"]))
+            assert {consent.document_version for consent in consents} == {"demo-draft"}
+
+    client.portal.call(inspect)
+    auth_headers["X-CSRF-Token"] = client.cookies["csrf"]
+    assert client.post("/api/v1/auth/logout", headers=auth_headers).status_code == 204
+    client.app.state.settings.auth_public_signup_without_email = False
+    auth_headers["X-CSRF-Token"] = client.get("/api/v1/auth/csrf").json()["csrf_token"]
+    login = client.post("/api/v1/auth/login", headers=auth_headers, json={
+        "identifier": registration["username"], "password": registration["password"],
+    })
+    assert login.json() == {"status": "authenticated", "user": user}
