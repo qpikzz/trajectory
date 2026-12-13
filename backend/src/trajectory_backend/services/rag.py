@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import math
 import re
 from collections.abc import Iterable
@@ -279,7 +278,3 @@ def citations(fragments: list[dict]) -> list[dict]:
         }
         for item in fragments
     ]
-
-
-def serialize(value: object) -> str:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True)

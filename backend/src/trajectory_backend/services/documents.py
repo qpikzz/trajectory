@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth_models import User
 from ..config import Settings
-from ..db import insert_with_conflict_handling, set_database_owner
+from ..db import set_database_owner
 from ..document_files import FORMATS, TEXT_LIMIT, document_path, publish_job, read_result
 from ..document_models import DocumentReservation, StoredDocument
 from ..errors import ApiError, not_found
