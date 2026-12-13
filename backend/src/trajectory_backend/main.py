@@ -26,6 +26,7 @@ from .routers import notes as notes_router
 from .routers import onboarding as onboarding_router
 from .routers import profile as profile_router
 from .routers import schedule as schedule_router
+from .routers import settings as settings_router
 from .routers import storage as storage_router
 from .routers import system_files as system_files_router
 from .routers import usage as usage_router
@@ -150,6 +151,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(auth_router.router)
+    app.include_router(settings_router.router)
     app.include_router(storage_router.router)
     app.include_router(system_files_router.router)
     app.include_router(documents_router.router)

@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import Settings
+from ..db import insert_with_conflict_handling
 from ..errors import ApiError, validation_error
 from ..models import new_id, utcnow
 from ..onboarding_catalog import (
@@ -723,3 +724,30 @@ async def summary(session: AsyncSession, user_id: str) -> dict:
 async def is_completed(session: AsyncSession, user_id: str) -> bool:
     progress = await _progress(session, user_id)
     return bool(progress and progress.status == "completed" and progress.completed_at)
+
+async def get_user_preferences(session: AsyncSession, user_id: str) -> dict:
+    progress = await _progress(session, user_id)
+    answers = await _answers(session, user_id, progress.attempt) if progress else None
+    return {
+        "tone": answers.tone if answers else None,
+        "study_time": answers.study_time if answers else None,
+    }
+
+
+async def update_user_preferences(session: AsyncSession, user_id: str, values: dict[str, str]) -> None:
+    for name, supported in (("tone", TONE_IDS), ("study_time", STUDY_TIME_IDS)):
+        if name in values and values[name] not in supported:
+            raise ApiError(422, "SETTING_INVALID", "settings.error.setting_invalid")
+    progress = await session.get(OnboardingProgress, user_id, with_for_update=True)
+    if progress is None:
+        await session.execute(insert_with_conflict_handling(session, OnboardingProgress).values(
+            user_id=user_id,
+        ).on_conflict_do_nothing(index_elements=[OnboardingProgress.user_id]))
+        progress = await session.get(OnboardingProgress, user_id, with_for_update=True)
+    statement = insert_with_conflict_handling(session, OnboardingAnswers).values(
+        user_id=user_id, attempt=progress.attempt, **values,
+    )
+    await session.execute(statement.on_conflict_do_update(
+        index_elements=[OnboardingAnswers.user_id, OnboardingAnswers.attempt],
+        set_={**values, "updated_at": utcnow()},
+    ))

@@ -164,6 +164,10 @@ async def revoke_session(
             TrustedDevice.revoked_at.is_(None),
         ).values(revoked_at=utcnow()))
     await session.commit()
+    clear_auth_cookies(response, settings)
+
+
+def clear_auth_cookies(response: Response, settings: Settings) -> None:
     for name in (settings.session_cookie_name, settings.csrf_cookie_name, settings.trusted_device_cookie_name):
         response.delete_cookie(
             name, path="/", secure=settings.is_production, httponly=name != settings.csrf_cookie_name,
@@ -176,3 +180,33 @@ async def revoke_all_for_user(session: AsyncSession, user_id: str) -> None:
     await session.execute(update(ServerSession).where(
         ServerSession.user_id == user_id, ServerSession.revoked_at.is_(None),
     ).values(revoked_at=utcnow()))
+
+
+def user_agent_summary(raw: str) -> dict[str, str]:
+    agent = raw.lower()
+    browser = next((name for token, name in (
+        ("edg", "Edge"), ("opr/", "Opera"), ("chrome/", "Chrome"), ("crios/", "Chrome"),
+        ("firefox/", "Firefox"), ("fxios/", "Firefox"), ("safari/", "Safari"),
+    ) if token in agent), "Unknown")
+    platform = next((name for token, name in (
+        ("iphone", "iOS"), ("ipad", "iOS"), ("android", "Android"), ("windows", "Windows"),
+        ("mac os", "macOS"), ("linux", "Linux"),
+    ) if token in agent), "Unknown")
+    device = "tablet" if "ipad" in agent or "tablet" in agent else "mobile" if (
+        "mobile" in agent or platform in {"Android", "iOS"}
+    ) else "desktop" if platform != "Unknown" else "unknown"
+    return {"browser": browser, "os": platform, "device": device}
+
+
+async def list_active_sessions(session: AsyncSession, user: User, settings: Settings) -> list[ServerSession]:
+    now = utcnow()
+    idle = timedelta(minutes=settings.auth_admin_idle_min) if user.role == "admin" else timedelta(
+        days=settings.auth_session_idle_days,
+    )
+    return list(await session.scalars(
+        select(ServerSession).where(
+            ServerSession.user_id == user.id, ServerSession.revoked_at.is_(None),
+            ServerSession.role_at_issue == user.role, ServerSession.absolute_expires_at > now,
+            ServerSession.last_seen_at > now - idle,
+        ).order_by(ServerSession.last_seen_at.desc(), ServerSession.id)
+    ))

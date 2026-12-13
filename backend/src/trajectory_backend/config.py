@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     rate_username_check: PositiveInt = 20
     rate_username_account_minute: PositiveInt = 60
     rate_code_verify: PositiveInt = 20
+    rate_settings_read: PositiveInt = 60
+    rate_settings_write: PositiveInt = 30
+    rate_session_read: PositiveInt = 60
     rate_guide_read: PositiveInt = 80
     rate_guide_write: PositiveInt = 40
     auth_code_ttl_min: PositiveInt = 10
