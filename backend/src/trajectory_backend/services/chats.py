@@ -20,6 +20,7 @@ from ..mentor_safety import local_reply, log_event, screen_input, screen_output
 from ..models import utcnow
 from ..onboarding_models import StudentProfile
 from .onboarding import summary
+from . import rag
 
 
 @dataclass(frozen=True, repr=False)
@@ -32,6 +33,8 @@ class MentorContext:
     tone: str | None
     history: tuple[MessageResponse, ...]
     locale: Locale = "ru"
+    summary: str | None = None
+    rag_fragments: tuple[dict, ...] = ()
 
 
 MentorProvider = Callable[[MentorContext, str], Awaitable[MentorReply]]
@@ -56,6 +59,17 @@ def gateway_provider(gateway, user_id: str, max_tokens: int) -> MentorProvider |
             "tone": context.tone,
             "locale": context.locale,
             "history": [{"role": message.role, "content": message.content} for message in context.history],
+            "summary": context.summary,
+            "rag_fragments": [
+                {
+                    "document_id": fragment["document_id"],
+                    "chunk_id": fragment["chunk_id"],
+                    "document_name": fragment["document_name"],
+                    "content": fragment["content"],
+                    "tainted": fragment["tainted"],
+                }
+                for fragment in context.rag_fragments
+            ],
             "message": content,
         })
         try:
@@ -135,6 +149,7 @@ async def message_history(
 async def send_message(
     session: AsyncSession, chat: Chat, content: str,
     settings: Settings, provider: MentorProvider | None, locale: Locale,
+    gateway=None,
 ) -> tuple[Message, Message]:
     if len(content) > settings.chat_message_max_chars:
         raise ApiError(422, "CHAT_MESSAGE_TOO_LONG", "chat.message_too_long")
@@ -148,12 +163,21 @@ async def send_message(
 
     profile = await session.get(StudentProfile, chat.user_id)
     answers = await summary(session, chat.user_id)
-    rows = await session.scalars(
+    rows = (await session.scalars(
         owned_messages(chat)
         .where(Message.id != chat.id)
         .order_by(Message.created_at.desc(), Message.id.desc())
-        .limit(settings.chat_context_window)
+        .limit(settings.chat_context_window * 3)
+    )).all()
+    ordered = list(reversed(rows))
+    window = settings.chat_context_window
+    older = ordered[:-window] if len(ordered) > window else []
+    recent = ordered[-window:] if window else []
+    summary_text = (
+        await rag.summarize_history(session, settings, gateway, chat.id, chat.user_id, older)
+        if older else None
     )
+    fragments = await rag.search(session, settings, chat.user_id, content, gateway=gateway)
     local_responses = {
         local_reply(action, language, settings.chat_crisis_contacts)
         for language in TEXT
@@ -167,11 +191,13 @@ async def send_message(
         study_status=answers["study_status"],
         tone=answers["tone"],
         history=tuple(
-            MessageResponse.model_validate(row) for row in reversed(rows.all())
+            MessageResponse.model_validate(row) for row in recent
             if (row.role == "user" and screen_input(row.content) is None)
             or (row.role == "assistant" and row.content not in local_responses)
         ),
         locale=locale,
+        summary=summary_text,
+        rag_fragments=tuple(fragments),
     )
     try:
         reply = MentorReply.model_validate(await provider(context, content))

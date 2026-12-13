@@ -16,3 +16,10 @@ class LLMText(BaseModel):
     provider: str
     tokens_in: int = Field(default=0, ge=0)
     tokens_out: int = Field(default=0, ge=0)
+
+
+class LLMEmbedding(BaseModel):
+    vector: list[float]
+    model: str
+    provider: str
+    tokens_in: int = Field(default=0, ge=0)

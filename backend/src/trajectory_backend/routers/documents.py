@@ -122,7 +122,10 @@ async def indexing(
     _, user = await active_session(request, session, touch=False)
     await session.commit()
     await rate_limit(request, "storage.indexing", user.id, settings.rate_storage_index, 60)
-    return await documents.set_indexing(session, settings, user.id, str(document_id), payload.indexed)
+    return await documents.set_indexing(
+        session, settings, user.id, str(document_id), payload.indexed,
+        getattr(request.app.state, "llm_gateway", None),
+    )
 
 
 @router.get("/documents/{document_id}/chunks")

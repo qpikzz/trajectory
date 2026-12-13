@@ -348,3 +348,40 @@ def test_scrubber_removes_known_secrets_and_token_formats():
     assert ACCESS_TOKEN not in cleaned
     assert CREDENTIALS not in cleaned
     assert cleaned.count("[REDACTED]") >= 3
+
+@pytest.mark.asyncio
+async def test_embed_returns_vector_and_usage():
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if request.url.path == "/api/v2/oauth":
+            return httpx.Response(
+                200,
+                json={"access_token": ACCESS_TOKEN, "expires_at": future_expiry()},
+            )
+        assert request.url.path == "/api/v1/embeddings"
+        body = json.loads(request.content)
+        assert body == {"model": "EmbeddingsGigaR", "input": ["Synthetic text"]}
+        return httpx.Response(
+            200,
+            json={
+                "model": "EmbeddingsGigaR",
+                "data": [{"embedding": [0.1, -0.2, 0.3]}],
+                "usage": {"prompt_tokens": 4},
+            },
+        )
+
+    provider = provider_with(handler)
+    try:
+        result = await provider.embed(model="EmbeddingsGigaR", text="Synthetic text")
+    finally:
+        await provider.aclose()
+
+    assert result.vector == [0.1, -0.2, 0.3]
+    assert result.model == "EmbeddingsGigaR"
+    assert result.tokens_in == 4
+    assert [request.url.path for request in requests] == [
+        "/api/v2/oauth",
+        "/api/v1/embeddings",
+    ]

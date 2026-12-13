@@ -74,6 +74,7 @@ class TokenUsage:
                 Usage.user_id == user.id,
                 Usage.ts >= month_start.astimezone(UTC),
                 Usage.ts < month_end.astimezone(UTC),
+                Usage.purpose != "indexing",
                 or_(Usage.expires_at.is_(None), Usage.expires_at > now),
             )
         )).one()
@@ -102,15 +103,18 @@ class TokenUsage:
             await set_database_owner(session, user_id)
             await self._require_consent(session, user_id)
             now = utcnow()
-            summary = await self._summary(session, user, now)
-            exceeded = [p for p in (summary, summary.monthly) if tokens > p.tokens_remaining]
-            if exceeded:
-                reset = max(p.reset_at for p in exceeded)
-                raise ApiError(
-                    429, "LLM_LIMIT_EXCEEDED", "llm.limit_exceeded",
-                    fields={"reset_at": reset.isoformat()},
-                    headers={"Retry-After": str(max(1, math.ceil((reset - now).total_seconds())))},
-                )
+            if purpose == "indexing":
+                await self._require_indexing_budget(session, user, now, tokens)
+            else:
+                summary = await self._summary(session, user, now)
+                exceeded = [p for p in (summary, summary.monthly) if tokens > p.tokens_remaining]
+                if exceeded:
+                    reset = max(p.reset_at for p in exceeded)
+                    raise ApiError(
+                        429, "LLM_LIMIT_EXCEEDED", "llm.limit_exceeded",
+                        fields={"reset_at": reset.isoformat()},
+                        headers={"Retry-After": str(max(1, math.ceil((reset - now).total_seconds())))},
+                    )
             await session.execute(delete(Usage).where(Usage.user_id == user_id, Usage.expires_at <= now))
             request_id = new_id()
             model = model_for(user.plan)
@@ -133,6 +137,32 @@ class TokenUsage:
                 )
             )
         return await session.scalar(select(User).where(User.id == user_id).with_for_update())
+
+    async def _require_indexing_budget(
+        self, session: AsyncSession, user: User, now: datetime, tokens: int,
+    ) -> None:
+        preference = await session.get(UsagePreference, user.id)
+        _, (day_start, day_end, _, _) = usage_windows(
+            now, preference.timezone if preference else None,
+        )
+        used = await session.scalar(
+            select(func.coalesce(func.sum(Usage.reserved + func.coalesce(Usage.tokens_in + Usage.tokens_out, 0)), 0))
+            .where(
+                Usage.user_id == user.id,
+                Usage.purpose == "indexing",
+                Usage.ts >= day_start.astimezone(UTC),
+                Usage.ts < day_end.astimezone(UTC),
+                or_(Usage.expires_at.is_(None), Usage.expires_at > now),
+            )
+        )
+        limit = getattr(self.settings, f"indexing_budget_{user.plan}")
+        if (used or 0) + tokens > limit:
+            reset = day_end
+            raise ApiError(
+                429, "LLM_LIMIT_EXCEEDED", "llm.limit_exceeded",
+                fields={"reset_at": reset.isoformat()},
+                headers={"Retry-After": str(max(1, math.ceil((reset - now).total_seconds())))},
+            )
 
     async def _require_consent(self, session: AsyncSession, user_id: str) -> None:
         version = self.settings.auth_ai_provider_document_version

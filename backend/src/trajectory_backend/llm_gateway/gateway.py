@@ -22,9 +22,15 @@ class ModelRegistry:
         self._free_model = settings.llm_model_free.strip()
         self._plus_model = settings.llm_model_plus.strip()
         self._pro_model = settings.llm_model_pro.strip()
+        self._embedding_model = settings.gigachat_embedding_model.strip()
         self._free_model_set = tuple(
             model.strip() for model in settings.gigachat_free_model_set if model.strip()
         )
+
+    def embedding_model(self) -> str:
+        if not self._embedding_model:
+            raise LLMConfigurationError("set GIGACHAT_EMBEDDING_MODEL for RAG indexing")
+        return self._embedding_model
 
     def model_for(self, plan: str) -> str:
         if plan == "free":
@@ -144,6 +150,39 @@ class LLMGateway:
             except (ValueError, ValidationError):
                 continue
         raise LLMValidationError("LLM response does not match the requested schema")
+
+    async def embed(
+        self,
+        text: str,
+        purpose: str = "indexing",
+        *,
+        plan: str = "free",
+        user_id: str | None = None,
+    ) -> list[float]:
+        if not text.strip():
+            return []
+        model = self._registry.embedding_model()
+        if self._usage is None:
+            result = await self._provider.embed(model=model, text=text)
+            return result.vector
+        if user_id is None:
+            raise LLMConfigurationError("Metered gateway requires a server-side user ID")
+        estimated_tokens = max(1, len(text.encode("utf-8")) // 4)
+        request_id, model = await self._usage.reserve(
+            user_id, purpose, self._provider.provider_name, lambda _plan: model, estimated_tokens,
+        )
+        try:
+            with fail_after(self._usage.call_timeout):
+                result = await self._provider.embed(model=model, text=text)
+        except BaseException:
+            with CancelScope(shield=True):
+                await self._usage.release(user_id, request_id)
+            raise
+        with CancelScope(shield=True):
+            await self._usage.settle(
+                user_id, request_id, result.tokens_in or estimated_tokens, 0,
+            )
+        return result.vector
 
 
 def _render_payload(payload: str | Mapping[str, Any] | BaseModel | None) -> str:
