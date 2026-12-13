@@ -36,6 +36,19 @@ export type IconName =
   | 'folderPlus'
   | 'fileText'
   | 'upload'
+  | 'trash'
+  | 'more'
+  | 'flask'
+  | 'calculator'
+  | 'code'
+  | 'palette'
+  | 'music'
+  | 'atom'
+  | 'star'
+  | 'crown'
+  | 'rocket'
+  | 'gem'
+  | 'flame'
 
 const iconPaths: Record<IconName, ReactNode> = {
   home: (
@@ -196,6 +209,83 @@ const iconPaths: Record<IconName, ReactNode> = {
       <path d="m7 9 5-5 5 5" />
       <path d="M5 20h14" />
     </>
+  ),
+  trash: (
+    <>
+      <path d="M3 6h18" />
+      <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+      <path d="m19 6-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      <path d="M10 11v6M14 11v6" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+    </>
+  ),
+  flask: (
+    <>
+      <path d="M9 3h6" />
+      <path d="M10 3v6L5.5 18.5A1.5 1.5 0 0 0 6.8 21h10.4a1.5 1.5 0 0 0 1.3-2.5L14 9V3" />
+      <path d="M8 15h8" />
+    </>
+  ),
+  calculator: (
+    <>
+      <rect x="4" y="2" width="16" height="20" rx="2" />
+      <path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01" />
+    </>
+  ),
+  code: <path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />,
+  palette: (
+    <>
+      <path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 2-2v-1a2 2 0 0 1 2-2h1a3 3 0 0 0 3-3 9 9 0 0 0-9-7Z" />
+      <circle cx="7.5" cy="10.5" r="1" />
+      <circle cx="12" cy="7.5" r="1" />
+      <circle cx="16.5" cy="10.5" r="1" />
+    </>
+  ),
+  music: (
+    <>
+      <path d="M9 18V5l12-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="18" cy="16" r="3" />
+    </>
+  ),
+  atom: (
+    <>
+      <circle cx="12" cy="12" r="1" />
+      <ellipse cx="12" cy="12" rx="10" ry="4" />
+      <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)" />
+      <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-60 12 12)" />
+    </>
+  ),
+  star: (
+    <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z" />
+  ),
+  crown: (
+    <>
+      <path d="m3 8 4 3 5-6 5 6 4-3-2 11H5z" />
+      <path d="M5 19h14" />
+    </>
+  ),
+  rocket: (
+    <>
+      <path d="M14 4c3-3 7-1 7-1s2 4-1 7l-6 6-5-5z" />
+      <circle cx="16" cy="8" r="1.5" />
+      <path d="M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2" />
+    </>
+  ),
+  gem: (
+    <>
+      <path d="M6 3h12l3 6-9 12L3 9z" />
+      <path d="M3 9h18M9 3 6 9l6 12 6-12-3-6" />
+    </>
+  ),
+  flame: (
+    <path d="M12 22c4 0 7-2.5 7-6 0-4-3-6-4-9-1 2-2 3-3 4 0-3-1-6-3-8 0 5-4 7-4 13 0 3.5 3 6 7 6z" />
   ),
 }
 

@@ -8,7 +8,7 @@
 
 - Auth; limit `RATE_NOTES_READ`.
 - Query `parent_id?`, `cursor?`, `limit` bounded by `NOTES_PAGE_SIZE`.
-- Response `200`: items `{id,title,parent_id,version,updated_at,broken_links_count}`.
+- Response `200`: items `{id,title,parent_id,version,updated_at,broken_links_count,storage_node_id,storage_version,tags,subject_ids}`. `storage_node_id`/`storage_version` нужны для `PATCH /storage/nodes/{id}` при изменении метаданных заметки; `tags`/`subject_ids` — метаданные её storage-узла.
 
 ## POST /api/v1/notes
 

@@ -60,7 +60,10 @@
       "retry": "重试",
       "empty": "存储为空",
       "expand": "展开文件夹",
-      "collapse": "收起文件夹"
+      "collapse": "收起文件夹",
+      "removeFile": "删除 {name}",
+      "actions": "文件操作",
+      "actionsFor": "{name} 的操作"
     },
     "chats": {
       "title": "我的聊天",

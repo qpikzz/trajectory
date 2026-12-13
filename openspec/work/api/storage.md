@@ -9,7 +9,7 @@
 - Доступ: auth; лимит `RATE_STORAGE_READ`.
 - Query: `parent_id` UUID/null; `include_system` boolean default true.
 - Для узла заметки `note_id` содержит ID записи для `/api/v1/notes/{note_id}`. Поле `id` по-прежнему идентифицирует узел дерева для операций хранилища.
-- Ответ `200`: `{"nodes":[{"id":"uuid","parent_id":null,"kind":"folder|note|document","name":"...","name_key":null,"status":"ready|null","size_bytes":0,"is_system":false,"version":1,"document_id":"uuid|null"}],"next_cursor":null}`. `document_id` заполняется для документов. `name` — пользовательское имя; для system node оно отсутствует и возвращается `name_key`. `version` — текущая версия узла для оптимистичного `PATCH`.
+- Ответ `200`: `{"nodes":[{"id":"uuid","parent_id":null,"kind":"folder|note|document","name":"...","name_key":null,"status":"ready|null","size_bytes":0,"is_system":false,"version":1,"document_id":"uuid|null","tags":[],"subject_ids":[]}],"next_cursor":null}`. `document_id` заполняется для документов. `name` — пользовательское имя; для system node оно отсутствует и возвращается `name_key`. `version` — текущая версия узла для оптимистичного `PATCH`. `tags` — до 20 уникальных строк по 1–32 символа; `subject_ids` — до 20 UUID предметов владельца.
 - `/system` добавляется read-only через виртуальные nodes для текущего пользователя.
 
 ## GET /api/v1/storage/search
@@ -28,9 +28,10 @@
 
 ## PATCH /api/v1/storage/nodes/{node_id}
 
-- Только перемещение/переименование; auth + CSRF.
-- Body: `name?`, `parent_id?`, `version`.
-- Response `200`: node summary.
+- Переименование/перемещение и метаданные; auth + CSRF.
+- Body: `name?`, `parent_id?`, `tags?`, `subject_ids?`, `version`. `parent_id` не передаётся (`undefined`) при изменении только метаданных; `null` означает корень.
+- `tags`: до 20 уникальных строк, пробелы обрезаются, пустые и длиной >32 отклоняются. `subject_ids`: до 20 UUID; каждый предмет должен принадлежать владельцу, иначе `422 VALIDATION_ERROR`.
+- Response `200`: node summary с `tags` и `subject_ids`.
 - Ошибки: `404 NOT_FOUND`, `409 STORAGE_VERSION_CONFLICT`, `409 STORAGE_CYCLE`, `409 SYSTEM_NODE_READONLY`, `422 VALIDATION_ERROR`.
 
 ## DELETE /api/v1/storage/nodes/{node_id}
