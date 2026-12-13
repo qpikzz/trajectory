@@ -25,6 +25,7 @@ def upgrade() -> None:
         sa.Column("goal_version", sa.String(64)),
         sa.Column("generated_at", sa.DateTime(timezone=True), nullable=False),
         sa.UniqueConstraint("user_id", "horizon", "start_date", name="study_plan_owner_horizon"),
+        sa.UniqueConstraint("id", "user_id", name="study_plan_owner_key"),
     )
     op.create_index("ix_study_plan_user_id", "study_plan", ["user_id"])
 
