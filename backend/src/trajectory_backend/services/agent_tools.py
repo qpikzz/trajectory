@@ -5,7 +5,7 @@ from datetime import UTC, date, timedelta
 from typing import Any, Literal
 
 from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,7 +17,7 @@ from ..errors import ApiError, not_found
 from ..mentor_prompts import validate_personalization
 from ..models import Note, utcnow
 from ..weekly_plan_model import WeeklyPlan
-from . import notes, rag, storage, weekly_plan
+from . import notes, plan_tasks, rag, storage, weekly_plan
 
 ToolName = Literal[
     "search_storage",
@@ -88,7 +88,14 @@ class PersonalizationArgs(BaseModel):
 class EditPlanArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
     week_start: date | None = None
-    changes: list[dict[str, Any]] = Field(min_length=1, max_length=50)
+    changes: list[dict[str, Any]] = Field(default_factory=list, max_length=50)
+    tasks: list[dict[str, Any]] | None = Field(default=None, max_length=100)
+
+    @model_validator(mode="after")
+    def require_change(self) -> "EditPlanArgs":
+        if not self.changes and not self.tasks:
+            raise ValueError("changes or tasks are required")
+        return self
 
 
 class MasteryArgs(BaseModel):
@@ -154,8 +161,10 @@ def _requires_confirmation(tool: str, arguments: dict[str, Any], tainted: bool, 
         return False
     if tainted:
         return True
-    if tool == "edit_plan" and len(arguments.get("changes", [])) > settings.plan_agent_immediate_edit_limit:
-        return True
+    if tool == "edit_plan":
+        if arguments.get("tasks"):
+            return True
+        return len(arguments.get("changes", [])) > settings.plan_agent_immediate_edit_limit
     return False
 
 
@@ -259,22 +268,28 @@ async def _apply(
             select(WeeklyPlan).where(WeeklyPlan.user_id == owner, WeeklyPlan.week_start == start)
         )
         if row is None or row.confirmed is None:
-            raise not_found("plan.not_found")
-        snapshot = dict(row.confirmed)
-        tasks = {task["id"]: dict(task) for task in snapshot.get("tasks", [])}
-        for change in arguments["changes"]:
-            task_id = change.get("task_id")
-            if task_id not in tasks:
-                raise not_found("plan.task_not_found")
-            if tasks[task_id].get("is_pinned"):
-                raise ApiError(409, "PLAN_TASK_PINNED", "plan.task_pinned")
-            for key in ("title", "date", "status"):
-                if key in change:
-                    tasks[task_id][key] = change[key]
-        snapshot["tasks"] = list(tasks.values())
+            if not arguments.get("tasks"):
+                raise not_found("plan.not_found")
+            row = row or WeeklyPlan(user_id=owner, week_start=start, version=0)
+            session.add(row)
+            snapshot = {"week_start": start.isoformat(), "tasks": list(arguments["tasks"])}
+        else:
+            snapshot = dict(row.confirmed)
+            tasks = {task["id"]: dict(task) for task in snapshot.get("tasks", [])}
+            for change in arguments.get("changes", []):
+                task_id = change.get("task_id")
+                if task_id not in tasks:
+                    raise not_found("plan.task_not_found")
+                if tasks[task_id].get("is_pinned"):
+                    raise ApiError(409, "PLAN_TASK_PINNED", "plan.task_pinned")
+                for key in ("title", "date", "status", "starts_at", "ends_at", "actual_minutes", "is_pinned"):
+                    if key in change:
+                        tasks[task_id][key] = change[key]
+            snapshot["tasks"] = list(tasks.values())
         row.confirmed = snapshot
         row.version += 1
         await session.flush()
+        await plan_tasks.replace_week_tasks(session, owner, start, snapshot)
         return {"week_start": start.isoformat(), "version": row.version, "tasks": snapshot["tasks"]}
     if tool == "get_mastery":
         return {"topics": []}
@@ -464,6 +479,10 @@ async def _rollback(
         if row is not None:
             row.confirmed = before.get("confirmed")
             row.version += 1
+            if before.get("confirmed"):
+                await plan_tasks.replace_week_tasks(
+                    session, owner, start, before["confirmed"],
+                )
     else:
         raise ApiError(409, "TOOL_ROLLBACK_UNAVAILABLE", "chat.rollback_unavailable")
     await session.flush()

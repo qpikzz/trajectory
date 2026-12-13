@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from datetime import time
 from typing import Literal
 
 from pydantic import Field, PositiveFloat, PositiveInt, SecretStr
@@ -189,6 +190,12 @@ class Settings(BaseSettings):
     plan_focus_block_minutes: PositiveInt = 30
     plan_break_minutes: PositiveInt = 10
     plan_light_day_max_minutes: PositiveInt = 30
+    plan_max_horizon_days: PositiveInt = 42
+    plan_actual_minutes_max: PositiveInt = 600
+    plan_tasks_max: PositiveInt = 500
+    plan_duration_tolerance_minutes: PositiveInt = 10
+    plan_night_start: time = time(23, 0)
+    plan_night_end: time = time(7, 0)
     rate_plan_read: PositiveInt = 120
     rate_plan_generate: PositiveInt = 12
     rate_plan_write: PositiveInt = 30
