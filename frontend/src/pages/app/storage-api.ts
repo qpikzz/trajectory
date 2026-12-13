@@ -15,8 +15,45 @@ export interface NoteSearchItem {
   updated_at: string
 }
 
+export type NoteTargetType = 'note' | 'document'
+export type NoteLinkStatus = 'ok' | 'broken'
+
+export interface NoteLink {
+  target_id: string | null
+  target_type: NoteTargetType
+  status: NoteLinkStatus
+}
+
 export interface Note extends NoteSummary {
   markdown: string
+  etag: string
+  version?: number
+  updated_at?: string
+  links?: NoteLink[]
+}
+
+export interface WikiReferenceInput {
+  syntax: string
+  query: string
+}
+
+export interface ResolvedNoteLink {
+  syntax: string
+  target_id: string | null
+  target_type: NoteTargetType
+  status: NoteLinkStatus
+}
+
+export interface Backlink {
+  source_note_id: string
+  title: string
+  target_type: NoteTargetType
+}
+
+export interface NoteVersion {
+  version: number
+  editor: string
+  created_at: string
   etag: string
 }
 
@@ -29,6 +66,7 @@ export function storageErrorKey(error: unknown) {
     case 'VALIDATION_ERROR': return 'storage.errors.name'
     case 'NOTE_TOO_LARGE': return 'notes.errors.size'
     case 'NOTE_LINK_INVALID': return 'notes.errors.link'
+    case 'NOTE_VERSION_NOT_FOUND': return 'notes.errors.version'
     case 'NOTE_VERSION_CONFLICT':
     case 'STORAGE_VERSION_CONFLICT': return 'notes.errors.conflict'
     default: return 'storage.errors.request'
@@ -80,6 +118,14 @@ export function searchNotes(query: string, signal?: AbortSignal) {
 }
 
 export const getNote = (id: string, signal?: AbortSignal) => read<Note>(noteEndpoint(id), signal)
+export const resolveNoteLinks = (id: string, references: WikiReferenceInput[]) =>
+  write<{ entries: ResolvedNoteLink[] }>(`${noteEndpoint(id)}/links/resolve`, 'POST', { references })
+export const getBacklinks = (id: string, signal?: AbortSignal) =>
+  read<{ links: Backlink[] }>(`${noteEndpoint(id)}/backlinks`, signal)
+export const getNoteVersions = (id: string, signal?: AbortSignal) =>
+  read<{ items: NoteVersion[] }>(`${noteEndpoint(id)}/versions`, signal)
+export const restoreNoteVersion = (id: string, version: number, etag: string) =>
+  write<Note>(`${noteEndpoint(id)}/versions/${version}/restore`, 'POST', undefined, etag)
 export const createFolder = (name: string, parent_id: string | null) =>
   write<StorageNode>('/storage/nodes', 'POST', { kind: 'folder', name, parent_id })
 export const createNote = (title: string, parent_id: string | null) =>

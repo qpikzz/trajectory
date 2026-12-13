@@ -24,6 +24,7 @@ export function AppShell({ children }: AppShellProps) {
   const { showToast } = useToast()
   const [dirtyNotes, setDirtyNotes] = useState<Set<string>>(() => new Set())
   const [notesRevision, setNotesRevision] = useState(0)
+  const [treeRevision, setTreeRevision] = useState(0)
   const [noteTitles, setNoteTitles] = useState<Record<string, string>>({})
   const reportTitle = useCallback((id: string, title: string) => {
     setNoteTitles((previous) => previous[id] === title ? previous : { ...previous, [id]: title })
@@ -43,7 +44,11 @@ export function AppShell({ children }: AppShellProps) {
     }
   }, [])
 
-  const refreshNotes = () => setNotesRevision((value) => value + 1)
+  const refreshTree = useCallback(() => setTreeRevision((value) => value + 1), [])
+  const refreshNotes = () => {
+    setNotesRevision((value) => value + 1)
+    refreshTree()
+  }
   const onDirty = useCallback((id: string, dirty: boolean) => {
     setDirtyNotes((previous) => {
       if (previous.has(id) === dirty) return previous
@@ -135,7 +140,7 @@ export function AppShell({ children }: AppShellProps) {
           activePath={pathname}
           onNavigate={handleNavigate}
           onOpenSearch={openSearch}
-          storageRevision={notesRevision}
+          storageRevision={treeRevision}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -161,7 +166,9 @@ export function AppShell({ children }: AppShellProps) {
                 const noteId = noteIdFromPath(tab.path)
                 return noteId ? (
                   <div key={tab.path} hidden={tab.path !== pathname}>
-                    <NotePage noteId={noteId} onDirty={onDirty} onTitle={reportTitle} revision={notesRevision} />
+                    <NotePage noteId={noteId} onDirty={onDirty} onTitle={reportTitle}
+                      revision={notesRevision} active={tab.path === pathname}
+                      openTab={tabs.openTab} onNotesChanged={refreshNotes} onTreeChanged={refreshTree} />
                   </div>
                 ) : null
               })}
@@ -179,7 +186,7 @@ export function AppShell({ children }: AppShellProps) {
           onNavigate={handleNavigate}
           onAfterNavigate={closeMobileAfterNavigate}
           onOpenSearch={openSearch}
-          storageRevision={notesRevision}
+          storageRevision={treeRevision}
         />
       </MobileNavDrawer>
 

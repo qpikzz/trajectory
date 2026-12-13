@@ -9,12 +9,14 @@ const FOCUSABLE_SELECTOR =
 export interface MobileNavDrawerProps {
   open: boolean
   onClose: () => void
+  label?: string
   children: ReactNode
 }
 
 export function MobileNavDrawer({
   open,
   onClose,
+  label,
   children,
 }: MobileNavDrawerProps) {
   const { t } = useI18n()
@@ -98,7 +100,7 @@ export function MobileNavDrawer({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={t('app.shell.navigation')}
+        aria-label={label ?? t('app.shell.navigation')}
         tabIndex={-1}
         className="relative h-full w-66 max-w-full bg-bg-raised shadow-2"
       >

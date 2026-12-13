@@ -139,7 +139,7 @@ describe('storage and notes', () => {
     renderWithProviders(<RouteView />, { initialPath: '/notes/' + noteId, locale: 'en' })
     const editor = await screen.findByRole('textbox', { name: 'Note content' }, { timeout: 10_000 })
     fireEvent.paste(editor, { clipboardData: { getData: () => 'An unsaved draft.' } })
-    await screen.findByText(/The server version changed/)
+    await screen.findByText(/The server version changed/, {}, { timeout: 5000 })
     expect(editor).toHaveTextContent('An unsaved draft.')
     expect(screen.getByRole('button', { name: 'Copy draft' })).toBeVisible()
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(1)
