@@ -74,6 +74,7 @@ export interface SidebarProps {
   onAfterNavigate?: () => void
   onExpand?: () => void
   onOpenSearch?: () => void
+  onStorageChange?: (update?: { noteId: string; title: string }) => void
   storageRevision?: number
 }
 
@@ -87,6 +88,7 @@ export function Sidebar({
   onAfterNavigate,
   onExpand,
   onOpenSearch,
+  onStorageChange,
   storageRevision,
 }: SidebarProps) {
   const { t } = useI18n()
@@ -352,6 +354,7 @@ export function Sidebar({
                 activePath={activePath}
                 onNavigate={onNavigate}
                 onAfterNavigate={onAfterNavigate}
+                onStorageChange={onStorageChange}
                 refreshKey={storageRevision}
               />
             </div>

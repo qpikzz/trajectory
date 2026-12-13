@@ -53,7 +53,7 @@ export function NotePage({ noteId, revision, onDirty, onTitle }: NotePageProps) 
   )
   if (!note) return <p role="status">{t('common.states.loading')}</p>
 
-  return <NoteDocument key={generation} initialNote={note} markDirty={markDirty}
+  return <NoteDocument key={generation} initialNote={note} onTitle={onTitle} markDirty={markDirty}
     reload={() => {
       markDirty(false)
       setNote(null)
@@ -61,22 +61,27 @@ export function NotePage({ noteId, revision, onDirty, onTitle }: NotePageProps) 
     }} />
 }
 
-function NoteDocument({ initialNote, markDirty, reload }: {
+function NoteDocument({ initialNote, onTitle, markDirty, reload }: {
   initialNote: Note
+  onTitle: (id: string, title: string) => void
   markDirty: (value: boolean) => void
   reload: () => void
 }) {
   const { t } = useI18n()
   const [draft, setDraft] = useState(initialNote.markdown)
   const [saved, setSaved] = useState(initialNote)
+  const [title, setTitle] = useState(initialNote.title)
   const [saving, setSaving] = useState(false)
+  const [titleSaving, setTitleSaving] = useState(false)
   const [failure, setFailure] = useState<{ key: string; conflict: boolean } | null>(null)
   const [copyError, setCopyError] = useState(false)
   const currentDraft = useRef(draft)
   const updateDirty = useRef(markDirty)
+  const updateTitle = useRef(onTitle)
   const alive = useRef(false)
 
   useEffect(() => { updateDirty.current = markDirty }, [markDirty])
+  useEffect(() => { updateTitle.current = onTitle }, [onTitle])
   useEffect(() => {
     alive.current = true
     return () => { alive.current = false }
@@ -104,11 +109,62 @@ function NoteDocument({ initialNote, markDirty, reload }: {
     return () => window.clearTimeout(timer)
   }, [draft, saved, saving, failure])
 
-  const status = saving ? 'notes.saving' : draft === saved.markdown ? 'notes.saved' : 'notes.pending'
+  const status = saving || titleSaving ? 'notes.saving' : draft === saved.markdown ? 'notes.saved' : 'notes.pending'
+
+  async function saveTitle() {
+    const next = title.trim()
+    if (!next) {
+      setTitle(saved.title)
+      return
+    }
+    if (next === saved.title || titleSaving) return
+    setTitleSaving(true)
+    try {
+      const result = await updateNote(saved.id, saved.etag, { title: next })
+      if (!alive.current) return
+      setSaved((previous) => ({ ...previous, title: result.title, etag: result.etag }))
+      setTitle(result.title)
+      updateTitle.current(saved.id, result.title)
+      if (failure && !failure.conflict) setFailure(null)
+    } catch (error) {
+      if (!alive.current) return
+      setTitle(saved.title)
+      setFailure({
+        key: storageErrorKey(error),
+        conflict: error instanceof ApiError && error.code === 'NOTE_VERSION_CONFLICT',
+      })
+    } finally {
+      if (alive.current) setTitleSaving(false)
+    }
+  }
 
   return (
     <section className="space-y-4">
-      <h1 className="break-all type-title">{saved.title}</h1>
+      <label className="block">
+        <span className="sr-only">{t('storage.name')}</span>
+        <input
+          type="text"
+          value={title}
+          aria-label={t('storage.name')}
+          disabled={titleSaving}
+          onChange={(event) => setTitle(event.target.value)}
+          onFocus={(event) => {
+            if (event.currentTarget.value === t('storage.untitled')) event.currentTarget.select()
+          }}
+          onBlur={() => void saveTitle()}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              event.currentTarget.blur()
+            } else if (event.key === 'Escape') {
+              event.preventDefault()
+              setTitle(saved.title)
+              event.currentTarget.blur()
+            }
+          }}
+          className="w-full break-all rounded-sm border border-transparent bg-transparent px-0 py-1 type-title text-ink focus-ring hover:border-border-subtle focus:border-teal-500"
+        />
+      </label>
       {failure ? (
         <div className="space-y-2" role="alert">
           <p>{t(failure.key)}</p>

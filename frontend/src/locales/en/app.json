@@ -60,7 +60,10 @@
       "retry": "Retry",
       "empty": "Storage is empty",
       "expand": "Expand folder",
-      "collapse": "Collapse folder"
+      "collapse": "Collapse folder",
+      "removeFile": "Delete {name}",
+      "actions": "File actions",
+      "actionsFor": "Actions for {name}"
     },
     "chats": {
       "title": "My chats",

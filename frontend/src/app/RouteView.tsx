@@ -33,7 +33,7 @@ function RouteContent({ route }: { route: RouteDefinition }) {
   if (route.access === 'auth' && route.id !== 'onboarding') {
     return (
       <AppShell>
-        {({ openTab, refreshNotes }) => route.id === 'home' ? (
+        {({ openTab, refreshNotes, storageRevision }) => route.id === 'home' ? (
           <HomePage />
         ) : route.id === 'chat' ? (
           <ChatPage />
@@ -46,7 +46,7 @@ function RouteContent({ route }: { route: RouteDefinition }) {
         ) : route.id === 'schedule' ? (
           <SchedulePage />
         ) : route.id === 'storage' || (route.id === 'notes' && !noteIdFromPath(location.pathname)) ? (
-          <StoragePage key={route.id} notesOnly={route.id === 'notes'} openTab={openTab} onChange={refreshNotes} />
+          <StoragePage key={route.id} notesOnly={route.id === 'notes'} externalRevision={storageRevision} openTab={openTab} onChange={refreshNotes} />
         ) : route.id === 'notes' ? (
           null
         ) : (

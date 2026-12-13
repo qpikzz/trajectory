@@ -11,6 +11,7 @@ from ..config import Settings
 from ..document_models import StoredDocument
 from ..errors import ApiError, not_found, validation_error
 from ..models import Note, NoteLink, NoteVersion, StorageNode
+from ..schedule_models import Subject
 from ..security import normalize_display_name
 
 SYSTEM_NAME_KEY = "storage.system.name"
@@ -36,9 +37,12 @@ def node_summary(node: StorageNode, document: StoredDocument | None = None, note
         "kind": node.kind,
         "name": node.display_name,
         "name_key": None,
+        "icon": node.icon,
         "status": document.status if document else None,
         "size_bytes": document.size_bytes if document else 0,
         "is_system": False,
+        "tags": list(node.tags or []),
+        "subject_ids": list(node.subject_ids or []),
         **({"document_id": document.id} if document else {}),
         **({"note_id": note_id} if note_id else {}),
         "version": node.version,
@@ -52,9 +56,12 @@ def system_summary(user_id: str) -> dict:
         "kind": "folder",
         "name": None,
         "name_key": SYSTEM_NAME_KEY,
+        "icon": None,
         "status": None,
         "size_bytes": 0,
         "is_system": True,
+        "tags": [],
+        "subject_ids": [],
         "version": 1,
     }
 
@@ -201,6 +208,23 @@ async def list_tree(
     return {"nodes": nodes, "next_cursor": None}
 
 
+async def _assert_subject_ids(
+    session: AsyncSession, user_id: str, subject_ids: list[str]
+) -> list[str]:
+    if not subject_ids:
+        return []
+    result = await session.execute(
+        select(Subject.id).where(
+            Subject.user_id == user_id,
+            Subject.id.in_(subject_ids),
+        )
+    )
+    found = {str(value) for value in result.scalars().all()}
+    if found != set(subject_ids):
+        raise validation_error("common.error.validation")
+    return subject_ids
+
+
 async def update_node(
     session: AsyncSession,
     settings: Settings,
@@ -219,6 +243,16 @@ async def update_node(
         node.display_name = normalize_display_name(fields["name"], settings.storage_node_name_max)
         if node.kind == "note":
             await _sync_note_title(session, user_id, node.id, node.display_name)
+
+    if "tags" in fields and fields["tags"] is not None:
+        node.tags = list(fields["tags"])
+
+    if "icon" in fields:
+        node.icon = fields["icon"]
+
+    if "subject_ids" in fields and fields["subject_ids"] is not None:
+        subject_ids = [str(value) for value in fields["subject_ids"]]
+        node.subject_ids = await _assert_subject_ids(session, user_id, subject_ids)
 
     if "parent_id" in fields:
         new_parent = fields["parent_id"]
