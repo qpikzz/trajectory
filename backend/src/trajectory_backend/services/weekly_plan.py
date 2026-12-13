@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import Settings
+from ..db import set_database_owner
 from ..errors import ApiError
 from ..onboarding_catalog import STUDY_TIMES
 from ..onboarding_models import OnboardingAnswers, OnboardingProgress
@@ -43,6 +44,7 @@ def utc(value: datetime) -> datetime:
 
 
 async def build_snapshot(session: AsyncSession, settings: Settings, owner: str, start: date) -> dict:
+    await set_database_owner(session, owner)
     end = start + timedelta(days=6)
     zone = ZoneInfo(settings.schedule_timezone)
     study_time = await session.scalar(
@@ -56,7 +58,6 @@ async def build_snapshot(session: AsyncSession, settings: Settings, owner: str, 
     if available is None:
         raise plan_error(422, "PLAN_STUDY_TIME_REQUIRED")
 
-    await schedule.set_owner_context(session, owner)
     subjects = await schedule.list_owned(session, Subject, owner)
     if not subjects:
         raise plan_error(422, "PLAN_SUBJECT_REQUIRED")

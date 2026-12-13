@@ -5,13 +5,8 @@ Markdown-заметки (блок `BE-04-10-001`).
 
 ## Запуск
 
-Из корня репозитория frontend и backend можно запустить вместе командой
-`docker compose up --build`. Backend будет доступен на `http://localhost:8000`.
-
-В Compose база пользователей и серверных сессий — SQLite-файл
-`backend/data/trajectory.db`; он смонтирован в контейнер и переживает
-пересоздание backend. Пароли хранятся только как Argon2id-хеши. Для production
-используй PostgreSQL через `DATABASE_URL`.
+Для запуска frontend, backend и PostgreSQL следуй [инструкции в корне](../README.md#запуск-каркаса).
+Backend будет доступен на `http://localhost:8000`.
 
 Локально из каталога `backend`:
 
@@ -21,6 +16,36 @@ uv run uvicorn trajectory_backend.main:app --reload
 ```
 
 Swagger: `http://localhost:8000/docs`.
+
+### PostgreSQL в Compose
+
+Контейнер `postgres` поднимает базу `trajectory` в томе `postgres-data`. При
+первой инициализации `trajectory_admin` создаёт две роли. `trajectory_migrator`
+владеет таблицами и применяет Alembic. `trajectory_app` читает и изменяет данные
+без права создавать объекты в `public` и без `BYPASSRLS`. Backend стартует после
+успешного завершения сервиса `migrate`. В PostgreSQL им управляет Alembic, поэтому
+сам backend схему при старте не создаёт.
+
+Проверка из корня репозитория в PowerShell после запуска Compose:
+
+```powershell
+docker compose ps -a
+docker compose run --rm --no-deps migrate /app/.venv/bin/alembic current
+docker compose run --rm --no-deps migrate /app/.venv/bin/alembic check
+docker compose exec -T postgres psql -U trajectory_admin -d trajectory -c '\dn+'
+docker compose exec -T postgres psql -U trajectory_admin -d trajectory -c "SELECT tablename, tableowner FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename"
+Get-Content .github/scripts/smoke_postgres.py -Raw | docker compose exec -T backend /app/.venv/bin/python -
+```
+
+Ожидается завершение `migrate` с кодом `0`, ревизия `0013_email_codes`
+с меткой `head` и сообщение `PostgreSQL smoke passed`. Скрипт предназначен для
+локального тестового Compose: создаёт два синтетических аккаунта и удаляет их
+после проверки. В Linux подай файл на stdin через `< .github/scripts/smoke_postgres.py`.
+
+Пароли из `.env` применяются при первом создании тома. Для существующего тома
+меняй пароли ролей в PostgreSQL и обновляй `.env` согласованно. `docker compose down`
+сохраняет том и старый файл SQLite. Для отката локального запуска на SQLite
+можно запустить backend напрямую и указать прежний `DATABASE_URL`.
 
 ## Тесты
 
@@ -40,14 +65,13 @@ uv run pytest -q
 | `APP_ENV` | `dev` или `production`; влияет на имена cookie | `dev` |
 | `DATABASE_URL` | SQLAlchemy URL; `postgresql://` автоматически превращается в `postgresql+asyncpg://` | `sqlite+aiosqlite:///./trajectory.db` |
 | `AUTH_HMAC_KEY` | Ключ хеширования возрастных допусков, идентификаторов подтверждения и субъектов лимитов | случайный при старте в dev |
-| `AUTH_CODE_HMAC_KEY` | Отдельный ключ HMAC для 6-значных кодов; при пустом значении используется `AUTH_HMAC_KEY` | пусто |
-| `AUTH_2FA_ENABLED` | Требовать второй фактор при входе обычного пользователя | `true` |
-| `AUTH_ENABLE_TEST_REGISTRATION` | Тестовая регистрация при `APP_ENV=dev` (включена в `compose.yaml`). Профиль доступен для входа сразу, записи согласий и подтверждения почты отсутствуют; такие аккаунты не требуют 2FA | `false` |
-| `AUTH_CODE_LENGTH`, `AUTH_CODE_TTL_MIN` | Длина кода и срок действия | 6 / 10 минут |
-| `AUTH_CODE_MAX_ATTEMPTS`, `AUTH_CODE_RESEND_SECONDS` | Попытки ввода и пауза перед повторной отправкой | 5 / 60 секунд |
-| `AUTH_CODE_MAX_PER_HOUR`, `AUTH_PENDING_TTL_HOURS` | Лимит кодов в час и срок жизни pending-аккаунта | 5 / 24 часа |
-| `AUTH_LOGIN_CHALLENGE_TTL_MIN` | Срок действия login_challenge | 10 минут |
-| `RATE_CODE_VERIFY`, `RATE_CODE_SEND` | Проверок кода в час на IP и отправок кода в час на адрес | 20 / 5 |
+| `AUTH_2FA_ENABLED` | Требовать код из письма при входе обычного пользователя. Администратор проходит этот шаг всегда. Доверенные устройства не реализованы: код запрашивается при каждом входе | `false` |
+| `AUTH_CODE_TTL_MIN`, `AUTH_LOGIN_CHALLENGE_TTL_MIN` | Срок кода подтверждения почты и срок шага 2FA при входе, минуты | 10 / 10 |
+| `AUTH_CODE_MAX_ATTEMPTS` | Неверных вводов на один выданный код | 5 |
+| `AUTH_CODE_RESEND_SECONDS`, `AUTH_CODE_MAX_PER_HOUR` | Минимальный интервал повторной отправки и число писем с кодом в час на аккаунт | 60 / 5 |
+| `RATE_CODE_VERIFY` | Проверок и повторных отправок кода в час с одного IP | 20 |
+| `AUTH_PENDING_TTL_HOURS` | Через сколько часов удаляется неподтверждённый аккаунт | 24 |
+| `AUTH_ENABLE_TEST_REGISTRATION` | Тестовая регистрация при `APP_ENV=dev` (включена в `compose.yaml`). Профиль доступен для входа сразу, записи согласий и подтверждения почты отсутствуют | `false` |
 | `AUTH_PD_DOCUMENT_VERSION`, `AUTH_TERMS_DOCUMENT_VERSION`, `AUTH_AI_PROVIDER_DOCUMENT_VERSION` | Версии согласий, принимаемые при регистрации | `v0.1` / `v0.1` / отсутствует |
 | `AUTH_SESSION_IDLE_DAYS`, `AUTH_SESSION_ABSOLUTE_DAYS` | Срок неактивности и общий срок сессии | 7 / 30 суток |
 | `ALLOWED_ORIGINS` | JSON-массив разрешённых Origin для CORS/CSRF | пусто |
@@ -77,14 +101,15 @@ uv run pytest -q
 Для изменяющих запросов в production настройте доверенные origin в
 `ALLOWED_ORIGINS`. В dev при пустом списке принимается origin самого API.
 
-Перед запуском backend с PostgreSQL задайте `DATABASE_URL` и выполните
-`uv run alembic upgrade head`. В production задайте общий стабильный
-`AUTH_HMAC_KEY` для всех процессов и версии опубликованных документов.
+При запуске вне Compose выполни `uv run alembic upgrade head` с `DATABASE_URL`
+роли мигратора. Для backend укажи URL роли приложения. В production задай общий
+стабильный `AUTH_HMAC_KEY` для всех процессов и версии опубликованных документов.
 
 После миграции первый администратор создаётся командой
 `uv run create-admin --email EMAIL --username USERNAME --display-name "DISPLAY NAME"`.
-Команда запрашивает пароль в консоли. До BE-08-04-006 вход администратора
-недоступен, так как требует 2FA.
+Команда запрашивает пароль в консоли. Вход администратора проходит в два шага:
+пароль, затем код из письма (`login_code`). Для этого нужен рабочий почтовый
+провайдер; в Compose письма приходят в Mailpit.
 
 Лимиты по цели: `RATE_REGISTER_ACCOUNT_HOUR` — 8 регистраций в час на
 нормализованный email, `RATE_USERNAME_ACCOUNT_MINUTE` — 60 проверок в минуту
@@ -115,8 +140,9 @@ result = await request.app.state.mail_sender.send(
 раскрывается клиенту, а только журналируется без кода и полного адреса.
 Шаблоны `verify_email`, `login_code`, `password_reset_code`,
 `password_changed`, `registration_attempt` лежат в
-`src/trajectory_backend/locales/{ru,en,zh}/emails.json`. Генерация кодов и
-вызовы из регистрации/входа подключаются в BE-08-04-006. Провайдер, домен и
+`src/trajectory_backend/locales/{ru,en,zh}/emails.json`. Письма `verify_email`,
+`login_code` и `registration_attempt` отправляет регистрация и вход
+(`BE-10-04-001`), остальные шаблоны ждут своих блоков. Провайдер, домен и
 DNS-чек-лист — в `openspec/work/ops/mail.md`.
 
 ## Реализовано
@@ -175,8 +201,10 @@ DNS-чек-лист — в `openspec/work/ops/mail.md`.
 ## Ограничения
 
 - Для auth есть миграция Alembic. Схема заметок и хранилища создаётся через `create_all`.
-- PostgreSQL RLS не включена: изоляция выполняется фильтром `user_id` в
-  репозитории. RLS-политики требуют отдельной миграции.
+- PostgreSQL RLS включена для таблиц с `user_id`. Миграция `0012_user_rls`
+  требует роль, владеющую этими таблицами. Если заметки были созданы старым
+  backend во внешней PostgreSQL, перед обновлением проверь владельцев `note`,
+  `note_version`, `note_link` и `storage_node` в `pg_tables`.
 - Rate limiting из `security-baseline.md` и загрузка документов (`BE-08-10-003`)
   в этот блок не входят.
 - LLM-адаптер пока не подключён к чату, лимитам и согласиям: `get_mentor_provider`
@@ -189,8 +217,11 @@ DNS-чек-лист — в `openspec/work/ops/mail.md`.
   `onboarding_clarification` в этот блок не входят: цель предлагается
   вручную, уточнения и классификация через GigaChat будут добавлены позже.
   До этого тип студента всегда получает `source=fallback`.
-- Новые пользователи остаются в `pending` до подтверждения почты. Неподтверждённые
-  аккаунты удаляются фоновой задачей раз в час после 24 часов жизни.
+- Новые пользователи остаются в `pending` до ввода кода из письма
+  (`POST /auth/register/verify-email`, `BE-10-04-001`). Неподтверждённые аккаунты
+  удаляются через `AUTH_PENDING_TTL_HOURS`. Доверенные устройства не реализованы,
+  поэтому при включённой 2FA код запрашивается при каждом входе. Экранов ввода кода
+  пока нет (`FE-11-04-001`), проверять можно через API.
 - Прод-провайдер, домен отправки и DNS-записи не утверждены; реализован только
   универсальный SMTP-конфиг. Постоянная очередь повторной доставки отложенных
   писем не реализована: `deferred` журналируется и не повторяется автоматически.

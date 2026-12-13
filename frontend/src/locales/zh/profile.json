@@ -20,6 +20,33 @@
     "title": "兴趣标签",
     "empty": "暂无标签"
   },
+  "achievements": {
+    "title": "成就",
+    "description": "坚持学习获得的奖励。",
+    "hint": "已获得的成就会显示在这里。",
+    "items": {
+      "course_defined": {
+        "title": "目标已定",
+        "description": "完成引导并选择学习目标。"
+      },
+      "first_topic_mastered": {
+        "title": "首个主题",
+        "description": "完成第一个主题的学习。"
+      },
+      "steady_rhythm": {
+        "title": "稳定节奏",
+        "description": "连续多天学习。"
+      },
+      "no_debts": {
+        "title": "零拖欠",
+        "description": "按时提交所有作业。"
+      },
+      "balance": {
+        "title": "平衡发展",
+        "description": "兼顾理论与实践。"
+      }
+    }
+  },
   "error": {
     "display_name_invalid": "请输入 1 至 40 个字符的有效名称。",
     "avatar_invalid": "请选择一个可用的头像。",

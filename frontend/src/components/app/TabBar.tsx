@@ -13,7 +13,7 @@ export interface TabBarProps {
 
 export function TabBar({ tabs, activePath, onActivate, onClose }: TabBarProps) {
   const { t } = useI18n()
-  const listRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLElement>(null)
 
   const focusTab = (index: number) => {
     const tab = tabs[index]
@@ -26,13 +26,13 @@ export function TabBar({ tabs, activePath, onActivate, onClose }: TabBarProps) {
     })
   }
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const target = event.target
     if (!(target instanceof HTMLElement)) {
       return
     }
 
-    const tabButton = target.closest<HTMLButtonElement>('[role="tab"]')
+    const tabButton = target.closest<HTMLButtonElement>('[data-tab]')
     if (!tabButton) {
       return
     }
@@ -70,12 +70,11 @@ export function TabBar({ tabs, activePath, onActivate, onClose }: TabBarProps) {
   }
 
   return (
-    <div
+    <nav
       ref={listRef}
-      role="tablist"
       aria-label={t('app.shell.tabs')}
       onKeyDown={handleKeyDown}
-      className="flex h-10 min-w-0 flex-1 items-end gap-1 overflow-x-auto px-2"
+      className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto px-2"
     >
       {tabs.map((tab) => {
         const active = tab.path === activePath
@@ -84,7 +83,7 @@ export function TabBar({ tabs, activePath, onActivate, onClose }: TabBarProps) {
           <div
             key={tab.path}
             className={cn(
-              'flex h-10 shrink-0 items-center rounded-t-sm border-b-2',
+              'flex min-h-11 shrink-0 items-center rounded-t-sm border-b-2',
               active
                 ? 'border-teal-500 bg-surface text-ink'
                 : 'border-transparent text-ink-2 hover:bg-bg-raised',
@@ -92,14 +91,13 @@ export function TabBar({ tabs, activePath, onActivate, onClose }: TabBarProps) {
           >
             <button
               type="button"
-              role="tab"
+              data-tab
               id={getTabDomId(tab.routeKey)}
               data-path={tab.path}
-              aria-selected={active}
-              aria-controls="main-content"
+              aria-current={active ? 'page' : undefined}
               tabIndex={active ? 0 : -1}
               onClick={() => onActivate(tab.path)}
-              className="focus-ring flex h-10 min-w-0 items-center rounded-t-sm px-3 type-button"
+              className="focus-ring flex min-h-11 min-w-11 items-center rounded-t-sm px-3 type-button"
             >
               <span className="max-w-40 truncate">{title}</span>
             </button>
@@ -108,13 +106,13 @@ export function TabBar({ tabs, activePath, onActivate, onClose }: TabBarProps) {
               aria-label={t('app.tabs.close', { name: title })}
               title={t('common.actions.close')}
               onClick={() => onClose(tab.path)}
-              className="focus-ring flex h-10 w-8 items-center justify-center rounded-sm text-ink-muted hover:text-ink"
+              className="focus-ring flex h-11 w-11 items-center justify-center rounded-sm text-ink-muted hover:text-ink"
             >
               <Icon name="close" size={16} />
             </button>
           </div>
         )
       })}
-    </div>
+    </nav>
   )
 }

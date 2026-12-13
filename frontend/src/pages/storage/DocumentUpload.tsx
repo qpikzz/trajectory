@@ -12,11 +12,12 @@ function formatBytes(bytes: number, locale: string) {
   }).format(bytes / 1024 ** order)
 }
 
-export function DocumentUpload({ parentId, quota, onUploaded, onUploadingChange }: {
+export function DocumentUpload({ parentId, quota, onUploaded, onUploadingChange, autoOpen = false }: {
   parentId?: string
   quota: Quota | null
   onUploaded: () => void
   onUploadingChange: (value: boolean) => void
+  autoOpen?: boolean
 }) {
   const { t, locale } = useI18n()
   const [uploadError, setUploadError] = useState<string>()
@@ -25,6 +26,12 @@ export function DocumentUpload({ parentId, quota, onUploaded, onUploadingChange 
   const uploadRef = useRef<AbortController | null>(null)
 
   useEffect(() => () => uploadRef.current?.abort(), [])
+
+  useEffect(() => {
+    if (!autoOpen) return
+    const timer = window.setTimeout(() => inputRef.current?.click(), 0)
+    return () => window.clearTimeout(timer)
+  }, [autoOpen])
 
   async function onFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]

@@ -1,33 +1,80 @@
-import type { MouseEvent } from 'react'
+import { useEffect, useState, type MouseEvent, type Ref } from 'react'
 import { routeDefinitions } from '../../app/route-policy'
 import { useI18n } from '../../i18n/useI18n'
 import { cn } from '../../lib/cn'
 import { BrandLogo } from '../ui/BrandLogo'
 import { Icon, type IconName } from '../ui/Icon'
+import { ChatsPanel } from './ChatsPanel'
+import { StorageTree } from './StorageTree'
 import { UserMenu } from './UserMenu'
 
-const navRoutes = routeDefinitions.filter((route) => route.nav)
+type PanelId = 'elements' | 'storage' | 'chats'
+
+const panelFromPath = (path: string): PanelId => {
+  if (path === '/storage' || path.startsWith('/storage/') || path === '/notes' || path.startsWith('/notes/')) {
+    return 'storage'
+  }
+  if (path === '/chat' || path.startsWith('/chat/')) return 'chats'
+  return 'elements'
+}
+
+const tabs: Array<{ id: PanelId; labelKey: string; icon: IconName }> = [
+  { id: 'elements', labelKey: 'app.sidebar.tabs.elements', icon: 'home' },
+  { id: 'storage', labelKey: 'app.sidebar.tabs.storage', icon: 'folder' },
+  { id: 'chats', labelKey: 'app.sidebar.tabs.chats', icon: 'chat' },
+]
 
 const navIcons: Record<string, IconName> = {
   home: 'home',
-  chat: 'chat',
-  storage: 'storage',
-  notes: 'notes',
-  plan: 'plan',
+  schedule: 'schedule',
   subjects: 'subjects',
   progress: 'progress',
-  profile: 'profile',
-  settings: 'settings',
-  plans: 'plans',
 }
+
+const elementActive = (id: string, path: string, activePath: string) =>
+  activePath === path ||
+  ((id === 'progress' && activePath.startsWith('/progress/')) ||
+    (id === 'subjects' && activePath.startsWith('/subjects/')))
+
+const elementIds = ['home', 'schedule', 'subjects', 'progress']
+
+const elementLabelKey = (id: string, fallback: string) =>
+  id === 'subjects' ? 'app.nav.subjects' : fallback
+
+export const SIDEBAR_MODES_TWO_COLUMN_WIDTH = 232
+
+export type SidebarModesLayout = 'row' | 'two-column' | 'column'
+
+function resolveModesLayout(
+  collapsed: boolean,
+  width: number | undefined,
+): SidebarModesLayout {
+  if (collapsed) return 'column'
+  if (width !== undefined && width < SIDEBAR_MODES_TWO_COLUMN_WIDTH) {
+    return 'two-column'
+  }
+  return 'row'
+}
+
+const routesById = new Map(routeDefinitions.map((route) => [route.id, route]))
+
+const storageActions: Array<{ id: string; path: string; labelKey: string; icon: IconName }> = [
+  { id: 'new-note', path: '/storage?new=note', labelKey: 'app.sidebar.storage.newNote', icon: 'notePlus' },
+  { id: 'new-folder', path: '/storage?new=folder', labelKey: 'app.sidebar.storage.newFolder', icon: 'folderPlus' },
+  { id: 'upload', path: '/storage?upload=1', labelKey: 'app.sidebar.storage.upload', icon: 'upload' },
+]
 
 export interface SidebarProps {
   activePath: string
   collapsed?: boolean
   width?: number
   resizing?: boolean
+  asideRef?: Ref<HTMLDivElement>
   onNavigate: (path: string) => boolean
   onAfterNavigate?: () => void
+  onExpand?: () => void
+  onOpenSearch?: () => void
+  storageRevision?: number
 }
 
 export function Sidebar({
@@ -35,10 +82,19 @@ export function Sidebar({
   collapsed = false,
   width,
   resizing = false,
+  asideRef,
   onNavigate,
   onAfterNavigate,
+  onExpand,
+  onOpenSearch,
+  storageRevision,
 }: SidebarProps) {
   const { t } = useI18n()
+  const [panel, setPanel] = useState<PanelId>(() => panelFromPath(activePath))
+
+  useEffect(() => {
+    setPanel(panelFromPath(activePath))
+  }, [activePath])
 
   const handleLinkClick = (
     event: MouseEvent<HTMLAnchorElement>,
@@ -61,23 +117,71 @@ export function Sidebar({
     }
   }
 
-  const quickActions = [
-    {
-      id: 'new-note',
-      path: '/notes?new=1',
-      labelKey: 'app.quickActions.newNote',
-      icon: 'notePlus' as const,
-    },
-    {
-      id: 'new-chat',
-      path: '/chat?new=1',
-      labelKey: 'app.quickActions.newChat',
-      icon: 'chatPlus' as const,
-    },
-  ]
+  const panelLabel = tabs.find((tab) => tab.id === panel)?.labelKey ?? tabs[0].labelKey
+  const modesLayout = resolveModesLayout(collapsed, width)
+  const compactModes = modesLayout === 'column'
+
+  const selectPanel = (nextPanel: PanelId) => {
+    setPanel(nextPanel)
+    if (compactModes) onExpand?.()
+  }
+
+  const railItems: Array<{
+    id: string
+    path: string
+    labelKey: string
+    icon: IconName
+    active: boolean
+  }> =
+    panel === 'storage'
+      ? [
+          {
+            id: 'storage-root',
+            path: '/storage',
+            labelKey: 'app.sections.storage',
+            icon: 'storage',
+            active:
+              activePath === '/storage' ||
+              activePath.startsWith('/storage/') ||
+              activePath === '/notes' ||
+              activePath.startsWith('/notes/'),
+          },
+          ...storageActions.map((action) => ({
+            id: action.id,
+            path: action.path,
+            labelKey: action.labelKey,
+            icon: action.icon,
+            active: false,
+          })),
+        ]
+      : panel === 'chats'
+        ? [
+            {
+              id: 'chat-root',
+              path: '/chat',
+              labelKey: 'app.sidebar.chats.open',
+              icon: 'chat',
+              active: activePath === '/chat' || activePath.startsWith('/chat/'),
+            },
+          ]
+        : elementIds.flatMap((id) => {
+            const route = routesById.get(id)
+            if (!route) return []
+            const active = elementActive(route.id, route.path, activePath)
+            return [
+              {
+                id: route.id,
+                path: route.path,
+                labelKey: elementLabelKey(route.id, route.labelKey),
+                icon: navIcons[route.id] ?? 'notes',
+                active,
+              },
+            ]
+          })
 
   return (
     <aside
+      ref={asideRef}
       className={cn(
         'nav-width relative flex h-full w-66 shrink-0 flex-col overflow-y-auto bg-bg-raised p-2',
         resizing ? 'nav-width-resizing' : '',
@@ -86,7 +190,7 @@ export function Sidebar({
     >
       <div
         className={cn(
-          'flex items-center gap-2 px-2 pb-4 pt-2',
+          'flex shrink-0 items-center gap-2 px-2 pb-3 pt-2',
           collapsed ? 'md:justify-center md:px-0' : '',
         )}
       >
@@ -99,72 +203,171 @@ export function Sidebar({
         </a>
       </div>
 
-      <nav
-        aria-label={t('app.shell.navigation')}
-        className="flex flex-col gap-1"
+      <div
+        data-sidebar-modes
+        data-modes-layout={modesLayout}
+        className={cn(
+          'mb-2 shrink-0 gap-1',
+          compactModes
+            ? 'flex flex-col items-center border-b border-border-subtle pb-3'
+            : modesLayout === 'two-column'
+              ? 'grid grid-cols-2'
+              : 'grid grid-cols-4',
+        )}
       >
-        {navRoutes.map((route) => {
-          const active =
-            activePath === route.path ||
-            (route.id === 'settings' && activePath.startsWith('/settings/')) ||
-            (route.id === 'notes' && activePath.startsWith('/notes/'))
-          const label = t(route.labelKey)
-          return (
+        <div
+          role="tablist"
+          aria-label={t('app.sidebar.tabs.label')}
+          className="contents"
+        >
+          {tabs.map((tab) => {
+            const active = panel === tab.id
+            const label = t(tab.labelKey)
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                id={`sidebar-tab-${tab.id}`}
+                aria-label={label}
+                aria-selected={active}
+                aria-controls={`sidebar-panel-${tab.id}`}
+                title={label}
+                onClick={() => selectPanel(tab.id)}
+                className={cn(
+                  'focus-ring motion-standard flex items-center justify-center rounded-sm px-1',
+                  compactModes ? 'size-11 shrink-0' : 'min-h-11 min-w-0',
+                  active
+                    ? 'bg-teal-500 text-ink-on-teal shadow-1'
+                    : 'text-ink-2 hover:bg-teal-100 hover:text-teal-500',
+                )}
+              >
+                <Icon name={tab.icon} size={20} className="shrink-0" />
+              </button>
+            )
+          })}
+        </div>
+        <button
+          type="button"
+          aria-label={t('app.sidebar.tabs.search')}
+          aria-haspopup="dialog"
+          title={t('app.sidebar.tabs.search')}
+          onClick={onOpenSearch}
+          className={cn(
+            'focus-ring motion-standard flex items-center justify-center rounded-sm px-1 text-ink-2 hover:bg-teal-100 hover:text-teal-500',
+            compactModes ? 'size-11 shrink-0' : 'min-h-11 min-w-0',
+          )}
+        >
+          <Icon name="search" size={20} className="shrink-0" />
+        </button>
+      </div>
+
+      {collapsed ? (
+        <nav
+          aria-label={t(panelLabel)}
+          data-sidebar-rail
+          className="flex flex-col items-center gap-1 pb-3"
+        >
+          {railItems.map((item) => (
             <a
-              key={route.id}
-              href={route.path}
-              onClick={(event) => handleLinkClick(event, route.path)}
-              aria-current={active ? 'page' : undefined}
-              title={collapsed ? label : undefined}
+              key={item.id}
+              href={item.path}
+              onClick={(event) => handleLinkClick(event, item.path)}
+              aria-current={item.active ? 'page' : undefined}
+              title={t(item.labelKey)}
               className={cn(
-                'focus-ring motion-standard flex h-10 shrink-0 items-center gap-3 rounded-sm px-3 type-button',
-                collapsed ? 'md:justify-center md:px-0' : '',
-                active
+                'focus-ring motion-standard flex size-11 shrink-0 items-center justify-center rounded-sm',
+                item.active
                   ? 'bg-teal-100 text-teal-500'
                   : 'text-ink-2 hover:bg-teal-100 hover:text-teal-500',
               )}
             >
-              <Icon name={navIcons[route.id] ?? 'notes'} size={20} />
-              <span className={cn('truncate', collapsed ? 'md:hidden' : '')}>
-                {label}
-              </span>
+              <Icon name={item.icon} size={20} />
+              <span className="sr-only">{t(item.labelKey)}</span>
             </a>
-          )
-        })}
-      </nav>
+          ))}
+        </nav>
+      ) : null}
 
-      <div className="mt-4 flex flex-col gap-1 border-t border-border-subtle pt-3">
-        <p
-          className={cn(
-            'px-3 type-caption text-ink-muted',
-            collapsed ? 'md:sr-only' : '',
-          )}
-        >
-          {t('app.quickActions.title')}
+      <div
+        role="tabpanel"
+        id={`sidebar-panel-${panel}`}
+        aria-labelledby={`sidebar-tab-${panel}`}
+        className={cn(
+          'flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-border-subtle pt-3',
+          collapsed ? 'md:hidden' : '',
+        )}
+      >
+        <p className="px-2 pb-2 type-caption font-semibold text-ink-2">
+          {t(panelLabel)}
         </p>
-        {quickActions.map((action) => {
-          const label = t(action.labelKey)
-          return (
-            <a
-              key={action.id}
-              href={action.path}
-              onClick={(event) => handleLinkClick(event, action.path)}
-              title={collapsed ? label : undefined}
-              className={cn(
-                'focus-ring motion-standard flex h-10 shrink-0 items-center gap-3 rounded-sm px-3 type-button text-ink-2 hover:bg-teal-100 hover:text-teal-500',
-                collapsed ? 'md:justify-center md:px-0' : '',
-              )}
-            >
-              <Icon name={action.icon} size={20} />
-              <span className={cn('truncate', collapsed ? 'md:hidden' : '')}>
-                {label}
-              </span>
-            </a>
-          )
-        })}
+
+        {panel === 'elements' ? (
+          <nav aria-label={t('app.shell.navigation')} className="flex flex-col gap-0.5">
+            {elementIds.map((id) => {
+              const route = routesById.get(id)
+              if (!route) return null
+              const active = elementActive(route.id, route.path, activePath)
+              const label = t(elementLabelKey(route.id, route.labelKey))
+              return (
+                <a
+                  key={route.id}
+                  href={route.path}
+                  onClick={(event) => handleLinkClick(event, route.path)}
+                  aria-current={active ? 'page' : undefined}
+                  data-sidebar-item
+                  className={cn(
+                    'focus-ring motion-standard flex min-h-11 items-center gap-3 rounded-sm px-3 type-button',
+                    active
+                      ? 'bg-teal-100 text-teal-500'
+                      : 'text-ink-2 hover:bg-teal-100 hover:text-teal-500',
+                  )}
+                >
+                  <Icon name={navIcons[route.id] ?? 'notes'} size={20} data-sidebar-icon />
+                  <span data-sidebar-label className="truncate">{label}</span>
+                </a>
+              )
+            })}
+          </nav>
+        ) : null}
+
+        {panel === 'storage' ? (
+          <div className="flex min-h-0 flex-col gap-3">
+            <div className="flex flex-col gap-0.5">
+              {storageActions.map((action) => (
+                <a
+                  key={action.id}
+                  href={action.path}
+                  onClick={(event) => handleLinkClick(event, action.path)}
+                  data-sidebar-item
+                  className="focus-ring motion-standard flex min-h-11 items-center gap-3 rounded-sm px-3 type-button text-ink-2 hover:bg-teal-100 hover:text-teal-500"
+                >
+                  <Icon name={action.icon} size={20} data-sidebar-icon />
+                  <span data-sidebar-label className="truncate">{t(action.labelKey)}</span>
+                </a>
+              ))}
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto border-t border-border-subtle pt-2">
+              <StorageTree
+                activePath={activePath}
+                onNavigate={onNavigate}
+                onAfterNavigate={onAfterNavigate}
+                refreshKey={storageRevision}
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {panel === 'chats' ? (
+          <ChatsPanel
+            activePath={activePath}
+            onNavigate={onNavigate}
+            onAfterNavigate={onAfterNavigate}
+          />
+        ) : null}
       </div>
 
-      <div className="mt-auto border-t border-border-subtle pt-3">
+      <div className="mt-auto shrink-0 border-t border-border-subtle pt-3">
         <UserMenu collapsed={collapsed} />
       </div>
     </aside>

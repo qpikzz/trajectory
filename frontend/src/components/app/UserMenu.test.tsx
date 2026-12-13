@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TABS_STORAGE_KEY } from '../../app/tabs'
 import { clearCsrfToken } from '../../auth/api'
@@ -40,22 +40,22 @@ describe('UserMenu', () => {
     expect(button).toHaveFocus()
   })
 
-  it('changes the interface language from the menu', () => {
+  it('opens account routes from the menu', () => {
     renderWithProviders(<UserMenu />)
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Меню пользователя' }),
     )
     const dialog = screen.getByRole('dialog', { name: 'Меню пользователя' })
-    const language = within(dialog).getByRole('group', { name: 'Язык' })
 
-    expect(within(language).getByRole('button', { name: 'Русский' })).toHaveAttribute('lang', 'ru')
-    expect(within(language).getByRole('button', { name: 'English' })).toHaveAttribute('lang', 'en')
-    expect(within(language).getByRole('button', { name: '中文' })).toHaveAttribute('lang', 'zh')
+    expect(screen.getByRole('link', { name: 'Профиль' })).toHaveAttribute('href', '/profile')
+    expect(screen.getByRole('link', { name: 'Настройки' })).toHaveAttribute('href', '/settings')
+    expect(screen.getByRole('link', { name: 'Тарифы' })).toHaveAttribute('href', '/plans')
+    expect(dialog).toBeInTheDocument()
 
-    fireEvent.click(within(language).getByRole('button', { name: 'English' }))
-
-    expect(document.documentElement.lang).toBe('en')
+    fireEvent.click(screen.getByRole('link', { name: 'Настройки' }))
+    expect(window.location.pathname).toBe('/settings')
+    expect(screen.queryByRole('dialog', { name: 'Меню пользователя' })).toBeNull()
   })
 
   it('logs out, clears session data and navigates to login', async () => {
@@ -63,6 +63,12 @@ describe('UserMenu', () => {
       .mockResolvedValueOnce(Response.json({ csrf_token: 'csrf-fixture' }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
     vi.stubGlobal('fetch', fetchMock)
+    const staticCache = 'trajectory-static-precache-v2-http://localhost/'
+    const deleteCache = vi.fn().mockResolvedValue(true)
+    vi.stubGlobal('caches', {
+      keys: vi.fn().mockResolvedValue([staticCache, 'legacy-cache']),
+      delete: deleteCache,
+    })
     window.sessionStorage.setItem(TABS_STORAGE_KEY, 'stored-tabs')
     window.sessionStorage.setItem('other', 'value')
 
@@ -90,6 +96,7 @@ describe('UserMenu', () => {
     expect(new Headers(logoutRequest.headers).get('X-CSRF-Token')).toBe('csrf-fixture')
     expect(window.sessionStorage.getItem(TABS_STORAGE_KEY)).toBeNull()
     expect(window.sessionStorage.getItem('other')).toBeNull()
+    expect(deleteCache).toHaveBeenCalledExactlyOnceWith('legacy-cache')
   })
 
   it('still clears local state and caches when the logout request fails', async () => {

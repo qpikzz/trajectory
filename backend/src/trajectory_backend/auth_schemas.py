@@ -42,3 +42,30 @@ class LoginVerifyRequest(CodeVerifyRequest):
 
 class ResendCodeRequest(AuthRequest):
     challenge_id: str = Field(min_length=16, max_length=128, repr=False)
+class ChallengeRequest(AuthRequest):
+    challenge_id: str = Field(min_length=1, max_length=128, repr=False)
+
+
+class VerifyCodeRequest(ChallengeRequest):
+    # Exactly six ASCII digits; no whitespace, no other Unicode digits.
+    code: str = Field(pattern=r"^[0-9]{6}$", repr=False)
+
+
+class LoginVerifyRequest(VerifyCodeRequest):
+    trust_device: bool = False
+
+
+class PasswordForgotRequest(AuthRequest):
+    email: str = Field(max_length=254)
+
+
+class PasswordResetRequest(AuthRequest):
+    reset_token: str = Field(min_length=1, max_length=128, repr=False)
+    new_password: str = Field(max_length=128, repr=False)
+    new_password_confirm: str = Field(max_length=128, repr=False)
+
+
+class PasswordChangeRequest(AuthRequest):
+    current_password: str = Field(max_length=128, repr=False)
+    new_password: str = Field(max_length=128, repr=False)
+    new_password_confirm: str = Field(max_length=128, repr=False)

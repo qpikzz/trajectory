@@ -56,6 +56,12 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
+      - name: Check SQLite migrations
+        run: |
+          export DATABASE_URL="sqlite+aiosqlite:///${RUNNER_TEMP}/trajectory-migrations.db"
+          uv run --locked alembic upgrade head
+          uv run --locked alembic check
+
       - name: Backend tests
         run: uv run pytest -q
 
@@ -71,11 +77,23 @@ jobs:
       - name: Scan source for secrets
         run: python3 .github/scripts/check_secrets.py
 
+      - name: Generate PostgreSQL credentials for CI
+        shell: bash
+        run: |
+          for role in ADMIN MIGRATOR APP; do
+            password=$(openssl rand -hex 24)
+            echo "::add-mask::$password"
+            echo "TRAJECTORY_DB_${role}_PASSWORD=$password" >> "$GITHUB_ENV"
+          done
+
       - name: Check Compose network isolation
         run: python3 .github/scripts/check_compose.py
 
       - name: Build and start services
         run: docker compose up --build --detach
+
+      - name: Check PostgreSQL migrations
+        run: docker compose run --rm --no-deps migrate /app/.venv/bin/alembic check
 
       - name: Verify HTTP services
         shell: bash
@@ -96,7 +114,19 @@ jobs:
           }
 
           wait_for_http http://127.0.0.1:8080/
-          wait_for_http http://127.0.0.1:8000/docs
+          wait_for_http http://127.0.0.1:8000/api/v1/onboarding/catalogs
+
+      - name: Smoke PostgreSQL application role
+        run: docker compose exec -T backend /app/.venv/bin/python - < .github/scripts/smoke_postgres.py
+
+      - name: Check that private test content is absent from application logs
+        shell: bash
+        run: |
+          logs=$(docker compose logs --no-color backend document-worker)
+          if [[ "$logs" == *rls-canary-* ]]; then
+            echo 'Private content was found in the logs.' >&2
+            exit 1
+          fi
 
       - name: Show service status on failure
         if: failure()

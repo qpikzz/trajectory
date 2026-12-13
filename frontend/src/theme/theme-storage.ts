@@ -18,17 +18,14 @@ export function getStoredTheme(): ThemeMode {
 }
 
 function syncMetaThemeColor() {
-  const meta = document.querySelector('meta[name="theme-color"]')
-  if (!meta) {
-    return
-  }
-
   const background = getComputedStyle(document.documentElement)
     .getPropertyValue('--bg-base')
     .trim()
 
   if (background) {
-    meta.setAttribute('content', background)
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+      meta.setAttribute('content', background)
+    }
   }
 }
 

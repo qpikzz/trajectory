@@ -26,7 +26,7 @@ FORM_OVERHEAD = 16 * 1024
 @router.post("/documents", status_code=202, dependencies=[Depends(require_csrf)])
 async def upload(
     request: Request,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     _, user = await active_session(request, session, touch=False)
@@ -99,7 +99,7 @@ async def upload(
 
 
 @router.get("/documents/{document_id}")
-async def metadata(document_id: UUID, request: Request, session: AsyncSession = Depends(get_session)) -> dict:
+async def metadata(document_id: UUID, request: Request, session: AsyncSession = Depends(get_session, scope="function")) -> dict:
     _, user = await active_session(request, session)
     document, node = await documents.owned_document(session, user.id, str(document_id))
     return {
@@ -114,7 +114,7 @@ async def metadata(document_id: UUID, request: Request, session: AsyncSession = 
 async def download(
     document_id: UUID,
     request: Request,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> FileResponse:
     _, user = await active_session(request, session)
@@ -135,7 +135,7 @@ async def download(
 @router.get("/quota")
 async def get_quota(
     request: Request,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     _, user = await active_session(request, session)

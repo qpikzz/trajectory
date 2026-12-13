@@ -19,12 +19,23 @@ USER_A = str(uuid.uuid4())
 USER_B = str(uuid.uuid4())
 
 
-class RecordingTransport:
-    def __init__(self) -> None:
-        self.messages: list[EmailMessage] = []
+class RecordingMail:
+    """Stands in for MailSender so tests never open an SMTP connection."""
 
-    def send(self, message: EmailMessage) -> None:
-        self.messages.append(message)
+    def __init__(self) -> None:
+        self.sent: list[tuple[str, str, dict, str]] = []
+        self.fail = False
+
+    async def send(self, template, to, payload=None, priority="transactional", *, locale=None):
+        if self.fail:
+            raise ConnectionError("simulated SMTP outage")
+        self.sent.append((template, to, dict(payload or {}), priority))
+
+    def codes(self, template: str, to: str | None = None) -> list[str]:
+        return [
+            payload["code"] for name, address, payload, _ in self.sent
+            if name == template and (to is None or address == to)
+        ]
 
 
 @pytest.fixture
@@ -37,14 +48,14 @@ def client(tmp_path):
         auth_2fa_enabled=False,
     )
     app = create_app(settings)
-    app.state.mail_sender.transport = RecordingTransport()
+    app.state.mail_sender = RecordingMail()
     with TestClient(app) as test_client:
         yield test_client
 
 
 @pytest.fixture
-def mail_outbox(client) -> RecordingTransport:
-    return client.app.state.mail_sender.transport
+def mail(client) -> RecordingMail:
+    return client.app.state.mail_sender
 
 
 @pytest.fixture

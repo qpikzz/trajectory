@@ -9,6 +9,7 @@ import {
 import { Button, EmptyState, Icon, ProgressBar } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
 import { cn } from '../../lib/cn'
+import { useRouter } from '../../router/useRouter'
 import { ChatMarkdown } from './ChatMarkdown'
 import {
   chatErrorKey,
@@ -108,6 +109,7 @@ function ChatBubble({
 
 export function ChatPage() {
   const { locale, t } = useI18n()
+  const { location } = useRouter()
   const inputId = useId()
   const [chatList, setChatList] = useState<ChatList | null>(null)
   const [activeChatId, setActiveChatId] = useState<string | null>(null)
@@ -146,6 +148,14 @@ export function ChatPage() {
       })
     return () => controller.abort()
   }, [attempt])
+
+  useEffect(() => {
+    if (!chatList) return
+    const requested = new URLSearchParams(location.search).get('chat')
+    if (!requested) return
+    const ids = [chatList.mentor_chat.id, ...chatList.chats.map((chat) => chat.id)]
+    if (ids.includes(requested)) setActiveChatId(requested)
+  }, [chatList, location.search])
 
   useEffect(() => {
     const controller = new AbortController()

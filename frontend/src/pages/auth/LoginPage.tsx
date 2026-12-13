@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { loginWithPassword, prepareAuth } from '../../auth/api'
+import { rememberChallenge } from '../../auth/pending-challenge'
 import { useAuth } from '../../auth/useAuth'
 import { useRetryLimit } from '../../auth/useRetryLimit'
 import { Button, Input, PasswordInput } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
 import { ApiError } from '../../lib/api'
 import { Link } from '../../router/Link'
+import { useRouter } from '../../router/useRouter'
 import { AuthPageLayout } from './AuthPageLayout'
 
 export function LoginPage() {
   const { t } = useI18n()
   const { signIn } = useAuth()
+  const { location, navigate } = useRouter()
+  const verified = new URLSearchParams(location.search).get('verified') === '1'
   const [loading, setLoading] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<{ identifier?: string; password?: string }>({})
   const [error, setError] = useState<string>()
@@ -46,8 +50,12 @@ export function LoginPage() {
     let refocusPassword = false
     try {
       const result = await loginWithPassword(identifier, password)
-      if (result.status === 'authenticated') signIn(result.user)
-      else setError('auth.error.auth_2fa_unavailable')
+      if (result.status === 'authenticated') {
+        signIn(result.user)
+      } else {
+        rememberChallenge('login', result.challengeId, result.expiresIn)
+        navigate('/login/2fa')
+      }
     } catch (failure) {
       if (!(failure instanceof ApiError)) {
         setError('auth.error.network')
@@ -60,8 +68,7 @@ export function LoginPage() {
         setError(locked ? 'auth.error.login_locked' : 'auth.error.rate_limited')
         start(failure.retryAfter ?? (locked ? 900 : 60))
       } else {
-        setError(failure.code === 'AUTH_2FA_UNAVAILABLE'
-          ? 'auth.error.auth_2fa_unavailable' : 'auth.error.unavailable')
+        setError('auth.error.unavailable')
       }
     } finally {
       submitting.current = false
@@ -72,6 +79,11 @@ export function LoginPage() {
 
   return (
     <AuthPageLayout title={t('app.sections.login')}>
+      {verified ? (
+        <p role="status" className="mb-5 rounded-sm border border-success bg-success-100 px-3 py-2 type-body-sm text-ink">
+          {t('auth.code.verified')}
+        </p>
+      ) : null}
       <form noValidate onSubmit={(event) => void submit(event)} aria-describedby={error ? 'login-error' : undefined}>
         <fieldset disabled={disabled} className="grid gap-5">
           <Input

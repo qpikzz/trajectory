@@ -27,6 +27,18 @@ function seed(tabs: AppTab[]) {
   writeStoredTabs(tabs)
 }
 
+function openTabs() {
+  const nav = screen.getByRole('navigation', { name: 'Открытые вкладки' })
+  return within(nav)
+    .getAllByRole('button')
+    .filter((button) => !button.getAttribute('aria-label'))
+}
+
+function appTab(name: string) {
+  const nav = screen.getByRole('navigation', { name: 'Открытые вкладки' })
+  return within(nav).getByRole('button', { name })
+}
+
 describe('AppShell', () => {
   it('changes the interface language without opening the user menu', async () => {
     renderWithProviders(<RouteView />, { initialPath: '/chat', locale: 'zh' })
@@ -49,14 +61,11 @@ describe('AppShell', () => {
     expect(
       await screen.findByRole('heading', { name: 'Чаты' }),
     ).toBeInTheDocument()
-    expect(screen.getAllByRole('tab').map((item) => item.textContent)).toEqual([
+    expect(openTabs().map((item) => item.textContent)).toEqual([
       'Главная',
       'Чаты',
     ])
-    expect(screen.getByRole('tab', { name: 'Чаты' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
+    expect(appTab('Чаты')).toHaveAttribute('aria-current', 'page')
   })
 
   it('opens a new tab when navigating inside the shell', async () => {
@@ -64,18 +73,16 @@ describe('AppShell', () => {
 
     renderWithProviders(<RouteView />, { initialPath: '/chat' })
 
-    fireEvent.click(screen.getByRole('link', { name: 'Заметки' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Элементы' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Расписание' }))
 
     expect(
-      await screen.findByRole('heading', { name: 'Заметки' }),
+      await screen.findByRole('heading', { name: 'Расписание' }),
     ).toBeInTheDocument()
     await waitFor(() => {
-      expect(screen.getAllByRole('tab')).toHaveLength(2)
+      expect(openTabs()).toHaveLength(2)
     })
-    expect(screen.getByRole('tab', { name: 'Заметки' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
+    expect(appTab('Расписание')).toHaveAttribute('aria-current', 'page')
     expect(readStoredTabs()).toHaveLength(2)
   })
 
@@ -91,7 +98,8 @@ describe('AppShell', () => {
     const drawer = await screen.findByRole('dialog', {
       name: 'Боковая навигация',
     })
-    fireEvent.click(within(drawer).getByRole('link', { name: 'Заметки' }))
+    fireEvent.click(within(drawer).getByRole('tab', { name: 'Элементы' }))
+    fireEvent.click(within(drawer).getByRole('link', { name: 'Расписание' }))
 
     await waitFor(() => {
       expect(
@@ -99,19 +107,25 @@ describe('AppShell', () => {
       ).toBeNull()
     })
     expect(
-      await screen.findByRole('heading', { name: 'Заметки' }),
+      await screen.findByRole('heading', { name: 'Расписание' }),
     ).toBeInTheDocument()
     await waitFor(() => {
-      expect(screen.getByRole('tabpanel')).toHaveFocus()
+      expect(screen.getByRole('main')).toHaveFocus()
     })
   })
 
   it('blocks opening a thirteenth tab and shows a toast', async () => {
-    seed(shellRoutes.slice(0, 12).map((route) => createTab(route, route.path)))
+    seed(
+      shellRoutes
+        .filter((route) => route.id !== 'schedule')
+        .slice(0, 12)
+        .map((route) => createTab(route, route.path)),
+    )
 
     renderWithProviders(<RouteView />, { initialPath: '/chat' })
 
-    fireEvent.click(screen.getByRole('link', { name: 'Настройки' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Элементы' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Расписание' }))
 
     expect(
       await screen.findByText(
@@ -119,13 +133,10 @@ describe('AppShell', () => {
       ),
     ).toBeInTheDocument()
     await waitFor(() => {
-      expect(screen.getAllByRole('tab')).toHaveLength(12)
+      expect(openTabs()).toHaveLength(12)
     })
-    expect(screen.getByRole('tab', { name: 'Чаты' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
-    expect(screen.queryByRole('heading', { name: 'Настройки' })).toBeNull()
+    expect(appTab('Чаты')).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('heading', { name: 'Расписание' })).toBeNull()
   })
 
   it('closes the active tab and activates the next one', async () => {
@@ -138,11 +149,11 @@ describe('AppShell', () => {
     )
 
     expect(
-      await screen.findByRole('heading', { name: 'План и расписание' }),
+      await screen.findByRole('heading', { name: 'Расписание' }),
     ).toBeInTheDocument()
     await waitFor(() => {
-      expect(screen.getAllByRole('tab').map((item) => item.textContent)).toEqual(
-        ['Главная', 'План'],
+      expect(openTabs().map((item) => item.textContent)).toEqual(
+        ['Главная', 'Расписание'],
       )
     })
   })
@@ -162,7 +173,7 @@ describe('AppShell', () => {
       }),
     ).toBeInTheDocument()
     await waitFor(() => {
-      expect(screen.getAllByRole('tab').map((item) => item.textContent)).toEqual(
+      expect(openTabs().map((item) => item.textContent)).toEqual(
         ['Главная'],
       )
     })

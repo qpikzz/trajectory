@@ -14,6 +14,33 @@ afterEach(() => {
 })
 
 describe('storage and notes', () => {
+  it('polls a pending document by ID and refreshes quota after processing', async () => {
+    const calls: string[] = []
+    const documentPath = `/api/v1/storage/documents/${noteId}`
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+      const { pathname } = new URL(input, 'http://localhost')
+      calls.push(pathname)
+      if (pathname === '/api/v1/storage/tree') return Response.json({ nodes: [{
+        id: folderId, document_id: noteId, name: 'Report.md', kind: 'document',
+        status: 'uploaded', size_bytes: 12, version: 1, is_system: false,
+      }] })
+      if (pathname === '/api/v1/storage/quota') return Response.json({
+        plan: 'free', limit_bytes: 1024, used_bytes: 12, reserved_bytes: 0, upload_allowed: true,
+      })
+      if (pathname === '/api/v1/notes') return Response.json({ items: [], next_cursor: null })
+      if (pathname === documentPath) return Response.json({ status: 'ready' })
+      return new Response(null, { status: 404 })
+    }))
+
+    renderWithProviders(<RouteView />, { initialPath: '/storage', locale: 'en' })
+    const main = within(screen.getByRole('main'))
+    await main.findByText('Report.md')
+    const initialTreeRequests = calls.filter((path) => path === '/api/v1/storage/tree').length
+    await waitFor(() => expect(calls.filter((path) => path === '/api/v1/storage/quota')).toHaveLength(2), { timeout: 3500 })
+    expect(calls.filter((path) => path === documentPath)).toHaveLength(1)
+    expect(calls.filter((path) => path === '/api/v1/storage/tree')).toHaveLength(initialTreeRequests)
+  })
+
   it('creates a folder and a note, saves through Milkdown, then reopens the saved note', async () => {
     let folderName = ''
     let note: { id: string; title: string; markdown: string; etag: string } | undefined
@@ -67,35 +94,36 @@ describe('storage and notes', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     renderWithProviders(<RouteView />, { initialPath: '/storage', locale: 'en' })
+    const main = screen.getByRole('main')
 
-    await screen.findByText('This folder is empty')
-    fireEvent.click(screen.getByRole('button', { name: 'New folder' }))
+    await within(main).findByText('This folder is empty')
+    fireEvent.click(within(main).getByRole('button', { name: 'New folder' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Physics' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    fireEvent.doubleClick(await screen.findByText('Physics'))
-    await screen.findByText('This folder is empty')
-    fireEvent.click(screen.getByRole('button', { name: 'New note' }))
+    fireEvent.doubleClick(await within(main).findByText('Physics'))
+    await within(main).findByText('This folder is empty')
+    fireEvent.click(within(main).getByRole('button', { name: 'New note' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Lecture notes' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    const editor = await screen.findByRole('textbox', { name: 'Note content' }, { timeout: 10_000 })
+    const editor = await within(main).findByRole('textbox', { name: 'Note content' }, { timeout: 10_000 })
     fireEvent.paste(editor, { clipboardData: { getData: () => 'Energy is conserved.' } })
     await waitFor(() => expect(note?.markdown).toContain('Energy is conserved.'), { timeout: 5000 })
-    await screen.findByText('Saved')
+    await within(main).findByText('Saved')
     fireEvent.click(screen.getByRole('button', { name: 'Close tab Lecture notes' }))
-    fireEvent.click(await screen.findByText('Physics'))
-    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    fireEvent.click(await within(main).findByText('Physics'))
+    fireEvent.click(within(main).getByRole('button', { name: 'Rename' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Mechanics' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    fireEvent.doubleClick(await screen.findByText('Mechanics'))
-    fireEvent.doubleClick(await screen.findByText('Lecture notes'))
-    expect(await screen.findByRole('textbox', { name: 'Note content' }, { timeout: 10_000 })).toHaveTextContent('Energy is conserved.')
+    fireEvent.doubleClick(await within(main).findByText('Mechanics'))
+    fireEvent.doubleClick(await within(main).findByText('Lecture notes'))
+    expect(await within(main).findByRole('textbox', { name: 'Note content' }, { timeout: 10_000 })).toHaveTextContent('Energy is conserved.')
     fireEvent.click(screen.getByRole('button', { name: 'Close tab Lecture notes' }))
-    fireEvent.click(await screen.findByText('Mechanics'))
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(await within(main).findByText('Mechanics'))
+    fireEvent.click(within(main).getByRole('button', { name: 'Delete' }))
     const dialog = screen.getByRole('dialog', { name: 'Delete' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
-    await screen.findByText('This folder is empty')
+    await within(main).findByText('This folder is empty')
     expect(folderName).toBe('')
   }, 30_000)
 

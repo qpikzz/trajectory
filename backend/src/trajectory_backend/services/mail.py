@@ -14,7 +14,8 @@ from html import escape
 from importlib.resources import files
 from typing import Literal, Protocol
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.concurrency import run_in_threadpool
 
@@ -23,6 +24,7 @@ from ..mail_models import EmailDeliveryLog
 from ..models import utcnow
 
 logger = logging.getLogger(__name__)
+MAIL_QUOTA_LOCK_NAMESPACE = 0x4D41494C
 
 MAIL_LOCALES = ("ru", "en", "zh")
 MAIL_TEMPLATES = (
@@ -92,14 +94,21 @@ class SMTPTransport:
         if not self.host:
             raise MailConfigurationError("SMTP host is not configured")
         client_class = smtplib.SMTP_SSL if self.use_ssl else smtplib.SMTP
-        with client_class(self.host, self.port, timeout=self.timeout) as client:
-            client.ehlo()
-            if self.starttls and not self.use_ssl:
-                client.starttls()
+        accepted = False
+        try:
+            with client_class(self.host, self.port, timeout=self.timeout) as client:
                 client.ehlo()
-            if self.username:
-                client.login(self.username, self.password)
-            client.send_message(message)
+                if self.starttls and not self.use_ssl:
+                    client.starttls()
+                    client.ehlo()
+                if self.username:
+                    client.login(self.username, self.password)
+                client.send_message(message)
+                accepted = True
+        except OSError:
+            # A failed QUIT does not change successful acceptance of the message.
+            if not accepted:
+                raise
 
 
 def build_transport(settings: Settings) -> MailTransport:
@@ -223,13 +232,6 @@ class MailSender:
         if template not in MAIL_TEMPLATES:
             raise ValueError("unknown mail template")
 
-        if priority != "security" and await self._daily_count(day) >= self.settings.mail_daily_quota:
-            logger.warning(
-                "mail.quota_deferred",
-                extra={"mail_template": template, "mail_priority": priority},
-            )
-            return DeliveryResult("deferred", template, recipient_masked, day)
-
         try:
             rendered = render_email(template, resolve_locale(self.settings, locale), payload or {})
             message = build_message(self.settings, to, rendered)
@@ -244,9 +246,26 @@ class MailSender:
             )
             return DeliveryResult("failed", template, recipient_masked, day)
 
+        reservation = await self._reserve(recipient_masked, template, priority, day)
+        if reservation is None:
+            logger.warning(
+                "mail.quota_deferred",
+                extra={"mail_template": template, "mail_priority": priority},
+            )
+            return DeliveryResult("deferred", template, recipient_masked, day)
+        delivery_id, count = reservation
+
         try:
             await run_in_threadpool(self.transport.send, message)
         except Exception as exc:
+            # A dropped connection or timeout may occur after the server accepted the message.
+            rejected = isinstance(exc, (smtplib.SMTPResponseException, smtplib.SMTPRecipientsRefused))
+            if rejected or not isinstance(exc, OSError):
+                try:
+                    async with self.sessionmaker.begin() as session:
+                        await session.execute(delete(EmailDeliveryLog).where(EmailDeliveryLog.id == delivery_id))
+                except SQLAlchemyError:
+                    logger.warning("mail.quota_release_failed")
             logger.warning(
                 "mail.send_failed",
                 extra={
@@ -257,7 +276,6 @@ class MailSender:
             )
             return DeliveryResult("failed", template, recipient_masked, day)
 
-        count = await self._record(recipient_masked, template, priority, day)
         if count == self.settings.mail_warn_threshold:
             logger.warning(
                 "mail.daily_warning",
@@ -265,28 +283,32 @@ class MailSender:
             )
         return DeliveryResult("sent", template, recipient_masked, day)
 
-    async def _daily_count(self, day: date) -> int:
-        async with self.sessionmaker() as session:
-            count = await session.scalar(
-                select(func.count()).select_from(EmailDeliveryLog).where(EmailDeliveryLog.day == day)
-            )
-        return int(count or 0)
-
-    async def _record(self, recipient_masked: str, template: str, priority: str, day: date) -> int:
-        async with self.sessionmaker() as session:
-            session.add(
-                EmailDeliveryLog(
-                    recipient_masked=recipient_masked,
-                    template=template,
-                    priority=priority,
-                    day=day,
+    async def _reserve(
+        self, recipient_masked: str, template: str, priority: DeliveryPriority, day: date,
+    ) -> tuple[int, int] | None:
+        async with self.sessionmaker.begin() as session:
+            if session.get_bind().dialect.name == "postgresql":
+                await session.execute(
+                    text("SELECT pg_advisory_xact_lock(:namespace, :day)"),
+                    {"namespace": MAIL_QUOTA_LOCK_NAMESPACE, "day": day.toordinal()},
                 )
-            )
-            await session.commit()
+            else:
+                await session.execute(text("BEGIN IMMEDIATE"))
             count = await session.scalar(
                 select(func.count()).select_from(EmailDeliveryLog).where(EmailDeliveryLog.day == day)
             )
-        return int(count or 0)
+            used = int(count or 0)
+            if priority != "security" and used >= self.settings.mail_daily_quota:
+                return None
+            delivery = EmailDeliveryLog(
+                recipient_masked=recipient_masked,
+                template=template,
+                priority=priority,
+                day=day,
+            )
+            session.add(delivery)
+            await session.flush()
+            return delivery.id, used + 1
 
 
 def create_mail_sender(

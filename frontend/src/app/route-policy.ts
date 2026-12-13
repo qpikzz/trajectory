@@ -26,10 +26,26 @@ export const routeDefinitions: RouteDefinition[] = [
     nav: false,
   },
   {
+    id: 'login-2fa',
+    path: '/login/2fa',
+    labelKey: 'auth.code.twoFactor.title',
+    access: 'public',
+    onboardingRequired: false,
+    nav: false,
+  },
+  {
     id: 'register',
     path: '/register',
     labelKey: 'auth.register.title',
     access: 'guest',
+    onboardingRequired: false,
+    nav: false,
+  },
+  {
+    id: 'verify-email',
+    path: '/register/verify',
+    labelKey: 'auth.code.verifyEmail.title',
+    access: 'public',
     onboardingRequired: false,
     nav: false,
   },
@@ -87,7 +103,7 @@ export const routeDefinitions: RouteDefinition[] = [
     labelKey: 'app.sections.notes',
     access: 'auth',
     onboardingRequired: true,
-    nav: true,
+    nav: false,
   },
   {
     id: 'plan',
@@ -95,7 +111,7 @@ export const routeDefinitions: RouteDefinition[] = [
     labelKey: 'app.sections.plan',
     access: 'auth',
     onboardingRequired: true,
-    nav: true,
+    nav: false,
   },
   {
     id: 'schedule',
@@ -103,7 +119,7 @@ export const routeDefinitions: RouteDefinition[] = [
     labelKey: 'app.sections.schedule',
     access: 'auth',
     onboardingRequired: true,
-    nav: false,
+    nav: true,
   },
   {
     id: 'curriculum-import',
@@ -159,7 +175,7 @@ export const routeDefinitions: RouteDefinition[] = [
     labelKey: 'app.sections.profile',
     access: 'auth',
     onboardingRequired: true,
-    nav: true,
+    nav: false,
   },
   {
     id: 'settings',
@@ -167,7 +183,7 @@ export const routeDefinitions: RouteDefinition[] = [
     labelKey: 'app.sections.settings',
     access: 'auth',
     onboardingRequired: true,
-    nav: true,
+    nav: false,
   },
   {
     id: 'settings-privacy',
@@ -199,7 +215,7 @@ export const routeDefinitions: RouteDefinition[] = [
     labelKey: 'app.sections.plans',
     access: 'auth',
     onboardingRequired: true,
-    nav: true,
+    nav: false,
   },
   {
     id: 'admin',

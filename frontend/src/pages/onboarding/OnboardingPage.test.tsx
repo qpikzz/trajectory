@@ -243,9 +243,16 @@ describe('OnboardingPage', () => {
       name: 'Сколько времени в день вы готовы уделять учёбе?',
       level: 2,
     })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Далее' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: '1–2 часа' }))
 
+    expect(screen.getByRole('heading', {
+      name: 'Сколько времени в день вы готовы уделять учёбе?',
+      level: 2,
+    })).toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/onboarding/answers'))
+      .toBe(false)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Далее' }))
     expect(await screen.findByRole('heading', {
       name: 'Как сейчас дела с учёбой?',
       level: 2,

@@ -85,7 +85,7 @@ export function MobileNavDrawer({
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-50 md:hidden">
+    <div className="safe-viewport fixed inset-0 z-50 md:hidden">
       <div
         className="modal-backdrop absolute inset-0"
         onMouseDown={(event) => {
@@ -100,7 +100,7 @@ export function MobileNavDrawer({
         aria-modal="true"
         aria-label={t('app.shell.navigation')}
         tabIndex={-1}
-        className="absolute inset-y-0 left-0 w-66 bg-bg-raised shadow-2"
+        className="relative h-full w-66 max-w-full bg-bg-raised shadow-2"
       >
         <button
           type="button"

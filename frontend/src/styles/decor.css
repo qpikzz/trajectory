@@ -1,13 +1,16 @@
+.decor-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
 .decor-circle {
   position: absolute;
   border-radius: var(--r-pill);
   opacity: 0.4;
   pointer-events: none;
-}
-
-.glass .decor-circle,
-.decor-stage .decor-circle {
-  opacity: 1;
 }
 
 .decor-circle-coral {
@@ -58,16 +61,22 @@
   pointer-events: none;
 }
 
-@media (max-width: 767px) {
-  .decor-circle ~ .decor-circle {
-    display: none;
-  }
+.decor-grid-slate {
+  background-image: linear-gradient(
+      to right,
+      var(--slate-300) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, var(--slate-300) 1px, transparent 1px);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .decor-circle,
-  .decor-dots,
-  .decor-grid {
-    animation: none;
+@media (max-width: 767px) {
+  .decor-stage .decor-circle:not(.decor-keep-mobile) {
+    display: none;
+  }
+
+  .decor-stage .decor-dots,
+  .decor-stage .decor-grid {
+    display: none;
   }
 }

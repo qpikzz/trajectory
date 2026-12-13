@@ -12,7 +12,7 @@ interface ApiUser {
 
 type LoginResult =
   | { status: 'authenticated'; user: AuthUser }
-  | { status: '2fa_required' }
+  | { status: '2fa_required'; challengeId: string; expiresIn: number }
 
 export interface RegistrationRequest {
   age_token: string
@@ -94,14 +94,53 @@ export async function getSessionUser(signal?: AbortSignal): Promise<AuthUser> {
   return readUser((await readJson<{ user: ApiUser }>(response)).user)
 }
 
+function readChallenge(body: {
+  challenge_id?: unknown
+  expires_in?: unknown
+}): { challengeId: string; expiresIn: number } {
+  if (
+    typeof body.challenge_id !== 'string' || !body.challenge_id
+    || typeof body.expires_in !== 'number' || !Number.isFinite(body.expires_in)
+  ) {
+    throw new ApiError(200, 'INVALID_RESPONSE')
+  }
+  return { challengeId: body.challenge_id, expiresIn: body.expires_in }
+}
+
 export async function loginWithPassword(identifier: string, password: string): Promise<LoginResult> {
-  const result = await readJson<{ status: string; user: ApiUser }>(
+  const result = await readJson<{ status: string; user?: ApiUser; challenge_id?: unknown; expires_in?: unknown }>(
     await postAuth('/login', { identifier, password }),
   )
-  if (result.status === '2fa_required') return { status: result.status }
-  if (result.status !== 'authenticated') throw new ApiError(200, 'INVALID_RESPONSE')
+  if (result.status === '2fa_required') {
+    return { status: result.status, ...readChallenge(result) }
+  }
+  if (result.status !== 'authenticated' || !result.user) throw new ApiError(200, 'INVALID_RESPONSE')
   clearCsrfToken()
   return { status: result.status, user: readUser(result.user) }
+}
+
+export async function verifyLoginCode(
+  challengeId: string,
+  code: string,
+  trustDevice: boolean,
+): Promise<AuthUser> {
+  const body = await readJson<{ status: string; user?: ApiUser }>(
+    await postAuth('/login/verify', {
+      challenge_id: challengeId,
+      code,
+      trust_device: trustDevice,
+    }),
+  )
+  if (body.status !== 'authenticated' || !body.user) throw new ApiError(200, 'INVALID_RESPONSE')
+  clearCsrfToken()
+  return readUser(body.user)
+}
+
+export async function resendLoginCode(challengeId: string): Promise<void> {
+  const body = await readJson<{ status: string }>(
+    await postAuth('/login/resend-code', { challenge_id: challengeId }),
+  )
+  if (body.status !== 'accepted') throw new ApiError(202, 'INVALID_RESPONSE')
 }
 
 export async function logout() {
@@ -134,16 +173,35 @@ export async function getUsernameAvailability(username: string, signal?: AbortSi
 }
 
 export type RegistrationResult =
-  | { status: 'pending_verification' }
+  | { status: 'pending_verification'; challengeId: string; expiresIn: number }
   | { status: 'registered'; user: AuthUser }
 
 export async function registerAccount(payload: RegistrationRequest): Promise<RegistrationResult> {
-  const body = await readJson<{ status: string; user?: ApiUser }>(await postAuth('/register', payload))
+  const body = await readJson<{
+    status: string
+    user?: ApiUser
+    challenge_id?: unknown
+    expires_in?: unknown
+  }>(await postAuth('/register', payload))
   if (body.status === 'registered') {
     if (!body.user) throw new ApiError(202, 'INVALID_RESPONSE')
     clearCsrfToken()
     return { status: 'registered', user: readUser(body.user) }
   }
   if (body.status !== 'pending_verification') throw new ApiError(202, 'INVALID_RESPONSE')
-  return { status: 'pending_verification' }
+  return { status: 'pending_verification', ...readChallenge(body) }
+}
+
+export async function verifyRegistrationCode(challengeId: string, code: string): Promise<void> {
+  const body = await readJson<{ status: string }>(
+    await postAuth('/register/verify-email', { challenge_id: challengeId, code }),
+  )
+  if (body.status !== 'verified') throw new ApiError(200, 'INVALID_RESPONSE')
+}
+
+export async function resendRegistrationCode(challengeId: string): Promise<void> {
+  const body = await readJson<{ status: string }>(
+    await postAuth('/register/resend-code', { challenge_id: challengeId }),
+  )
+  if (body.status !== 'accepted') throw new ApiError(202, 'INVALID_RESPONSE')
 }

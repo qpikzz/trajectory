@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 
+from sqlalchemy import event, text
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, Session
 from sqlalchemy.pool import StaticPool
 
 from .config import Settings
@@ -13,6 +14,28 @@ from .config import Settings
 
 class Base(DeclarativeBase):
     pass
+
+
+class OwnerSession(Session):
+    pass
+
+
+SET_OWNER = text("SELECT set_config('trajectory.user_id', :user_id, true)")
+
+
+@event.listens_for(OwnerSession, "after_begin")
+def apply_database_owner(session, transaction, connection) -> None:
+    if connection.dialect.name == "postgresql" and "user_id" in session.info:
+        connection.execute(SET_OWNER, {"user_id": session.info["user_id"]})
+
+
+async def set_database_owner(session: AsyncSession, user_id: str) -> None:
+    if session.get_bind().dialect.name != "postgresql" or session.info.get("user_id") == user_id:
+        return
+    if session.in_transaction():
+        connection = await session.connection()
+        await connection.execute(SET_OWNER, {"user_id": user_id})
+    session.info["user_id"] = user_id
 
 
 def normalize_database_url(url: str) -> str:
@@ -39,7 +62,7 @@ def create_engine(settings: Settings) -> AsyncEngine:
 
 
 def create_sessionmaker(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
-    return async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
+    return async_sessionmaker(engine, expire_on_commit=False, sync_session_class=OwnerSession)
 
 
 def insert_with_conflict_handling(session: AsyncSession, model):
@@ -49,6 +72,10 @@ def insert_with_conflict_handling(session: AsyncSession, model):
 
 
 async def init_models(engine: AsyncEngine) -> None:
+    # PostgreSQL schema ownership belongs to the Alembic migration role.
+    if engine.dialect.name == "postgresql":
+        return
+
     from . import auth_models  # noqa: F401
     from . import chat_models  # noqa: F401
     from . import document_models  # noqa: F401
@@ -57,22 +84,12 @@ async def init_models(engine: AsyncEngine) -> None:
     from . import onboarding_models  # noqa: F401
     from . import onboarding_llm_models  # noqa: F401
     from . import profile_models  # noqa: F401
-    from . import schedule_models
-    from .weekly_plan_model import WeeklyPlan
-
-    tables = None
-    if engine.dialect.name == "postgresql":
-        # Alembic creates these tables and their RLS policies together.
-        schedule_tables = {
-            model.__table__ for model in (
-                schedule_models.Subject, schedule_models.Semester, schedule_models.SchedulePattern, schedule_models.Deadline,
-            )
-        }
-        protected_tables = schedule_tables | {WeeklyPlan.__table__}
-        tables = [table for table in Base.metadata.sorted_tables if table not in protected_tables]
+    from . import schedule_models  # noqa: F401
+    from . import usage_models  # noqa: F401
+    from . import weekly_plan_model  # noqa: F401
 
     async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all, tables=tables)
+        await connection.run_sync(Base.metadata.create_all)
 
 
 async def session_scope(sessionmaker: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncSession]:

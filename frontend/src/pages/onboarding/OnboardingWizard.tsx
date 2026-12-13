@@ -21,7 +21,6 @@ interface OnboardingWizardProps {
   overLimit: boolean
   formError?: string
   onAnswersChange: (patch: Partial<OnboardingAnswers>) => void
-  onAnswerSelect: (patch: Partial<OnboardingAnswers>) => void
   onBack: () => void
   onNext: () => void
 }
@@ -48,7 +47,6 @@ export function OnboardingWizard({
   overLimit,
   formError,
   onAnswersChange,
-  onAnswerSelect,
   onBack,
   onNext,
 }: OnboardingWizardProps) {
@@ -63,24 +61,10 @@ export function OnboardingWizard({
   }, [step])
 
   const selectedIds = answers.interest_area_ids
-  const autoAdvance = step === 3 || step === 5 || step === 7
-    || (step === 1 && answers.who_type !== 'other')
-  const autoAdvanceAnswered = step === 1
-    ? !!answers.who_type
-    : step === 3
-      ? selectedIds.length <= 1
-        || (!!answers.primary_interest_area_id
-          && selectedIds.includes(answers.primary_interest_area_id))
-      : step === 5
-        ? !!answers.study_time
-        : step === 7
-          ? !!answers.tone
-          : false
   const customInterest = (answers.custom_interest ?? '').normalize('NFKC').trim()
   const customCount = charCount(customInterest) > 0 ? 1 : 0
   const totalInterests = selectedIds.length + customCount
   const atLimit = totalInterests >= LIMITS.interestMax
-  const showNext = !autoAdvance || autoAdvanceAnswered
 
   const filteredGroups = useMemo(() => {
     const normalized = query.normalize('NFKC').trim().toLocaleLowerCase()
@@ -153,12 +137,10 @@ export function OnboardingWizard({
             error={errors.who_type ? t(errors.who_type) : undefined}
             hideLegend
             onChange={(value) => {
-              const patch = {
+              onAnswersChange({
                 who_type: value,
                 who_other: value === 'other' ? answers.who_other : null,
-              }
-              if (value === 'other') onAnswersChange(patch)
-              else onAnswerSelect(patch)
+              })
             }}
           />
           {answers.who_type === 'other' ? (
@@ -380,7 +362,7 @@ export function OnboardingWizard({
                 ? t(errors.primary_interest_area_id)
                 : undefined}
               hideLegend
-              onChange={(value) => onAnswerSelect({
+              onChange={(value) => onAnswersChange({
                 primary_interest_area_id: value,
               })}
             />
@@ -424,7 +406,7 @@ export function OnboardingWizard({
           value={answers.study_time}
           error={errors.study_time ? t(errors.study_time) : undefined}
           hideLegend
-          onChange={(value) => onAnswerSelect({ study_time: value })}
+          onChange={(value) => onAnswersChange({ study_time: value })}
         />
       )
     }
@@ -469,7 +451,7 @@ export function OnboardingWizard({
           value={answers.tone}
           error={errors.tone ? t(errors.tone) : undefined}
           hideLegend
-          onChange={(value) => onAnswerSelect({ tone: value })}
+          onChange={(value) => onAnswersChange({ tone: value })}
         />
       )
     }
@@ -536,17 +518,15 @@ export function OnboardingWizard({
         >
           {t('onboarding.actions.back')}
         </Button>
-        {showNext ? (
-          <Button
-            onClick={onNext}
-            loading={saving}
-            disabled={overLimit || saving}
-          >
-            {step === LIMITS.totalSteps
-              ? t('onboarding.actions.review')
-              : t('onboarding.actions.next')}
-          </Button>
-        ) : null}
+        <Button
+          onClick={onNext}
+          loading={saving}
+          disabled={overLimit || saving}
+        >
+          {step === LIMITS.totalSteps
+            ? t('onboarding.actions.review')
+            : t('onboarding.actions.next')}
+        </Button>
       </div>
     </div>
   )

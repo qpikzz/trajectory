@@ -43,6 +43,17 @@ class Settings(BaseSettings):
     rate_register_account_hour: PositiveInt = 8
     rate_username_check: PositiveInt = 20
     rate_username_account_minute: PositiveInt = 60
+    rate_code_verify: PositiveInt = 20
+    auth_code_ttl_min: PositiveInt = 10
+    auth_code_max_attempts: PositiveInt = 5
+    auth_code_resend_seconds: PositiveInt = 60
+    auth_code_max_per_hour: PositiveInt = 5
+    auth_login_challenge_ttl_min: PositiveInt = 10
+    auth_trusted_device_days: PositiveInt = 30
+    auth_reset_token_ttl_min: PositiveInt = 15
+    rate_password_forgot: PositiveInt = 5
+    rate_password_forgot_email: PositiveInt = 3
+    auth_pending_ttl_hours: PositiveInt = 24
     auth_pd_document_version: str = "v0.1"
     auth_terms_document_version: str = "v0.1"
     auth_ai_provider_document_version: str | None = None
@@ -124,6 +135,14 @@ class Settings(BaseSettings):
     llm_model_free: str = ""
     llm_model_plus: str = ""
     llm_model_pro: str = ""
+    llm_daily_tokens_free: PositiveInt = 20_000
+    llm_daily_tokens_plus: PositiveInt = 60_000
+    llm_daily_tokens_pro: PositiveInt = 100_000
+    llm_monthly_tokens_free: PositiveInt = 120_000
+    llm_monthly_tokens_plus: PositiveInt = 240_000
+    llm_monthly_tokens_pro: PositiveInt = 480_000
+    llm_reservation_ttl_seconds: PositiveInt = 300
+    rate_llm_usage_read: PositiveInt = 120
     gigachat_free_model_set: tuple[str, ...] = ()
     gigachat_credentials: SecretStr = SecretStr("")
     gigachat_scope: str = "GIGACHAT_API_PERS"
@@ -134,6 +153,9 @@ class Settings(BaseSettings):
 
     chat_message_max_chars: PositiveInt = 4000
     chat_context_window: PositiveInt = 12
+    chat_max_output_tokens: PositiveInt = 800
+    rate_chat_message: PositiveInt = 20
+    chat_crisis_contacts: dict[str, tuple[str, ...]] = {}
 
     schedule_timezone: str = "Europe/Moscow"
     schedule_max_range_days: PositiveInt = 31

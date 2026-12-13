@@ -27,9 +27,9 @@ def test_main_chat_is_unique_and_cannot_be_deleted(client, auth_a, csrf_headers)
     assert deleted.status_code == 409
     assert deleted.json()["error"]["code"] == "MENTOR_DELETE_FORBIDDEN"
     assert mentor_id(client, auth_a) == chat_id
-    assert client.get(f"{url}/messages", cookies=auth_a).json() == {
-        "messages": [], "has_more": False,
-    }
+    history = client.get(f"{url}/messages", cookies=auth_a).json()
+    assert not history["has_more"]
+    assert [message["role"] for message in history["messages"]] == ["assistant"]
 
 
 @pytest.mark.parametrize("method,suffix", [("GET", "/messages"), ("POST", "/messages"), ("DELETE", "")])
@@ -84,8 +84,8 @@ def test_send_uses_own_profile_and_bounded_history(client, auth_a, auth_b, csrf_
     assert history["has_more"]
     split = history["messages"][0]["id"]
     older = client.get(url, params={"before": split}, cookies=auth_a).json()
-    assert [m["role"] for m in older["messages"]] == ["user", "assistant"] * 2
-    assert older["messages"][0]["content"] == "First question"
+    assert [m["role"] for m in older["messages"]] == ["assistant", "user", "assistant", "user", "assistant"]
+    assert older["messages"][1]["content"] == "First question"
     assert not older["has_more"]
     newer = client.get(
         url, params={"after": older["messages"][-1]["id"]}, cookies=auth_a,
@@ -117,4 +117,5 @@ def test_invalid_or_unanswered_messages_do_not_persist(client, auth_a, csrf_head
 
     client.app.dependency_overrides[get_mentor_provider] = lambda: bad_reply
     assert send("question", csrf_headers).status_code == 502
-    assert client.get(url, cookies=auth_a).json()["messages"] == []
+    history = client.get(url, cookies=auth_a).json()["messages"]
+    assert [message["role"] for message in history] == ["assistant"]

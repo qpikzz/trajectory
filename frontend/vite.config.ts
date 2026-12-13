@@ -4,6 +4,12 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import {
+  OFFLINE_FALLBACK_URL,
+  PRECACHE_GLOB_PATTERNS,
+  PWA_CACHE_ID,
+  isOfflineFallbackNavigation,
+} from './src/pwa/cache.ts'
 
 const brandCatalog = JSON.parse(
   readFileSync(
@@ -16,6 +22,14 @@ const brandName = brandCatalog.brand.name
 const apiProxy = { '/api': { target: 'http://127.0.0.1:8000', changeOrigin: false } }
 
 export default defineConfig({
+  build: {
+    rolldownOptions: {
+      input: {
+        app: fileURLToPath(new URL('./index.html', import.meta.url)),
+        offline: fileURLToPath(new URL('./offline.html', import.meta.url)),
+      },
+    },
+  },
   server: { proxy: apiProxy },
   preview: { proxy: apiProxy },
   plugins: [
@@ -23,7 +37,17 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
-      workbox: { navigateFallbackDenylist: [/^\/api(?:\/|$)/] },
+      workbox: {
+        cacheId: PWA_CACHE_ID,
+        clientsClaim: true,
+        navigateFallback: null,
+        globPatterns: PRECACHE_GLOB_PATTERNS,
+        runtimeCaching: [{
+          urlPattern: isOfflineFallbackNavigation,
+          handler: 'NetworkOnly',
+          options: { precacheFallback: { fallbackURL: OFFLINE_FALLBACK_URL } },
+        }],
+      },
       manifest: {
         name: brandName,
         short_name: brandName,

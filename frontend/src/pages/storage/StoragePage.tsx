@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Button, Input, Modal } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
+import { ApiError } from '../../lib/api'
+import { useRouter } from '../../router/useRouter'
 import { notePath } from '../app/note-path'
-import { getStorage, getStorageNodes, type Quota, type StorageNode } from './api'
+import { getDocumentStatus, getStorage, getStorageNodes, getStorageQuota, type Quota, type StorageNode } from './api'
 import { DocumentUpload, DocumentStatus } from './DocumentUpload'
 import {
   createFolder, createNote, getNote, getNotes, removeFolder, removeNote,
@@ -11,6 +13,7 @@ import {
 } from '../app/storage-api'
 
 type Entry = { kind: 'note'; note: NoteSummary } | { kind: 'node'; node: StorageNode }
+type PendingDocument = StorageNode & { document_id: string }
 type Action = { kind: 'new-folder' | 'new-note' } | { kind: 'rename' | 'remove'; entry: Entry }
 
 const pendingDocument = new Set(['uploaded', 'scanning', 'parsing'])
@@ -22,10 +25,12 @@ export function StoragePage({ notesOnly = false, openTab, onChange }: {
   onChange: () => void
 }) {
   const { t } = useI18n()
+  const { location, navigate } = useRouter()
   const [folders, setFolders] = useState<StorageNode[]>([])
   const parentId = folders.at(-1)?.id ?? null
   const [entries, setEntries] = useState<Entry[]>([])
   const [uploadActive, setUploadActive] = useState(false)
+  const [uploadRequest, setUploadRequest] = useState(false)
   const [quota, setQuota] = useState<Quota | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -40,32 +45,94 @@ export function StoragePage({ notesOnly = false, openTab, onChange }: {
   const requestFocus = useRef(false)
 
   useEffect(() => {
+    if (notesOnly) return
+    const params = new URLSearchParams(location.search)
+    const next = params.get('new')
+    if (next === 'note' || next === 'folder') {
+      setName('')
+      setActionError('')
+      setAction({ kind: next === 'note' ? 'new-note' : 'new-folder' })
+      navigate('/storage', { replace: true })
+      return
+    }
+    if (params.get('upload') === '1') {
+      setUploadRequest(true)
+      navigate('/storage', { replace: true })
+      window.setTimeout(() => setUploadRequest(false), 1000)
+    }
+  }, [location.search, navigate, notesOnly])
+
+  useEffect(() => {
     const request = new AbortController()
     let poll: ReturnType<typeof setTimeout> | undefined
     const loadNodes = () => notesOnly
       ? getStorageNodes(parentId ?? undefined, request.signal).then(({ nodes }) => ({ nodes, quota: null }))
       : getStorage(parentId ?? undefined, request.signal)
 
-    async function load(knownNotes?: NoteSummary[]) {
+    function applyNodes(nodes: StorageNode[], notes: NoteSummary[]) {
+      const items: Entry[] = [
+        ...nodes.filter((node) => node.kind !== 'note' && (!notesOnly || node.kind === 'folder'))
+          .map((node): Entry => ({ kind: 'node', node })),
+        ...notes.map((note): Entry => ({ kind: 'note', note })),
+      ]
+      setEntries(items)
+      setSelectedId((id) => items.some((item) => entryId(item) === id) ? id : items[0] ? entryId(items[0]) : '')
+    }
+
+    function schedulePoll(nodes: StorageNode[], notes: NoteSummary[]) {
+      const pending = nodes.filter((node): node is PendingDocument =>
+        Boolean(node.document_id && node.status && pendingDocument.has(node.status)))
+      if (notesOnly || !pending.length) return
+
+      poll = setTimeout(async () => {
+        if (document.hidden) {
+          schedulePoll(nodes, notes)
+          return
+        }
+        try {
+          // For a large queue a single tree request is cheaper than many status requests.
+          const next = pending.length > 2
+            ? (await getStorageNodes(parentId ?? undefined, request.signal)).nodes
+            : await refreshDocumentStatuses(nodes, pending)
+          if (request.signal.aborted) return
+          applyNodes(next, notes)
+          if (pending.some((previous) => !next.some((node) => node.id === previous.id && node.status && pendingDocument.has(node.status)))) {
+            const refreshedQuota = await getStorageQuota(request.signal)
+            if (!request.signal.aborted) setQuota(refreshedQuota)
+          }
+          if (!request.signal.aborted) schedulePoll(next, notes)
+        } catch (failure) {
+          if (request.signal.aborted) return
+          if (failure instanceof ApiError && failure.status === 404) {
+            await load()
+          } else {
+            setError(storageErrorKey(failure))
+          }
+        }
+      }, document.hidden ? 5000 : 1500)
+    }
+
+    async function refreshDocumentStatuses(nodes: StorageNode[], pending: PendingDocument[]) {
+      const updates = await Promise.all(pending.map(async (node) => {
+        const document = await getDocumentStatus(node.document_id, request.signal)
+        return [node.id, { ...node, status: document.status }] as const
+      }))
+      const byId = new Map(updates)
+      return nodes.map((node) => byId.get(node.id) ?? node)
+    }
+
+    async function load() {
       try {
         const [view, notes] = await Promise.all([
           loadNodes(),
-          knownNotes ?? getNotes(parentId, request.signal),
+          getNotes(parentId, request.signal),
         ])
         const { nodes, quota: nextQuota } = view
         if (request.signal.aborted) return
-        const items: Entry[] = [
-          ...nodes.filter((node) => node.kind !== 'note' && (!notesOnly || node.kind === 'folder'))
-            .map((node): Entry => ({ kind: 'node', node })),
-          ...notes.map((note): Entry => ({ kind: 'note', note })),
-        ]
-        setEntries(items)
-        setSelectedId((id) => items.some((item) => entryId(item) === id) ? id : items[0] ? entryId(items[0]) : '')
+        applyNodes(nodes, notes)
         setQuota(nextQuota)
         setError('')
-        if (!notesOnly && nodes.some((node) => node.status && pendingDocument.has(node.status))) {
-          poll = setTimeout(() => void load(notes), 1500)
-        }
+        schedulePoll(nodes, notes)
       } catch (failure) {
         if (!request.signal.aborted) setError(storageErrorKey(failure))
       } finally {
@@ -211,7 +278,8 @@ export function StoragePage({ notesOnly = false, openTab, onChange }: {
       </div>
       {!notesOnly && (
         <DocumentUpload key={parentId ?? 'root'} parentId={parentId ?? undefined}
-          quota={loading || error ? null : quota} onUploaded={reload} onUploadingChange={setUploadActive} />
+          quota={loading || error ? null : quota} onUploaded={() => { reload(); onChange() }} onUploadingChange={setUploadActive}
+          autoOpen={uploadRequest} />
       )}
       <nav aria-label={t('storage.folderPath')} className="flex flex-wrap gap-2">
         <Button size="sm" variant="ghost" disabled={uploadActive || !parentId} onClick={() => goToFolder([])}>

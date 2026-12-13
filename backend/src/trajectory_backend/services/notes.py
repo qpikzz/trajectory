@@ -96,7 +96,7 @@ async def _resolve_target(
 
 
 async def _replace_links(session: AsyncSession, user_id: str, note_id: str, markdown: str) -> None:
-    await session.execute(delete(NoteLink).where(NoteLink.source_note_id == note_id))
+    await session.execute(delete(NoteLink).where(NoteLink.user_id == user_id, NoteLink.source_note_id == note_id))
     seen: set[tuple[str, str]] = set()
     for reference in extract_wiki_references(markdown):
         target_id = await _resolve_target(session, user_id, reference.target_type, reference.query)
@@ -116,10 +116,10 @@ async def _replace_links(session: AsyncSession, user_id: str, note_id: str, mark
     await session.flush()
 
 
-async def _links_for_note(session: AsyncSession, note_id: str) -> list[dict]:
+async def _links_for_note(session: AsyncSession, user_id: str, note_id: str) -> list[dict]:
     result = await session.execute(
         select(NoteLink)
-        .where(NoteLink.source_note_id == note_id)
+        .where(NoteLink.user_id == user_id, NoteLink.source_note_id == note_id)
         .order_by(NoteLink.created_at, NoteLink.id)
     )
     return [
@@ -132,12 +132,13 @@ async def _links_for_note(session: AsyncSession, note_id: str) -> list[dict]:
     ]
 
 
-async def _broken_links_counts(session: AsyncSession, note_ids: list[str]) -> dict[str, int]:
+async def _broken_links_counts(session: AsyncSession, user_id: str, note_ids: list[str]) -> dict[str, int]:
     if not note_ids:
         return {}
     result = await session.execute(
         select(NoteLink.source_note_id, func.count(NoteLink.id))
         .where(
+            NoteLink.user_id == user_id,
             NoteLink.source_note_id.in_(note_ids),
             NoteLink.status == "broken",
         )
@@ -176,6 +177,7 @@ async def create_note(
     if markdown_size_bytes(markdown) > settings.note_max_bytes:
         raise ApiError(413, "NOTE_TOO_LARGE", "notes.too_large")
     sanitized = sanitize_markdown(markdown)
+    await storage.lock_owner(session, user_id)
     await _validate_parent(session, settings, user_id, parent_id)
     await storage._assert_node_count(session, settings, user_id)
 
@@ -210,7 +212,7 @@ async def create_note(
         )
     )
     await _replace_links(session, user_id, note.id, sanitized)
-    links = await _links_for_note(session, note.id)
+    links = await _links_for_note(session, user_id, note.id)
     return _note_payload(note, links)
 
 
@@ -249,7 +251,7 @@ async def list_notes(
     notes = list(result.scalars().all())
     has_more = len(notes) > page_size
     notes = notes[:page_size]
-    counts = await _broken_links_counts(session, [note.id for note in notes])
+    counts = await _broken_links_counts(session, user_id, [note.id for note in notes])
     items = [
         {
             "id": note.id,
@@ -269,7 +271,7 @@ async def list_notes(
 
 async def get_note(session: AsyncSession, user_id: str, note_id: str) -> dict:
     note = await require_note(session, user_id, note_id)
-    links = await _links_for_note(session, note.id)
+    links = await _links_for_note(session, user_id, note.id)
     return _note_payload(note, links)
 
 
@@ -281,6 +283,7 @@ async def update_note(
     fields: dict,
     if_match: str | None,
 ) -> dict:
+    await storage.lock_owner(session, user_id)
     note = await require_note(session, user_id, note_id)
     if not if_match_matches(if_match, note_etag(note.id, note.version)):
         raise ApiError(409, "NOTE_VERSION_CONFLICT", "notes.version_conflict")
@@ -354,11 +357,12 @@ async def update_note(
     await session.flush()
 
     refreshed = await require_note(session, user_id, note.id)
-    links = await _links_for_note(session, refreshed.id)
+    links = await _links_for_note(session, user_id, refreshed.id)
     return _note_payload(refreshed, links)
 
 
 async def delete_note(session: AsyncSession, user_id: str, note_id: str) -> dict:
+    await storage.lock_owner(session, user_id)
     note = await require_note(session, user_id, note_id)
     timestamp = utcnow()
     note.deleted_at = timestamp
@@ -466,6 +470,7 @@ async def restore_version(
     version: int,
     if_match: str | None,
 ) -> dict:
+    await storage.lock_owner(session, user_id)
     note = await require_note(session, user_id, note_id)
     if not if_match_matches(if_match, note_etag(note.id, note.version)):
         raise ApiError(409, "NOTE_VERSION_CONFLICT", "notes.version_conflict")
@@ -527,7 +532,7 @@ async def restore_version(
     await session.flush()
 
     refreshed = await require_note(session, user_id, note.id)
-    links = await _links_for_note(session, refreshed.id)
+    links = await _links_for_note(session, user_id, refreshed.id)
     return _note_payload(refreshed, links)
 
 

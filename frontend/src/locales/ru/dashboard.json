@@ -1,19 +1,165 @@
 {
   "greeting": "С возвращением, {name}",
   "greetingGuest": "С возвращением",
-  "coins": "Монеты",
-  "tokens": "Остаток токенов",
-  "tokensHint": "Учёт токенов появится в следующих блоках.",
-  "plan": "План",
-  "balance": "Баланс",
-  "skills": "Навыки",
-  "planDescription": "Диаграмма недели и ближайшие задачи появятся после подключения плана учёбы.",
-  "balanceDescription": "Соотношение учёбы и отдыха появится после подключения прогресса.",
-  "skillsDescription": "Плитки освоения предметов появятся после подключения проверки знаний.",
-  "openPlan": "Открыть план",
-  "openProgress": "Открыть прогресс",
-  "openSubjects": "Открыть предметы",
-  "skeletonTitle": "Загрузка карточки",
+  "dayLabel": "Ваш день",
+  "dayTasks": {
+    "one": "{count} задача",
+    "few": "{count} задачи",
+    "many": "{count} задач",
+    "other": "{count} задачи"
+  },
+  "dayDeadlines": {
+    "one": "{count} дедлайн",
+    "few": "{count} дедлайна",
+    "many": "{count} дедлайнов",
+    "other": "{count} дедлайна"
+  },
+  "dayRest": {
+    "one": "{count} окно отдыха",
+    "few": "{count} окна отдыха",
+    "many": "{count} окон отдыха",
+    "other": "{count} окна отдыха"
+  },
   "errorTitle": "Не удалось загрузить",
-  "errorDescription": "Повторите попытку позже."
+  "errorDescription": "Повторите попытку.",
+  "nextStep": {
+    "title": "Следующий шаг",
+    "onboardingTitle": "Завершите анкету",
+    "onboardingDescription": "Ответьте на вопросы, чтобы получить цель, темп и советы под вас.",
+    "onboardingAction": "Заполнить анкету",
+    "subjectsTitle": "Добавьте первый предмет",
+    "subjectsDescription": "Предметы нужны для расписания и плана учёбы.",
+    "subjectsAction": "Открыть предметы",
+    "scheduleTitle": "Настройте расписание",
+    "scheduleDescription": "Добавьте семестр и занятия, чтобы план учитывал ваши пары.",
+    "scheduleAction": "Открыть расписание",
+    "planTitle": "Составьте план на неделю",
+    "planDescription": "Соберите задачи из дедлайнов и свободного времени.",
+    "planAction": "Открыть план",
+    "checklist": {
+      "title": "Путь обучения",
+      "subjects": "Предметы",
+      "schedule": "Расписание",
+      "plan": "План",
+      "mentor": "Наставник"
+    }
+  },
+  "today": {
+    "title": "Сегодня",
+    "tasks": "Задачи",
+    "deadlines": "Ближайшие дедлайны",
+    "rest": "Окна отдыха",
+    "openSchedule": "Открыть расписание",
+    "statusTodo": "Запланировано",
+    "statusDone": "Выполнено",
+    "planError": "Не удалось загрузить задачи.",
+    "scheduleError": "Не удалось загрузить дедлайны.",
+    "taskCount": {
+      "one": "{count} задача",
+      "few": "{count} задачи",
+      "many": "{count} задач",
+      "other": "{count} задачи"
+    },
+    "deadlineCount": {
+      "one": "{count} дедлайн",
+      "few": "{count} дедлайна",
+      "many": "{count} дедлайнов",
+      "other": "{count} дедлайна"
+    },
+    "overdueCount": {
+      "one": "Просрочен {count} дедлайн",
+      "few": "Просрочено {count} дедлайна",
+      "many": "Просрочено {count} дедлайнов",
+      "other": "Просрочено {count} дедлайна"
+    },
+    "minutes": {
+      "one": "{count} минута",
+      "few": "{count} минуты",
+      "many": "{count} минут",
+      "other": "{count} минуты"
+    },
+    "dueToday": "сегодня",
+    "dueTomorrow": "завтра",
+    "daysLeft": {
+      "one": "через {count} день",
+      "few": "через {count} дня",
+      "many": "через {count} дней",
+      "other": "через {count} дня"
+    }
+  },
+  "freeDay": {
+    "title": "Свободный день",
+    "description": "На сегодня нет задач и дедлайнов. Можно отдохнуть или обсудить планы с наставником.",
+    "action": "Открыть чат"
+  },
+  "quick": {
+    "title": "Быстрые действия",
+    "chat": "Открыть чат",
+    "note": "Создать заметку",
+    "upload": "Загрузить файл",
+    "check": "Проверка знаний",
+    "chatHint": "Обсудить план с наставником",
+    "noteHint": "Записать мысль за секунду",
+    "uploadHint": "Добавить конспект или PDF",
+    "checkHint": "Проверить, что уже освоено"
+  },
+  "stats": {
+    "title": "Статистика",
+    "open": "Открыть статистику",
+    "streak": "Серия дней",
+    "weekly": "Неделя",
+    "mastery": "Освоение",
+    "tokens": "Токены",
+    "tokensOf": "{remaining} из {limit}",
+    "tokensReset": "из {limit} · сброс в {time}",
+    "tokensUnlimited": "Без ограничения",
+    "topicsCovered": "Проверено тем: {assessed} из {total}",
+    "ghostAction": "Отметьте первую задачу плана, чтобы увидеть прогресс",
+    "ghostActionLink": "Открыть план",
+    "daySummary": "{day}: {done} из {planned} мин",
+    "weekAria": "Выполнение за неделю: {value}",
+    "tokensAria": "Остаток токенов: {remaining} из {limit}",
+    "streakAria": "Серия дней: {value}",
+    "summaryError": "Не удалось загрузить статистику."
+  },
+  "continue": {
+    "title": "Продолжить обучение",
+    "lastNote": "Последняя заметка",
+    "note": "Заметка",
+    "lastChat": "Последний чат",
+    "lowMastery": "Тема для повторения",
+    "open": "Продолжить",
+    "updated": "Обновлено {date}"
+  },
+  "profile": {
+    "title": "Профиль",
+    "open": "Перейти в профиль",
+    "goal": "Цель",
+    "noGoal": "Цель не задана",
+    "setGoal": "Задать цель",
+    "coins": "Монеты",
+    "interests": "Интересы",
+    "moreInterests": "+{count}",
+    "plan": {
+      "free": "Бесплатный",
+      "plus": "Plus",
+      "pro": "Pro"
+    }
+  },
+  "insights": {
+    "title": "План, баланс и навыки",
+    "plan": "План",
+    "planCaption": "{done} из {planned} минут недели",
+    "balance": "Баланс",
+    "balanceCaption": "Отдых по плану: {value}",
+    "skills": "Навыки",
+    "skillsCaption": "Среднее освоение: {value}",
+    "subjects": "Предметы",
+    "emptyPlan": "Нет запланированных минут.",
+    "emptyBalance": "Нет отчётов об отдыхе.",
+    "emptySkills": "Нет проверок освоения."
+  },
+  "a11y": {
+    "retrySuccess": "Данные обновлены."
+  }
 }

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import logging
+import smtplib
 from email.message import EmailMessage
 
 import pytest
@@ -209,6 +211,35 @@ def test_transactional_mail_is_deferred_at_the_daily_quota_but_security_mail_is_
     rows = _rows(client)
     assert len(rows) == 2
     assert [row.priority for row in rows] == ["transactional", "security"]
+
+
+def test_concurrent_transactional_mail_cannot_exceed_quota(client):
+    client.app.state.settings.mail_daily_quota = 1
+    transport = FakeTransport()
+    sender = _sender(client, transport)
+
+    async def send_concurrently():
+        return await asyncio.gather(*(
+            sender.send("password_changed", "student@example.ru") for _ in range(6)
+        ))
+
+    results = client.portal.call(send_concurrently)
+    assert sorted(result.status for result in results) == ["deferred"] * 5 + ["sent"]
+    assert len(transport.messages) == 1
+    assert _count_rows(client) == 1
+
+
+def test_ambiguous_smtp_failure_keeps_the_quota_slot(client):
+    settings = client.app.state.settings
+    settings.mail_daily_quota = 1
+    sender = _sender(client, FakeTransport(error=smtplib.SMTPServerDisconnected("connection lost")))
+
+    first = _send(client, sender, "password_changed", "student@example.ru", None, "transactional")
+    second = _send(client, sender, "password_changed", "student@example.ru", None, "transactional")
+
+    assert first.status == "failed"
+    assert second.status == "deferred"
+    assert _count_rows(client) == 1
 
 
 def test_invalid_locale_falls_back_to_the_default(client, caplog):

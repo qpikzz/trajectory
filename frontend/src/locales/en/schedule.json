@@ -1,5 +1,12 @@
 {
-  "planTitle": "Plan and schedule",
+  "planTitle": "Schedule",
+  "calendar": "Calendar",
+  "viewWeek": "Week",
+  "viewMonth": "Month",
+  "viewPlan": "Whole plan",
+  "allPlan": "All plan tasks",
+  "noPlanTasks": "There are no plan tasks for this period.",
+  "openPlan": "Weekly plan",
   "subjectName": "Subject name",
   "subject": "Subject",
   "weight": "Weight (1–5)",

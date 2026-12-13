@@ -96,4 +96,19 @@ describe('ResizableSidebar', () => {
 
     expect(aside).toHaveStyle({ width: '320px' })
   })
+
+  it('expands from the rail when a collapsed mode is chosen', () => {
+    window.localStorage.setItem(NAV_WIDTH_STORAGE_KEY, '300')
+    window.localStorage.setItem(NAV_COLLAPSED_STORAGE_KEY, '1')
+
+    const { aside, separator } = renderSidebar()
+
+    expect(aside).toHaveStyle({ width: `${NAV_RAIL_WIDTH}px` })
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Хранилище' }))
+
+    expect(aside).toHaveStyle({ width: '300px' })
+    expect(separator).toHaveAttribute('aria-valuenow', '300')
+    expect(window.localStorage.getItem(NAV_COLLAPSED_STORAGE_KEY)).toBe('0')
+  })
 })

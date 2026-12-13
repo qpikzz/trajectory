@@ -1,18 +1,16 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTabs } from '../../app/useTabs'
-import { getTabDomId } from '../../app/tabs'
 import { useI18n } from '../../i18n/useI18n'
 import { useRouter } from '../../router/useRouter'
 import { normalizePath } from '../../router/location'
 import { noteIdFromPath } from '../../pages/app/note-path'
 import { NotePage } from '../../pages/app/NotePage'
-import { Icon } from '../ui/Icon'
-import { LanguageSwitcher } from '../ui/LanguageSwitcher'
 import { useToast } from '../ui/useToast'
+import { AppHeader } from './AppHeader'
 import { MobileNavDrawer } from './MobileNavDrawer'
 import { ResizableSidebar } from './ResizableSidebar'
+import { SearchDialog } from './SearchDialog'
 import { Sidebar } from './Sidebar'
-import { TabBar } from './TabBar'
 
 interface AppShellProps {
   children: ReactNode | ((actions: { openTab: (path: string) => boolean; refreshNotes: () => void }) => ReactNode)
@@ -31,6 +29,19 @@ export function AppShell({ children }: AppShellProps) {
     setNoteTitles((previous) => previous[id] === title ? previous : { ...previous, [id]: title })
   }, [])
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+
+  useEffect(() => {
+    const desktopNav = window.matchMedia('(width >= 48rem)')
+    const syncNavigation = () => {
+      if (desktopNav.matches) setMobileOpen(false)
+    }
+    syncNavigation()
+    desktopNav.addEventListener('change', syncNavigation)
+    return () => {
+      desktopNav.removeEventListener('change', syncNavigation)
+    }
+  }, [])
 
   const refreshNotes = () => setNotesRevision((value) => value + 1)
   const onDirty = useCallback((id: string, dirty: boolean) => {
@@ -90,8 +101,28 @@ export function AppShell({ children }: AppShellProps) {
     setMobileOpen(false)
   }, [])
 
+  const openSearch = useCallback(() => {
+    setMobileOpen(false)
+    setSearchOpen(true)
+  }, [])
+
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false)
+  }, [])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        openSearch()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [openSearch])
+
   return (
-    <div className="min-h-screen bg-bg-base text-ink">
+    <div className="safe-viewport relative min-h-dvh bg-bg-base text-ink">
       <a
         href="#main-content"
         className="focus-ring sr-only rounded-sm bg-surface px-4 py-2 type-button focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10"
@@ -99,48 +130,30 @@ export function AppShell({ children }: AppShellProps) {
         {t('app.shell.skipToContent')}
       </a>
 
-      <div className="flex min-h-screen">
+      <div className="safe-viewport-height flex">
         <ResizableSidebar
           activePath={pathname}
           onNavigate={handleNavigate}
+          onOpenSearch={openSearch}
+          storageRevision={notesRevision}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex min-h-14 items-end border-b border-border-subtle bg-bg-base">
-            <button
-              type="button"
-              aria-label={t('app.nav.openMenu')}
-              title={t('app.nav.openMenu')}
-              onClick={() => setMobileOpen(true)}
-              className="focus-ring flex h-10 w-10 shrink-0 items-center justify-center self-center text-ink-2 hover:text-ink md:hidden"
-            >
-              <Icon name="menu" size={20} />
-            </button>
-            <TabBar
-              tabs={tabs.tabs.map((tab) => {
-                const id = noteIdFromPath(tab.path)
-                return id ? { ...tab, title: noteTitles[id] } : tab
-              })}
-              activePath={tabs.activeTab?.path ?? null}
-              onActivate={tabs.activateTab}
-              onClose={closeTab}
-            />
-            <div className="shrink-0 self-center ps-2 pe-4 md:pe-8">
-              <LanguageSwitcher />
-            </div>
-          </div>
+          <AppHeader
+            tabs={tabs.tabs.map((tab) => {
+              const id = noteIdFromPath(tab.path)
+              return id ? { ...tab, title: noteTitles[id] } : tab
+            })}
+            activePath={tabs.activeTab?.path ?? null}
+            onActivate={tabs.activateTab}
+            onClose={closeTab}
+            onOpenMenu={() => setMobileOpen(true)}
+          />
 
           <main
             id="main-content"
-            role="tabpanel"
-            aria-labelledby={
-              tabs.activeTab ? getTabDomId(tabs.activeTab.routeKey) : undefined
-            }
-            aria-label={
-              tabs.activeTab ? undefined : t('app.shell.content')
-            }
             tabIndex={-1}
-            className="min-w-0 flex-1 p-4 md:p-8"
+            className="min-w-0 flex-1 px-5 py-6 md:px-6 md:py-8 lg:px-8"
           >
             <div className="mx-auto max-w-dashboard">
               {typeof children === 'function' ? children({ openTab: tabs.openTab, refreshNotes }) : children}
@@ -165,8 +178,16 @@ export function AppShell({ children }: AppShellProps) {
           activePath={pathname}
           onNavigate={handleNavigate}
           onAfterNavigate={closeMobileAfterNavigate}
+          onOpenSearch={openSearch}
+          storageRevision={notesRevision}
         />
       </MobileNavDrawer>
+
+      <SearchDialog
+        open={searchOpen}
+        onClose={closeSearch}
+        onNavigate={handleNavigate}
+      />
     </div>
   )
 }

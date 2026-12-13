@@ -1,5 +1,12 @@
 {
-  "planTitle": "План и расписание",
+  "planTitle": "Расписание",
+  "calendar": "Календарь",
+  "viewWeek": "Неделя",
+  "viewMonth": "Месяц",
+  "viewPlan": "Весь план",
+  "allPlan": "Все задачи плана",
+  "noPlanTasks": "На этот период задач плана нет.",
+  "openPlan": "Недельный план",
   "subjectName": "Название предмета",
   "subject": "Предмет",
   "weight": "Вес (1–5)",

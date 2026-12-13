@@ -28,7 +28,7 @@ async def catalogs(
     request: Request,
     response: Response,
     if_none_match: str | None = Header(default=None, alias="If-None-Match"),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ):
     await rate_limit(
@@ -47,7 +47,7 @@ async def catalogs(
 @router.get("/state")
 async def get_state(
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     state = await onboarding_service.get_state(session, user_id, settings)
@@ -61,7 +61,7 @@ async def save_answers(
     payload: AnswerSaveRequest,
     request: Request,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     await limit_after_auth(
@@ -81,7 +81,7 @@ async def save_answers(
 @router.post("/goal-suggestions", dependencies=[Depends(require_csrf)])
 async def goal_suggestions(
     payload: GoalSuggestionsRequest, request: Request,
-    user_id: str = Depends(get_current_user_id), session: AsyncSession = Depends(get_session),
+    user_id: str = Depends(get_current_user_id), session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     await limit_after_auth(request, session, user_id, "onboarding.llm.daily", settings.rate_llm_onboarding, 86400)
@@ -91,7 +91,7 @@ async def goal_suggestions(
 @router.post("/clarifications", dependencies=[Depends(require_csrf)])
 async def clarifications(
     payload: ClarificationRequest, request: Request,
-    user_id: str = Depends(get_current_user_id), session: AsyncSession = Depends(get_session),
+    user_id: str = Depends(get_current_user_id), session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     await limit_after_auth(request, session, user_id, "onboarding.llm.daily", settings.rate_llm_onboarding, 86400)
@@ -101,7 +101,7 @@ async def clarifications(
 @router.post("/clarifications/answer", dependencies=[Depends(require_csrf)])
 async def clarification_answer(
     payload: ClarificationAnswerRequest, request: Request,
-    user_id: str = Depends(get_current_user_id), session: AsyncSession = Depends(get_session),
+    user_id: str = Depends(get_current_user_id), session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     await limit_after_auth(request, session, user_id, "onboarding.answer.minute", settings.rate_onboarding_save, 60)
@@ -112,7 +112,7 @@ async def clarification_answer(
 async def complete(
     request: Request,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> dict:
     return await onboarding_llm.finish(session, onboarding_llm.OnboardingLLM(request.app.state, user_id))
 
@@ -120,7 +120,7 @@ async def complete(
 @router.post("/restart", dependencies=[Depends(require_csrf)])
 async def restart(
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     await lock_owner(session, user_id)
@@ -130,6 +130,6 @@ async def restart(
 @router.get("/summary")
 async def summary(
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> dict:
     return await onboarding_service.summary(session, user_id)

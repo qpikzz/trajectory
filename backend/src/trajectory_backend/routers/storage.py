@@ -9,7 +9,6 @@ from ..config import Settings
 from ..deps import get_current_user_id, get_session, get_settings, require_csrf
 from ..schemas import NodeCreate, NodeUpdate
 from ..services import storage as storage_service
-from ..services.documents import lock_owner
 
 router = APIRouter(prefix="/api/v1/storage", tags=["storage"])
 
@@ -19,7 +18,7 @@ async def get_tree(
     parent_id: UUID | None = Query(default=None),
     include_system: bool = Query(default=True),
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     return await storage_service.list_tree(
@@ -35,7 +34,7 @@ async def get_tree(
 async def create_node(
     payload: NodeCreate,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     return await storage_service.create_folder(
@@ -52,7 +51,7 @@ async def update_node(
     node_id: UUID,
     payload: NodeUpdate,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     return await storage_service.update_node(
@@ -68,9 +67,8 @@ async def update_node(
 async def delete_node(
     node_id: UUID,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> dict:
-    await lock_owner(session, user_id)
     result = await storage_service.delete_node(session, user_id, str(node_id))
     await session.commit()
     return result

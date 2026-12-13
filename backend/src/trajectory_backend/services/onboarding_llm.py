@@ -11,9 +11,9 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.exc import SQLAlchemyError
 
 from ..auth_models import AuthRateCounter, Consent, User
-from ..db import insert_with_conflict_handling
+from ..db import insert_with_conflict_handling, set_database_owner
 from ..errors import ApiError, not_found, validation_error
-from ..llm_gateway import LLMGatewayError, ModelRegistry
+from ..llm_gateway import LLMConfigurationError, LLMGatewayError, ModelRegistry
 from ..models import utcnow
 from ..onboarding_llm_models import LLMCache, OnboardingClarification, OnboardingLLMBudget
 from ..onboarding_models import InterestArea, OnboardingAnswers, OnboardingProgress, StudentProfile
@@ -108,13 +108,14 @@ class OnboardingLLM:
         if plan is not None:
             try:
                 return plan, ModelRegistry(self.settings).model_for(plan)
-            except LLMGatewayError:
-                pass
+            except LLMConfigurationError:
+                return None
         return None
 
     async def reserve(self, attempt: int, kind: str) -> bool:
         # A failed or cancelled provider call still spends its reserved slot.
         async with self.sessionmaker.begin() as session:
+            await set_database_owner(session, self.owner)
             await lock_owner(session, self.owner)
             progress = await session.get(OnboardingProgress, self.owner)
             if (progress is None or progress.attempt != attempt
@@ -178,7 +179,7 @@ class OnboardingLLM:
                 prompt, "<onboarding-data>\n" + data + "\n</onboarding-data>", schema,
                 "onboarding_" + kind, 650, validation_retries=0, plan=plan, temperature=0,
             )
-        except LLMGatewayError:
+        except (LLMConfigurationError, LLMGatewayError):
             logger.info("onboarding.llm_fallback", extra={"onboarding_task": kind})
             return None
 
@@ -375,6 +376,7 @@ async def finish(session, llm: OnboardingLLM) -> dict:
 async def update_classification(llm: OnboardingLLM, *, after_login: bool = False) -> None:
     try:
         async with llm.sessionmaker() as session:
+            await set_database_owner(session, llm.owner)
             if after_login:
                 await lock_owner(session, llm.owner)
             progress, answers = await input_for_attempt(session, llm.owner)

@@ -17,11 +17,12 @@ from starlette.concurrency import run_in_threadpool
 from ..auth_models import AgeVerificationToken, Consent, User
 from ..auth_schemas import RegisterRequest
 from ..config import Settings
-from ..db import insert_with_conflict_handling
+from ..db import insert_with_conflict_handling, set_database_owner
 from ..errors import ApiError
 from ..models import new_id, utcnow
 from .auth_challenges import issue_email_challenge
 from .auth_rate import attempt_state, auth_digest, fail_attempt, subject_ip
+from .verification import EMAIL, MailJob, code_mail, create_challenge, send_budget
 from .auth_validation import (
     auth_error,
     normalize_display_name,
@@ -101,14 +102,13 @@ async def register_account(
     hasher: PasswordHasher,
     payload: RegisterRequest,
     email: str,
-    *,
-    ip_truncated: str = "",
-    user_agent_hash: str | None = None,
-) -> RegistrationResult:
+    request: Request,
+) -> tuple[str, MailJob | None]:
+    """Create a pending account. The response never shows whether the address was already known."""
     if not payload.age_token:
         raise auth_error(403, "AGE_RESTRICTED")
     if payload.honeypot:
-        return RegistrationResult(secrets.token_urlsafe(32))
+        return challenge, None
 
     username = normalize_username(payload.username)
     if username_reserved(username, settings):
@@ -144,53 +144,55 @@ async def register_account(
         statement.on_conflict_do_nothing().returning(User.id)
     )).scalar_one_or_none()
     if user_id is not None:
+        await set_database_owner(session, user_id)
         session.add_all(
             Consent(user_id=user_id, consent_type=kind, document_version=version)
             for kind, version in consents.items()
         )
-        if payload.test_registration:
-            await session.commit()
-            return RegistrationResult(secrets.token_urlsafe(32))
-        challenge_id, code = await issue_email_challenge(
-            session, settings, user_id,
-            ip_truncated=ip_truncated, user_agent_hash=user_agent_hash,
-        )
+        job = None
+        if not payload.test_registration:
+            _, code = create_challenge(session, settings, EMAIL, user_id, challenge)
+            job = code_mail(settings, EMAIL, email, code)
         await session.commit()
-        return RegistrationResult(
-            challenge_id,
-            "verify_email",
-            email,
-            {"code": code, "ttl_minutes": settings.auth_code_ttl_min},
-        )
-
+        if job is not None:
+            # The first email counts toward the hourly limit of the account.
+            await send_budget(request, settings, EMAIL, user_id)
+        return challenge, job
     if await session.scalar(select(User.id).where(User.username == username)):
         raise auth_error(409, "USERNAME_UNAVAILABLE")
     if payload.test_registration:
         raise auth_error(409, "EMAIL_UNAVAILABLE")
-
-    existing = await session.scalar(select(User).where(User.email_normalized == email))
-    if existing is not None and existing.status == "pending":
-        challenge_id, code = await issue_email_challenge(
-            session, settings, existing.id,
-            ip_truncated=ip_truncated, user_agent_hash=user_agent_hash,
-        )
-        await session.commit()
-        return RegistrationResult(
-            challenge_id,
-            "verify_email",
-            email,
-            {"code": code, "ttl_minutes": settings.auth_code_ttl_min},
-        )
-
+    # The address belongs to an existing account. Answer exactly as for a new one.
     await session.commit()
-    if existing is not None and existing.status == "active":
-        return RegistrationResult(
-            secrets.token_urlsafe(32),
-            "registration_attempt",
-            existing.email_normalized,
-            {},
-        )
-    return RegistrationResult(secrets.token_urlsafe(32))
+    return challenge, await known_address_mail(request, session, settings, email, challenge)
+
+
+async def known_address_mail(
+    request: Request, session: AsyncSession, settings: Settings, email: str, challenge: str,
+) -> MailJob | None:
+    owner = (await session.execute(
+        select(User.id, User.status).where(User.email_normalized == email)
+    )).one_or_none()
+    if owner is None:
+        return None
+    # A used up mail budget is skipped silently, so the response stays the same.
+    allowed = not await send_budget(request, settings, EMAIL, owner.id)
+    pending = owner.status == "pending" and allowed
+
+    # Every response carries a challenge id that is backed by a row. For an address that
+    # cannot receive a code the row is a decoy, so resend, retry and lock behave the same.
+    await set_database_owner(session, owner.id)
+    await session.execute(delete(EmailVerificationChallenge).where(
+        EmailVerificationChallenge.user_id == owner.id,
+        EmailVerificationChallenge.expires_at < utcnow(),
+    ))
+    _, code = create_challenge(session, settings, EMAIL, owner.id, challenge, decoy=not pending)
+    await session.commit()
+    if pending:
+        return code_mail(settings, EMAIL, email, code)
+    if owner.status == "active" and allowed:
+        return MailJob("registration_attempt", email, {}, "transactional")
+    return None
 
 
 async def _find_login_user(session: AsyncSession, identifier: str) -> User | None:

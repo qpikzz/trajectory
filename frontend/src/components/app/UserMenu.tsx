@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
 import { clearStoredTabs } from '../../app/tabs'
 import { logout } from '../../auth/api'
 import { clearDevAuth } from '../../auth/dev-auth'
@@ -6,12 +6,17 @@ import { useAuth } from '../../auth/useAuth'
 import { useI18n } from '../../i18n/useI18n'
 import { useRouter } from '../../router/useRouter'
 import { cn } from '../../lib/cn'
-import { Icon } from '../ui/Icon'
-import { LanguageSwitcher } from '../ui/LanguageSwitcher'
-import { ThemeToggle } from '../ui/ThemeToggle'
+import { isStaticPrecache } from '../../pwa/cache'
+import { Icon, type IconName } from '../ui/Icon'
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+const accountLinks: Array<{ path: string; labelKey: string; icon: IconName }> = [
+  { path: '/profile', labelKey: 'app.sections.profile', icon: 'profile' },
+  { path: '/settings', labelKey: 'app.sections.settings', icon: 'settings' },
+  { path: '/plans', labelKey: 'app.sections.plans', icon: 'plans' },
+]
 
 async function clearServiceWorkerCaches() {
   if (typeof caches === 'undefined') {
@@ -20,7 +25,7 @@ async function clearServiceWorkerCaches() {
 
   try {
     const keys = await caches.keys()
-    await Promise.all(keys.map((key) => caches.delete(key)))
+    await Promise.all(keys.filter((key) => !isStaticPrecache(key)).map((key) => caches.delete(key)))
   } catch {
     return
   }
@@ -94,6 +99,25 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
 
   const initials = getInitials(user.displayName, locale)
 
+  const handleAccountNavigate = (
+    event: MouseEvent<HTMLAnchorElement>,
+    path: string,
+  ) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return
+    }
+    event.preventDefault()
+    setOpen(false)
+    navigate(path)
+  }
+
   const handleLogout = async () => {
     if (signingOut) {
       return
@@ -146,14 +170,14 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
           <span className="block truncate type-body-sm font-medium text-ink">
             {user.displayName}
           </span>
-          <span className="block truncate type-caption text-ink-muted">
+          <span className="block truncate type-caption text-ink-2">
             @{user.username}
           </span>
         </span>
         <Icon
           name={open ? 'chevronLeft' : 'chevronRight'}
           size={16}
-          className={cn('text-ink-muted', collapsed ? 'md:hidden' : '')}
+          className={cn('text-ink-2', collapsed ? 'md:hidden' : '')}
         />
       </button>
 
@@ -163,7 +187,10 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
           id={panelId}
           role="dialog"
           aria-label={t('app.user.menu')}
-          className="absolute bottom-16 left-0 z-30 flex w-66 max-w-full flex-col gap-4 rounded-md border border-border-subtle bg-surface p-4 shadow-2"
+          className={cn(
+            'absolute bottom-full left-0 z-30 mb-2 flex w-66 flex-col gap-4 rounded-md border border-border-subtle bg-surface p-4 shadow-2',
+            collapsed ? 'md:bottom-0 md:left-full md:mb-0 md:ml-2' : 'max-w-full',
+          )}
         >
           <div className="flex items-center gap-3 border-b border-border-subtle pb-3">
             <span
@@ -176,15 +203,25 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
               <span className="block truncate type-body-sm font-medium text-ink">
                 {user.displayName}
               </span>
-              <span className="block truncate type-caption text-ink-muted">
+              <span className="block truncate type-caption text-ink-2">
                 @{user.username}
               </span>
             </span>
           </div>
 
-          <ThemeToggle />
-
-          <LanguageSwitcher />
+          <div className="flex flex-col gap-1 border-b border-border-subtle pb-3">
+            {accountLinks.map((link) => (
+              <a
+                key={link.path}
+                href={link.path}
+                onClick={(event) => handleAccountNavigate(event, link.path)}
+                className="focus-ring motion-standard flex min-h-11 items-center gap-2 rounded-sm px-3 type-button text-ink-2 hover:bg-teal-100 hover:text-teal-500"
+              >
+                <Icon name={link.icon} size={20} />
+                {t(link.labelKey)}
+              </a>
+            ))}
+          </div>
 
           <button
             type="button"

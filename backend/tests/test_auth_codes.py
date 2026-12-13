@@ -1,44 +1,62 @@
 from __future__ import annotations
 
+import asyncio
+import logging
 import re
 import secrets
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import func, select, update
+from sqlalchemy import select, update
 
 from trajectory_backend.auth_models import (
     Consent,
     EmailVerificationChallenge,
     LoginChallenge,
+    ServerSession,
     User,
 )
 from trajectory_backend.models import utcnow
-from trajectory_backend.services.auth_maintenance import purge_auth_data
+from trajectory_backend.services import verification
+from trajectory_backend.services.verification import EMAIL, LOGIN, code_digest
+
+API = "/api/v1/auth"
+CODE = re.compile(r"[0-9]{6}")
 
 
 def strong_password() -> str:
     return "Strong!" + secrets.token_hex(6) + "aZ1"
 
 
-@pytest.fixture
-def auth_headers(client):
-    return {
-        "Origin": "http://testserver",
-        "X-CSRF-Token": client.get("/api/v1/auth/csrf").json()["csrf_token"],
-    }
+def wrong_code(real: str) -> str:
+    return "000000" if real != "000000" else "111111"
 
 
-def registration_payload(client, auth_headers, *, email="student@example.ru", username="student_code"):
+def post(client, path, body, *, csrf=True):
+    headers = {"Origin": "http://testserver"}
+    if csrf:
+        headers["X-CSRF-Token"] = client.get(f"{API}/csrf").json()["csrf_token"]
+    return client.post(f"{API}{path}", headers=headers, json=body)
+
+
+def db(client, work):
+    async def run():
+        async with client.app.state.sessionmaker.begin() as session:
+            return await work(session)
+    return client.portal.call(run)
+
+
+def rows(client, model):
+    async def read(session):
+        return list((await session.scalars(select(model))).all())
+    return db(client, read)
+
+
+def register(client, mail, *, username="student_traject", email="student@example.ru"):
+    age = post(client, "/age-check", {"birth_date": "2003-10-19"}).json()["age_token"]
     password = strong_password()
-    age = client.post(
-        "/api/v1/auth/age-check",
-        headers=auth_headers,
-        json={"birth_date": "2003-10-19"},
-    )
-    assert age.status_code == 200
-    return {
-        "age_token": age.json()["age_token"],
+    response = post(client, "/register", {
+        "age_token": age,
         "email": email,
         "username": username,
         "display_name": "Мария Ли",
@@ -48,452 +66,543 @@ def registration_payload(client, auth_headers, *, email="student@example.ru", us
         "terms_accepted": True,
         "pd_document_version": "v0.1",
         "terms_document_version": "v0.1",
-    }
+    })
+    assert response.status_code == 202, response.text
+    return response.json()["challenge_id"], password
 
 
-def extract_code(message) -> str:
-    text = message.get_body(preferencelist=("plain",)).get_content()
-    match = re.search(r"\b(\d{6})\b", text)
-    assert match is not None
-    return match.group(0)
+def last_code(mail, template, to=None):
+    codes = mail.codes(template, to)
+    assert codes, "no code email was sent"
+    assert CODE.fullmatch(codes[-1])
+    return codes[-1]
 
 
-def challenge_rows(client):
-    async def fetch():
-        async with client.app.state.sessionmaker() as session:
-            return list(await session.scalars(select(EmailVerificationChallenge)))
+def challenge_row(client, model, challenge, kind):
+    id_hmac = verification.auth_digest(client.app.state.settings, kind.id_namespace, challenge)
 
-    return client.portal.call(fetch)
-
-
-def login_challenge_rows(client):
-    async def fetch():
-        async with client.app.state.sessionmaker() as session:
-            return list(await session.scalars(select(LoginChallenge)))
-
-    return client.portal.call(fetch)
+    async def read(session):
+        return await session.get(model, id_hmac)
+    return db(client, read)
 
 
-def set_challenge_age(client, *, seconds: int):
-    async def update_rows():
-        async with client.app.state.sessionmaker.begin() as session:
-            await session.execute(
-                update(EmailVerificationChallenge).values(
-                    created_at=utcnow() - timedelta(seconds=seconds)
-                )
-            )
-            await session.execute(
-                update(LoginChallenge).values(
-                    created_at=utcnow() - timedelta(seconds=seconds)
-                )
-            )
+def age_challenge(client, model, challenge, kind, **changes):
+    id_hmac = verification.auth_digest(client.app.state.settings, kind.id_namespace, challenge)
 
-    client.portal.call(update_rows)
+    async def write(session):
+        await session.execute(update(model).where(model.id_hmac == id_hmac).values(**changes))
+    db(client, write)
 
 
-def test_registration_sends_code_and_verification_activates_account(client, auth_headers, mail_outbox, caplog):
-    payload = registration_payload(client, auth_headers)
-    response = client.post("/api/v1/auth/register", headers=auth_headers, json=payload)
-    assert response.status_code == 202
-    assert response.json()["status"] == "pending_verification"
-    challenge_id = response.json()["challenge_id"]
-    assert response.json()["expires_in"] == 600
-
-    assert len(mail_outbox.messages) == 1
-    message = mail_outbox.messages[0]
-    assert message["To"] == payload["email"]
-    code = extract_code(message)
-
-    rows = challenge_rows(client)
-    assert len(rows) == 1
-    assert rows[0].code_hmac != code
-    assert len(rows[0].code_hmac) == 64
-    assert rows[0].attempts == 0
-
-    wrong = client.post(
-        "/api/v1/auth/register/verify-email",
-        headers=auth_headers,
-        json={"challenge_id": challenge_id, "code": "000000"},
-    )
-    assert wrong.status_code == 400
-    assert wrong.json()["error"]["code"] == "CODE_INVALID"
-    assert challenge_rows(client)[0].attempts == 1
-
-    verified = client.post(
-        "/api/v1/auth/register/verify-email",
-        headers=auth_headers,
-        json={"challenge_id": challenge_id, "code": code},
-    )
-    assert verified.status_code == 200
-    assert verified.json() == {"status": "verified"}
-
-    async def inspect():
-        async with client.app.state.sessionmaker() as session:
-            user = await session.scalar(select(User).where(User.email_normalized == payload["email"]))
-            row = await session.scalar(select(EmailVerificationChallenge))
-            return user, row
-
-    user, row = client.portal.call(inspect)
-    assert user.status == "active"
-    assert user.email_verified_at is not None
-    assert row.consumed_at is not None
-
-    reused = client.post(
-        "/api/v1/auth/register/verify-email",
-        headers=auth_headers,
-        json={"challenge_id": challenge_id, "code": code},
-    )
-    assert reused.status_code == 400
-    assert reused.json()["error"]["code"] == "CODE_INVALID"
-    assert code not in caplog.text
-
-    login = client.post(
-        "/api/v1/auth/login",
-        headers=auth_headers,
-        json={"identifier": payload["username"], "password": payload["password"]},
-    )
-    assert login.status_code == 200
-    assert login.json()["status"] == "authenticated"
+def make_resendable(client, model, challenge, kind):
+    age_challenge(client, model, challenge, kind, sent_at=utcnow() - timedelta(seconds=120))
 
 
-def test_verification_locks_after_five_wrong_attempts(client, auth_headers, mail_outbox):
-    payload = registration_payload(client, auth_headers)
-    challenge_id = client.post(
-        "/api/v1/auth/register", headers=auth_headers, json=payload,
-    ).json()["challenge_id"]
-    code = extract_code(mail_outbox.messages[0])
+# --- registration: email confirmation ---------------------------------------------------
+
+
+def test_register_sends_one_code_and_stores_only_a_digest(client, mail):
+    challenge, _ = register(client, mail)
+    assert [(name, to) for name, to, *_ in mail.sent] == [("verify_email", "student@example.ru")]
+    template, _, payload, priority = mail.sent[0]
+    assert priority == "security"
+    assert payload["ttl_minutes"] == 10
+    code = last_code(mail, "verify_email")
+
+    row = challenge_row(client, EmailVerificationChallenge, challenge, EMAIL)
+    settings = client.app.state.settings
+    assert row.code_hmac == code_digest(settings, EMAIL, row.id_hmac, code)
+    assert re.fullmatch(r"[0-9a-f]{64}", row.code_hmac)
+    assert code not in row.code_hmac and challenge not in row.id_hmac
+    assert row.attempts == 0
+
+
+def test_correct_code_activates_the_account_without_a_session(client, mail):
+    challenge, password = register(client, mail)
+    code = last_code(mail, "verify_email")
+
+    before = post(client, "/login", {"identifier": "student_traject", "password": password})
+    assert before.status_code == 401
+
+    response = post(client, "/register/verify-email", {"challenge_id": challenge, "code": code})
+    assert response.status_code == 200
+    assert response.json() == {"status": "verified"}
+    assert "sid" not in client.cookies
+    assert client.get(f"{API}/me").status_code == 401
+
+    user = db(client, lambda s: s.scalar(select(User).where(User.username == "student_traject")))
+    assert (user.status, user.email_verified_at is not None) == ("active", True)
+    assert challenge_row(client, EmailVerificationChallenge, challenge, EMAIL) is None
+
+    login = post(client, "/login", {"identifier": "student_traject", "password": password})
+    assert login.status_code == 200 and login.json()["status"] == "authenticated"
+
+
+def test_used_code_cannot_be_replayed(client, mail):
+    challenge, _ = register(client, mail)
+    code = last_code(mail, "verify_email")
+    assert post(client, "/register/verify-email", {"challenge_id": challenge, "code": code}).status_code == 200
+
+    again = post(client, "/register/verify-email", {"challenge_id": challenge, "code": code})
+    assert again.status_code == 400
+    assert again.json()["error"]["code"] == "CODE_INVALID"
+
+
+def test_wrong_code_counts_and_five_failures_lock_the_challenge(client, mail):
+    challenge, _ = register(client, mail)
+    code = last_code(mail, "verify_email")
+    bad = wrong_code(code)
 
     for _ in range(5):
-        response = client.post(
-            "/api/v1/auth/register/verify-email",
-            headers=auth_headers,
-            json={"challenge_id": challenge_id, "code": "111111"},
-        )
+        response = post(client, "/register/verify-email", {"challenge_id": challenge, "code": bad})
         assert response.status_code == 400
         assert response.json()["error"]["code"] == "CODE_INVALID"
+    assert challenge_row(client, EmailVerificationChallenge, challenge, EMAIL).attempts == 5
 
-    locked = client.post(
-        "/api/v1/auth/register/verify-email",
-        headers=auth_headers,
-        json={"challenge_id": challenge_id, "code": code},
-    )
+    locked = post(client, "/register/verify-email", {"challenge_id": challenge, "code": code})
     assert locked.status_code == 429
     assert locked.json()["error"]["code"] == "CODE_ATTEMPTS_EXCEEDED"
+    assert challenge_row(client, EmailVerificationChallenge, challenge, EMAIL).attempts == 5
+    user = db(client, lambda s: s.scalar(select(User).where(User.username == "student_traject")))
+    assert user.status == "pending"
 
 
-def test_expired_and_unknown_verification_challenges_are_rejected(client, auth_headers, mail_outbox):
-    payload = registration_payload(client, auth_headers)
-    challenge_id = client.post(
-        "/api/v1/auth/register", headers=auth_headers, json=payload,
-    ).json()["challenge_id"]
-    code = extract_code(mail_outbox.messages[0])
+def test_parallel_guesses_cannot_exceed_the_attempt_limit(client, mail):
+    from trajectory_backend.services.verification import verify_code
+    from trajectory_backend.errors import ApiError
 
-    async def expire():
-        async with client.app.state.sessionmaker.begin() as session:
-            await session.execute(
-                update(EmailVerificationChallenge).values(expires_at=utcnow() - timedelta(seconds=1))
-            )
+    challenge, _ = register(client, mail)
+    code = last_code(mail, "verify_email")
+    bad = wrong_code(code)
+    settings = client.app.state.settings
 
-    client.portal.call(expire)
-    expired = client.post(
-        "/api/v1/auth/register/verify-email",
-        headers=auth_headers,
-        json={"challenge_id": challenge_id, "code": code},
-    )
-    assert expired.status_code == 400
-    assert expired.json()["error"]["code"] == "CHALLENGE_INVALID"
-
-    unknown = client.post(
-        "/api/v1/auth/register/verify-email",
-        headers=auth_headers,
-        json={"challenge_id": "x" * 43, "code": code},
-    )
-    assert unknown.status_code == 400
-    assert unknown.json()["error"]["code"] == "CHALLENGE_INVALID"
-
-
-def test_resend_cooldown_and_new_code(client, auth_headers, mail_outbox):
-    payload = registration_payload(client, auth_headers)
-    challenge_id = client.post(
-        "/api/v1/auth/register", headers=auth_headers, json=payload,
-    ).json()["challenge_id"]
-    first_code = extract_code(mail_outbox.messages[0])
-
-    too_soon = client.post(
-        "/api/v1/auth/register/resend-code",
-        headers=auth_headers,
-        json={"challenge_id": challenge_id},
-    )
-    assert too_soon.status_code == 429
-    assert too_soon.json()["error"]["code"] == "RESEND_TOO_SOON"
-    assert int(too_soon.headers["Retry-After"]) > 0
-
-    set_challenge_age(client, seconds=61)
-    resent = client.post(
-        "/api/v1/auth/register/resend-code",
-        headers=auth_headers,
-        json={"challenge_id": challenge_id},
-    )
-    assert resent.status_code == 202
-    assert resent.json() == {"status": "accepted"}
-    assert len(mail_outbox.messages) == 2
-    second_code = extract_code(mail_outbox.messages[1])
-    assert second_code != first_code
-
-    old_code = client.post(
-        "/api/v1/auth/register/verify-email",
-        headers=auth_headers,
-        json={"challenge_id": challenge_id, "code": first_code},
-    )
-    assert old_code.status_code == 400
-    assert old_code.json()["error"]["code"] == "CODE_INVALID"
-
-    verified = client.post(
-        "/api/v1/auth/register/verify-email",
-        headers=auth_headers,
-        json={"challenge_id": challenge_id, "code": second_code},
-    )
-    assert verified.status_code == 200
-
-
-def test_duplicate_pending_email_reuses_account(client, auth_headers, mail_outbox):
-    first_payload = registration_payload(client, auth_headers)
-    first = client.post("/api/v1/auth/register", headers=auth_headers, json=first_payload)
-    first_challenge = first.json()["challenge_id"]
-    first_code = extract_code(mail_outbox.messages[0])
-
-    second_payload = registration_payload(
-        client, auth_headers, email=first_payload["email"], username="other_student",
-    )
-    second = client.post("/api/v1/auth/register", headers=auth_headers, json=second_payload)
-    assert second.status_code == 202
-    assert set(second.json()) == set(first.json())
-    assert second.json()["challenge_id"] != first_challenge
-    assert len(mail_outbox.messages) == 2
-
-    async def count_users():
+    async def guess():
         async with client.app.state.sessionmaker() as session:
-            return await session.scalar(select(func.count()).select_from(User))
+            try:
+                await verify_code(session, settings, EMAIL, challenge, bad)
+            except ApiError as error:
+                return error.code
 
-    assert client.portal.call(count_users) == 1
+    async def storm():
+        return await asyncio.gather(*(guess() for _ in range(12)))
 
-    old_code = client.post(
-        "/api/v1/auth/register/verify-email",
-        headers=auth_headers,
-        json={"challenge_id": first_challenge, "code": first_code},
+    results = client.portal.call(storm)
+    assert results.count("CODE_INVALID") == 5
+    assert results.count("CODE_ATTEMPTS_EXCEEDED") == 7
+    assert challenge_row(client, EmailVerificationChallenge, challenge, EMAIL).attempts == 5
+
+
+def test_expired_code_is_rejected(client, mail):
+    challenge, _ = register(client, mail)
+    code = last_code(mail, "verify_email")
+    age_challenge(client, EmailVerificationChallenge, challenge, EMAIL, expires_at=utcnow() - timedelta(seconds=1))
+
+    response = post(client, "/register/verify-email", {"challenge_id": challenge, "code": code})
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "CODE_INVALID"
+    user = db(client, lambda s: s.scalar(select(User).where(User.username == "student_traject")))
+    assert user.status == "pending"
+
+
+def test_code_comparison_is_constant_time(client, mail, monkeypatch):
+    calls = []
+    original = verification.hmac.compare_digest
+
+    def spy(left, right):
+        calls.append((len(left), len(right)))
+        return original(left, right)
+
+    monkeypatch.setattr(verification.hmac, "compare_digest", spy)
+    challenge, _ = register(client, mail)
+    code = last_code(mail, "verify_email")
+    post(client, "/register/verify-email", {"challenge_id": challenge, "code": wrong_code(code)})
+    post(client, "/register/verify-email", {"challenge_id": challenge, "code": code})
+    assert calls == [(64, 64), (64, 64)]
+
+
+@pytest.mark.parametrize("code", ["12345", "1234567", "12345a", "１２３４５６", "123456\n", " 12345", ""])
+def test_code_format_is_exactly_six_ascii_digits(client, mail, code):
+    challenge, _ = register(client, mail)
+    response = post(client, "/register/verify-email", {"challenge_id": challenge, "code": code})
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert challenge_row(client, EmailVerificationChallenge, challenge, EMAIL).attempts == 0
+
+
+def test_verify_requires_csrf_and_rejects_extra_fields(client, mail):
+    challenge, _ = register(client, mail)
+    code = last_code(mail, "verify_email")
+    assert post(client, "/register/verify-email", {"challenge_id": challenge, "code": code},
+                csrf=False).status_code == 403
+    assert post(client, "/register/resend-code", {"challenge_id": challenge}, csrf=False).status_code == 403
+    extra = post(client, "/register/verify-email", {"challenge_id": challenge, "code": code, "user_id": "x"})
+    assert extra.status_code == 422
+
+
+def test_unknown_challenge_gets_the_same_error_as_a_wrong_code(client, mail):
+    challenge, _ = register(client, mail)
+    code = last_code(mail, "verify_email")
+    real = post(client, "/register/verify-email", {"challenge_id": challenge, "code": wrong_code(code)})
+    unknown = post(client, "/register/verify-email", {"challenge_id": "x" * 43, "code": wrong_code(code)})
+    assert (real.status_code, real.json()) == (unknown.status_code, unknown.json())
+
+
+def test_resend_replaces_the_code_and_resets_attempts(client, mail):
+    challenge, _ = register(client, mail)
+    old = last_code(mail, "verify_email")
+    post(client, "/register/verify-email", {"challenge_id": challenge, "code": wrong_code(old)})
+
+    soon = post(client, "/register/resend-code", {"challenge_id": challenge})
+    assert soon.status_code == 429
+    assert soon.json()["error"]["code"] == "RESEND_TOO_SOON"
+    assert 0 < int(soon.headers["retry-after"]) <= 60
+    assert len(mail.codes("verify_email")) == 1
+
+    make_resendable(client, EmailVerificationChallenge, challenge, EMAIL)
+    sent = post(client, "/register/resend-code", {"challenge_id": challenge})
+    assert sent.status_code == 202 and sent.json() == {"status": "accepted"}
+    new = last_code(mail, "verify_email")
+    assert len(mail.codes("verify_email")) == 2
+    assert challenge_row(client, EmailVerificationChallenge, challenge, EMAIL).attempts == 0
+
+    if new != old:
+        stale = post(client, "/register/verify-email", {"challenge_id": challenge, "code": old})
+        assert stale.json()["error"]["code"] == "CODE_INVALID"
+    assert post(client, "/register/verify-email", {"challenge_id": challenge, "code": new}).status_code == 200
+
+
+def test_resend_after_lock_unlocks_with_a_fresh_code(client, mail):
+    challenge, _ = register(client, mail)
+    bad = wrong_code(last_code(mail, "verify_email"))
+    for _ in range(5):
+        post(client, "/register/verify-email", {"challenge_id": challenge, "code": bad})
+    make_resendable(client, EmailVerificationChallenge, challenge, EMAIL)
+    assert post(client, "/register/resend-code", {"challenge_id": challenge}).status_code == 202
+    fresh = last_code(mail, "verify_email")
+    assert post(client, "/register/verify-email", {"challenge_id": challenge, "code": fresh}).status_code == 200
+
+
+def test_at_most_five_emails_per_hour_per_account(client, mail):
+    challenge, _ = register(client, mail)
+    for _ in range(4):
+        make_resendable(client, EmailVerificationChallenge, challenge, EMAIL)
+        assert post(client, "/register/resend-code", {"challenge_id": challenge}).status_code == 202
+    assert len(mail.codes("verify_email")) == 5
+
+    make_resendable(client, EmailVerificationChallenge, challenge, EMAIL)
+    blocked = post(client, "/register/resend-code", {"challenge_id": challenge})
+    assert blocked.status_code == 429
+    assert blocked.json()["error"]["code"] == "RATE_LIMITED"
+    assert int(blocked.headers["retry-after"]) > 0
+    assert len(mail.codes("verify_email")) == 5
+
+
+def test_resend_for_unknown_challenge_is_accepted_and_sends_nothing(client, mail):
+    response = post(client, "/register/resend-code", {"challenge_id": "y" * 43})
+    assert response.status_code == 202 and response.json() == {"status": "accepted"}
+    assert mail.sent == []
+
+
+def test_verify_attempts_are_rate_limited_per_ip(client):
+    statuses = [
+        post(client, "/register/verify-email", {"challenge_id": f"{i:043d}", "code": "123456"}).status_code
+        for i in range(21)
+    ]
+    assert statuses[:20] == [400] * 20
+    assert statuses[20] == 429
+    limited = post(client, "/register/verify-email", {"challenge_id": "z" * 43, "code": "123456"})
+    assert limited.json()["error"]["code"] == "RATE_LIMITED"
+    assert int(limited.headers["retry-after"]) > 0
+
+
+# --- registration: known addresses give the same answer ----------------------------------
+
+
+def test_registering_a_known_active_address_looks_identical(client, mail):
+    challenge, _ = register(client, mail)
+    assert post(client, "/register/verify-email", {
+        "challenge_id": challenge, "code": last_code(mail, "verify_email"),
+    }).status_code == 200
+    mail.sent.clear()
+
+    decoy, _ = register(client, mail, username="other_student")
+    assert decoy and decoy != challenge
+    assert [(name, to) for name, to, *_ in mail.sent] == [("registration_attempt", "student@example.ru")]
+    assert mail.sent[0][3] == "transactional"
+    assert mail.sent[0][2] == {}
+    assert db(client, lambda s: s.scalar(select(User).where(User.username == "other_student"))) is None
+
+    # The decoy challenge behaves like a real one: wrong code, then lock after five tries.
+    outcomes = [
+        post(client, "/register/verify-email", {"challenge_id": decoy, "code": "123456"}).status_code
+        for _ in range(6)
+    ]
+    assert outcomes == [400] * 5 + [429]
+    assert post(client, "/register/resend-code", {"challenge_id": decoy}).status_code == 429
+    make_resendable(client, EmailVerificationChallenge, decoy, EMAIL)
+    assert post(client, "/register/resend-code", {"challenge_id": decoy}).status_code == 202
+    assert mail.codes("verify_email") == []
+    original = db(client, lambda s: s.scalar(select(User).where(User.username == "student_traject")))
+    assert original.status == "active"
+
+
+def test_registering_a_pending_address_sends_a_fresh_code(client, mail):
+    first, _ = register(client, mail)
+    second, _ = register(client, mail, username="other_student")
+    assert second != first
+    codes = mail.codes("verify_email", "student@example.ru")
+    assert len(codes) == 2
+    assert post(client, "/register/verify-email", {"challenge_id": second, "code": codes[-1]}).status_code == 200
+    assert [user.username for user in rows(client, User)] == ["student_traject"]
+
+
+def test_mail_outage_does_not_change_the_response_or_leak_the_code(client, mail, caplog):
+    mail.fail = True
+    # Only the application loggers: the SQLite driver prints SQL parameters at DEBUG level.
+    with caplog.at_level(logging.DEBUG, logger="trajectory_backend"):
+        challenge, _ = register(client, mail)
+    assert challenge
+    assert "mail.send_failed" in caplog.text
+    assert "student@example.ru" not in caplog.text
+    assert "simulated SMTP outage" not in caplog.text
+    assert not mail.sent
+
+
+def test_codes_never_reach_the_logs(client, mail, caplog):
+    with caplog.at_level(logging.DEBUG):
+        challenge, password = register(client, mail)
+        code = last_code(mail, "verify_email")
+        post(client, "/register/verify-email", {"challenge_id": challenge, "code": wrong_code(code)})
+        make_resendable(client, EmailVerificationChallenge, challenge, EMAIL)
+        post(client, "/register/resend-code", {"challenge_id": challenge})
+        fresh = last_code(mail, "verify_email")
+        post(client, "/register/verify-email", {"challenge_id": challenge, "code": fresh})
+    for secret in (code, fresh, challenge, password):
+        assert secret not in caplog.text
+    assert "auth.code_rejected" in caplog.text
+
+
+def test_unverified_accounts_are_removed_after_24_hours(client, mail):
+    stale, _ = register(client, mail)
+    fresh, _ = register(client, mail, username="newer_student", email="newer@example.ru")
+    verified, _ = register(client, mail, username="done_student", email="done@example.ru")
+    assert post(client, "/register/verify-email", {
+        "challenge_id": verified, "code": last_code(mail, "verify_email", "done@example.ru"),
+    }).status_code == 200
+
+    async def age_accounts(session):
+        long_ago = utcnow() - timedelta(hours=25)
+        await session.execute(update(User).where(User.username.in_(("student_traject", "done_student")))
+                              .values(created_at=long_ago))
+    db(client, age_accounts)
+
+    removed = client.portal.call(
+        verification.purge_pending_accounts, client.app.state.sessionmaker, client.app.state.settings,
     )
-    assert old_code.status_code == 400
+    assert removed == 1
 
-    second_code = extract_code(mail_outbox.messages[1])
-    verified = client.post(
-        "/api/v1/auth/register/verify-email",
-        headers=auth_headers,
-        json={"challenge_id": second.json()["challenge_id"], "code": second_code},
-    )
-    assert verified.status_code == 200
-
-
-def test_duplicate_active_email_sends_notice_without_creating_account(client, auth_headers, seed_account, mail_outbox):
-    password, _ = seed_account("active_student")
-    payload = registration_payload(
-        client, auth_headers, email="active_student@example.ru", username="new_student",
-    )
-    response = client.post("/api/v1/auth/register", headers=auth_headers, json=payload)
-    assert response.status_code == 202
-    assert response.json()["status"] == "pending_verification"
-
-    assert len(mail_outbox.messages) == 1
-    message = mail_outbox.messages[0]
-    assert message["To"] == "active_student@example.ru"
-    assert "Попытка регистрации" in message["Subject"]
-
-    async def count_users():
-        async with client.app.state.sessionmaker() as session:
-            return await session.scalar(select(func.count()).select_from(User))
-
-    assert client.portal.call(count_users) == 1
-
-    verify = client.post(
-        "/api/v1/auth/register/verify-email",
-        headers=auth_headers,
-        json={"challenge_id": response.json()["challenge_id"], "code": "123456"},
-    )
-    assert verify.status_code == 400
-    assert verify.json()["error"]["code"] == "CHALLENGE_INVALID"
-
-    login = client.post(
-        "/api/v1/auth/login",
-        headers=auth_headers,
-        json={"identifier": "active_student", "password": password},
-    )
-    assert login.status_code == 200
+    async def survivors(session):
+        users = [u.username for u in await session.scalars(select(User).order_by(User.username))]
+        consents = len((await session.scalars(select(Consent))).all())
+        challenges = len((await session.scalars(select(EmailVerificationChallenge))).all())
+        return users, consents, challenges
+    users, consents, challenges = db(client, survivors)
+    assert users == ["done_student", "newer_student"]
+    assert consents == 4
+    assert challenges == 1
+    assert challenge_row(client, EmailVerificationChallenge, stale, EMAIL) is None
+    assert challenge_row(client, EmailVerificationChallenge, fresh, EMAIL) is not None
 
 
-def test_login_uses_second_factor_when_enabled(client, auth_headers, seed_account, mail_outbox):
-    client.app.state.settings.auth_2fa_enabled = True
-    password, _ = seed_account("two_factor_student")
-    payload = {"identifier": "two_factor_student", "password": password}
+# --- login: second step ------------------------------------------------------------------
 
-    first = client.post("/api/v1/auth/login", headers=auth_headers, json=payload)
-    assert first.status_code == 200
-    assert first.json()["status"] == "2fa_required"
-    assert first.json()["expires_in"] == 600
+
+@pytest.fixture
+def two_factor(client, seed_account):
+    client.app.state.settings = client.app.state.settings.model_copy(update={"auth_2fa_enabled": True})
+    password, _ = seed_account("second_factor")
+    return password
+
+
+def start_login(client, password, identifier="second_factor"):
+    return post(client, "/login", {"identifier": identifier, "password": password})
+
+
+def test_login_with_second_factor_issues_no_session_until_the_code_is_confirmed(client, mail, two_factor):
+    response = start_login(client, two_factor)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "2fa_required" and body["expires_in"] == 600 and body["challenge_id"]
+    assert set(body) == {"status", "challenge_id", "expires_in"}
     assert "sid" not in client.cookies
-    challenge_id = first.json()["challenge_id"]
-    code = extract_code(mail_outbox.messages[0])
+    assert client.get(f"{API}/me").status_code == 401
+    assert [(n, to, p) for n, to, p, _ in mail.sent] == [
+        ("login_code", "second_factor@example.ru", {"code": mail.codes("login_code")[0], "ttl_minutes": 10}),
+    ]
+    assert mail.sent[0][3] == "security"
 
-    wrong = client.post(
-        "/api/v1/auth/login/verify",
-        headers=auth_headers,
-        json={"challenge_id": challenge_id, "code": "000000", "trust_device": False},
-    )
-    assert wrong.status_code == 400
-    assert wrong.json()["error"]["code"] == "CODE_INVALID"
+    row = challenge_row(client, LoginChallenge, body["challenge_id"], LOGIN)
+    code = last_code(mail, "login_code")
+    assert row.code_hmac == code_digest(client.app.state.settings, LOGIN, row.id_hmac, code)
 
-    verified = client.post(
-        "/api/v1/auth/login/verify",
-        headers=auth_headers,
-        json={"challenge_id": challenge_id, "code": code, "trust_device": True},
-    )
-    assert verified.status_code == 200
-    assert verified.json()["status"] == "authenticated"
-    assert verified.json()["user"]["username"] == "two_factor_student"
-    assert "sid" in client.cookies
-    assert "td" not in client.cookies
-    assert client.get("/api/v1/auth/me").status_code == 200
-
-    auth_headers["X-CSRF-Token"] = client.cookies["csrf"]
-    reused = client.post(
-        "/api/v1/auth/login/verify",
-        headers=auth_headers,
-        json={"challenge_id": challenge_id, "code": code, "trust_device": False},
-    )
-    assert reused.status_code == 400
-    assert reused.json()["error"]["code"] == "CODE_INVALID"
-
-    assert len(login_challenge_rows(client)) == 1
+    done = post(client, "/login/verify", {"challenge_id": body["challenge_id"], "code": code})
+    assert done.status_code == 200
+    assert done.json()["status"] == "authenticated"
+    assert done.json()["user"]["username"] == "second_factor"
+    assert "sid" in client.cookies and "td" not in client.cookies
+    assert client.get(f"{API}/me").json()["user"]["username"] == "second_factor"
 
 
-def test_admin_login_always_requires_second_factor(client, auth_headers, seed_account, mail_outbox):
-    client.app.state.settings.auth_2fa_enabled = False
-    password, _ = seed_account("admin_candidate")
-
-    async def promote():
-        async with client.app.state.sessionmaker.begin() as session:
-            user = await session.scalar(select(User).where(User.username == "admin_candidate"))
-            user.role = "admin"
-
-    client.portal.call(promote)
-    first = client.post(
-        "/api/v1/auth/login",
-        headers=auth_headers,
-        json={"identifier": "admin_candidate", "password": password},
-    )
-    assert first.status_code == 200
-    assert first.json()["status"] == "2fa_required"
-    code = extract_code(mail_outbox.messages[0])
-
-    verified = client.post(
-        "/api/v1/auth/login/verify",
-        headers=auth_headers,
-        json={"challenge_id": first.json()["challenge_id"], "code": code},
-    )
-    assert verified.status_code == 200
-    assert verified.json()["user"]["role"] == "admin"
+def test_wrong_password_never_creates_a_challenge(client, mail, two_factor):
+    response = start_login(client, two_factor + "x")
+    assert response.status_code == 401
+    assert mail.sent == []
+    assert rows(client, LoginChallenge) == []
 
 
-def test_login_resend_uses_cooldown_and_invalidates_old_code(client, auth_headers, seed_account, mail_outbox):
-    client.app.state.settings.auth_2fa_enabled = True
-    password, _ = seed_account("resend_student")
-    first = client.post(
-        "/api/v1/auth/login",
-        headers=auth_headers,
-        json={"identifier": "resend_student", "password": password},
-    )
-    challenge_id = first.json()["challenge_id"]
-    first_code = extract_code(mail_outbox.messages[0])
+def test_login_code_is_single_use(client, mail, two_factor):
+    challenge = start_login(client, two_factor).json()["challenge_id"]
+    code = last_code(mail, "login_code")
+    assert post(client, "/login/verify", {"challenge_id": challenge, "code": code}).status_code == 200
 
-    too_soon = client.post(
-        "/api/v1/auth/login/resend-code",
-        headers=auth_headers,
-        json={"challenge_id": challenge_id},
-    )
-    assert too_soon.status_code == 429
-    assert too_soon.json()["error"]["code"] == "RESEND_TOO_SOON"
-
-    set_challenge_age(client, seconds=61)
-    resent = client.post(
-        "/api/v1/auth/login/resend-code",
-        headers=auth_headers,
-        json={"challenge_id": challenge_id},
-    )
-    assert resent.status_code == 202
-    second_code = extract_code(mail_outbox.messages[1])
-    assert second_code != first_code
-
-    old_code = client.post(
-        "/api/v1/auth/login/verify",
-        headers=auth_headers,
-        json={"challenge_id": challenge_id, "code": first_code},
-    )
-    assert old_code.status_code == 400
-
-    verified = client.post(
-        "/api/v1/auth/login/verify",
-        headers=auth_headers,
-        json={"challenge_id": challenge_id, "code": second_code},
-    )
-    assert verified.status_code == 200
+    again = post(client, "/login/verify", {"challenge_id": challenge, "code": code})
+    assert again.status_code == 400
+    assert again.json()["error"]["code"] == "CHALLENGE_INVALID"
 
 
-def test_purge_removes_old_pending_accounts(client):
-    async def create_accounts():
-        async with client.app.state.sessionmaker.begin() as session:
-            old_user = User(
-                email_normalized="old_pending@example.ru",
-                username="old_pending",
-                display_name="Old Pending",
-                password_hash="$argon2id$test",
-                status="pending",
-                created_at=utcnow() - timedelta(hours=25),
-            )
-            active_user = User(
-                email_normalized="old_active@example.ru",
-                username="old_active",
-                display_name="Old Active",
-                password_hash="$argon2id$test",
-                status="active",
-                email_verified_at=utcnow(),
-                created_at=utcnow() - timedelta(hours=25),
-            )
-            session.add_all([old_user, active_user])
-            await session.flush()
-            session.add(Consent(
-                user_id=old_user.id,
-                consent_type="pd_processing",
-                document_version="v0.1",
-            ))
-            session.add(EmailVerificationChallenge(
-                id_hmac="a" * 64,
-                user_id=old_user.id,
-                purpose="register",
-                code_hmac="b" * 64,
-                expires_at=utcnow() + timedelta(minutes=10),
-                created_at=utcnow(),
-            ))
+def test_login_code_brute_force_is_locked_after_five_attempts(client, mail, two_factor):
+    challenge = start_login(client, two_factor).json()["challenge_id"]
+    code = last_code(mail, "login_code")
+    for _ in range(5):
+        response = post(client, "/login/verify", {"challenge_id": challenge, "code": wrong_code(code)})
+        assert response.status_code == 400 and response.json()["error"]["code"] == "CODE_INVALID"
+    locked = post(client, "/login/verify", {"challenge_id": challenge, "code": code})
+    assert locked.status_code == 429
+    assert locked.json()["error"]["code"] == "CODE_ATTEMPTS_EXCEEDED"
+    assert "sid" not in client.cookies
 
-    client.portal.call(create_accounts)
-    client.portal.call(purge_auth_data, client.app.state.sessionmaker, client.app.state.settings)
 
-    async def inspect():
-        async with client.app.state.sessionmaker() as session:
-            users = {user.username for user in await session.scalars(select(User))}
-            consents = await session.scalar(select(func.count()).select_from(Consent))
-            challenges = await session.scalar(select(func.count()).select_from(EmailVerificationChallenge))
-            return users, consents, challenges
+def test_expired_login_challenge_is_rejected(client, mail, two_factor):
+    challenge = start_login(client, two_factor).json()["challenge_id"]
+    code = last_code(mail, "login_code")
+    age_challenge(client, LoginChallenge, challenge, LOGIN, expires_at=utcnow() - timedelta(seconds=1))
+    response = post(client, "/login/verify", {"challenge_id": challenge, "code": code})
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "CHALLENGE_INVALID"
+    gone = post(client, "/login/resend-code", {"challenge_id": challenge})
+    assert gone.status_code == 400 and gone.json()["error"]["code"] == "CHALLENGE_INVALID"
 
-    users, consents, challenges = client.portal.call(inspect)
-    assert "old_pending" not in users
-    assert "old_active" in users
-    assert consents == 0
-    assert challenges == 0
+
+def test_unknown_login_challenge_is_rejected(client, mail, two_factor):
+    response = post(client, "/login/verify", {"challenge_id": "q" * 43, "code": "123456"})
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "CHALLENGE_INVALID"
+    assert post(client, "/login/resend-code", {"challenge_id": "q" * 43}).status_code == 400
+
+
+def test_a_new_login_cancels_the_earlier_challenge(client, mail, two_factor):
+    first = start_login(client, two_factor).json()["challenge_id"]
+    first_code = last_code(mail, "login_code")
+    second = start_login(client, two_factor).json()["challenge_id"]
+    assert first != second
+
+    stale = post(client, "/login/verify", {"challenge_id": first, "code": first_code})
+    assert stale.status_code == 400 and stale.json()["error"]["code"] == "CHALLENGE_INVALID"
+    assert post(client, "/login/verify", {
+        "challenge_id": second, "code": last_code(mail, "login_code"),
+    }).status_code == 200
+
+
+def test_login_resend_replaces_the_code(client, mail, two_factor):
+    challenge = start_login(client, two_factor).json()["challenge_id"]
+    old = last_code(mail, "login_code")
+    soon = post(client, "/login/resend-code", {"challenge_id": challenge})
+    assert soon.status_code == 429
+    assert soon.json()["error"]["code"] == "RESEND_TOO_SOON"
+    assert int(soon.headers["retry-after"]) > 0
+
+    make_resendable(client, LoginChallenge, challenge, LOGIN)
+    assert post(client, "/login/resend-code", {"challenge_id": challenge}).status_code == 202
+    new = last_code(mail, "login_code")
+    assert len(mail.codes("login_code")) == 2
+    if new != old:
+        assert post(client, "/login/verify", {"challenge_id": challenge, "code": old}).status_code == 400
+    assert post(client, "/login/verify", {"challenge_id": challenge, "code": new}).status_code == 200
+
+
+def test_login_code_emails_are_limited_per_hour(client, mail, two_factor):
+    for _ in range(5):
+        assert start_login(client, two_factor).status_code == 200
+    blocked = start_login(client, two_factor)
+    assert blocked.status_code == 429
+    assert blocked.json()["error"]["code"] == "RATE_LIMITED"
+    assert int(blocked.headers["retry-after"]) > 0
+    assert len(mail.codes("login_code")) == 5
+
+
+def test_trust_device_flag_creates_device_and_skips_next_2fa(client, mail, two_factor):
+    challenge = start_login(client, two_factor).json()["challenge_id"]
+    response = post(client, "/login/verify", {
+        "challenge_id": challenge, "code": last_code(mail, "login_code"), "trust_device": True,
+    })
+    assert response.status_code == 200
+    assert "td" in client.cookies
+    next_login = start_login(client, two_factor)
+    assert next_login.json()["status"] == "authenticated"
+
+
+def test_admin_always_needs_the_second_factor(client, mail, seed_account):
+    password, _ = seed_account("site_owner")
+
+    async def promote(session):
+        await session.execute(update(User).where(User.username == "site_owner").values(role="admin"))
+    db(client, promote)
+    assert client.app.state.settings.auth_2fa_enabled is False
+    response = post(client, "/login", {"identifier": "site_owner", "password": password})
+    assert response.json()["status"] == "2fa_required"
+    assert "sid" not in client.cookies
+
+
+def test_login_and_register_codes_are_not_interchangeable(client, mail, two_factor):
+    login_challenge = start_login(client, two_factor).json()["challenge_id"]
+    login_code = last_code(mail, "login_code")
+    cross = post(client, "/register/verify-email", {"challenge_id": login_challenge, "code": login_code})
+    assert cross.status_code == 400 and cross.json()["error"]["code"] == "CODE_INVALID"
+
+    email_challenge, _ = register(client, mail)
+    email_code = last_code(mail, "verify_email")
+    cross = post(client, "/login/verify", {"challenge_id": email_challenge, "code": email_code})
+    assert cross.status_code == 400 and cross.json()["error"]["code"] == "CHALLENGE_INVALID"
+    assert post(client, "/login/verify", {"challenge_id": login_challenge, "code": login_code}).status_code == 200
+
+
+def test_account_disabled_between_the_steps_gets_no_session(client, mail, two_factor):
+    challenge = start_login(client, two_factor).json()["challenge_id"]
+    code = last_code(mail, "login_code")
+
+    async def disable(session):
+        await session.execute(update(User).where(User.username == "second_factor").values(status="disabled"))
+    db(client, disable)
+    response = post(client, "/login/verify", {"challenge_id": challenge, "code": code})
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "CHALLENGE_INVALID"
+    assert "sid" not in client.cookies
+    assert rows(client, ServerSession) == []
+
+
+def test_login_codes_never_reach_the_logs(client, mail, two_factor, caplog):
+    with caplog.at_level(logging.DEBUG):
+        challenge = start_login(client, two_factor).json()["challenge_id"]
+        code = last_code(mail, "login_code")
+        post(client, "/login/verify", {"challenge_id": challenge, "code": wrong_code(code)})
+        post(client, "/login/verify", {"challenge_id": challenge, "code": code})
+    for secret in (code, challenge, two_factor):
+        assert secret not in caplog.text
+    assert "auth.2fa_failed" in caplog.text
+
+
+def test_without_the_flag_a_normal_user_logs_in_directly(client, mail, seed_account):
+    password, _ = seed_account("plain_student")
+    response = post(client, "/login", {"identifier": "plain_student", "password": password})
+    assert response.json()["status"] == "authenticated"
+    assert mail.sent == []

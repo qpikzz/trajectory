@@ -4,12 +4,12 @@
     "chat": "聊天",
     "storage": "存储",
     "notes": "笔记",
-    "plan": "计划",
+    "plan": "日程",
     "schedule": "日程",
     "import": "导入课程",
     "subjects": "科目",
     "knowledgeCheck": "知识检查",
-    "progress": "进度",
+    "progress": "统计",
     "achievements": "成就",
     "shop": "商店",
     "profile": "个人资料",
@@ -29,6 +29,7 @@
     "content": "区块内容"
   },
   "nav": {
+    "subjects": "科目",
     "resize": "调整导航宽度",
     "resizeHint": "拖动以调整宽度，双击可重置。",
     "collapsed": "导航已收起",
@@ -42,6 +43,45 @@
     "newNote": "新建笔记",
     "newChat": "新建聊天"
   },
+  "sidebar": {
+    "tabs": {
+      "label": "导航模式",
+      "elements": "项目",
+      "storage": "存储",
+      "chats": "聊天",
+      "search": "搜索"
+    },
+    "storage": {
+      "newNote": "新建笔记",
+      "newFolder": "新建文件夹",
+      "upload": "上传文件",
+      "loading": "正在加载存储",
+      "error": "无法加载存储",
+      "retry": "重试",
+      "empty": "存储为空",
+      "expand": "展开文件夹",
+      "collapse": "收起文件夹"
+    },
+    "chats": {
+      "title": "我的聊天",
+      "loading": "正在加载聊天",
+      "error": "无法加载聊天",
+      "retry": "重试",
+      "empty": "还没有个人聊天。打开导师聊天。",
+      "open": "打开聊天"
+    },
+    "search": {
+      "label": "搜索应用",
+      "placeholder": "分区、笔记和聊天",
+      "hint": "请输入至少两个字符。",
+      "loading": "正在搜索…",
+      "empty": "未找到结果。",
+      "error": "搜索暂时不可用。",
+      "notes": "笔记",
+      "chats": "聊天",
+      "catalog": "分区"
+    }
+  },
   "tabs": {
     "limit_reached": "已达到最多 12 个标签页。请关闭一个标签页。",
     "close": "关闭标签页 {name}"
@@ -52,6 +92,8 @@
     "logout": "退出"
   },
   "offline": {
+    "title": "网络连接已断开",
+    "description": "请检查网络连接，然后重试。",
     "unavailable": "该操作需要网络连接。"
   },
   "errors": {
