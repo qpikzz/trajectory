@@ -624,6 +624,8 @@ async def complete(session: AsyncSession, settings: Settings, user_id: str) -> d
     await _classify_fallback(session, user_id, answers, now)
     await session.flush()
     await sync_onboarding_files(session, user_id, settings.app_default_locale)
+    from . import chats
+    await chats.ensure_mentor_chat(session, user_id, settings.app_default_locale)
     return {"status": "completed", "onboarding_completed_at": _iso(now)}
 
 

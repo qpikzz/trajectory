@@ -21,8 +21,30 @@ from ..mentor_safety import local_reply, log_event, screen_input, screen_output
 from ..models import utcnow
 from ..agent_models import AgentPersonalization
 from ..onboarding_models import StudentProfile
+from ..schedule_models import Deadline, Subject
 from .onboarding import summary
 from . import agent_tools, rag
+
+
+PLAN_REQUEST_MARKERS = (
+    "составь план", "сделай план", "план на", "расписание на", "спланируй",
+    "make a plan", "build a plan", "plan my", "schedule my", "制定计划", "做个计划",
+)
+DO_FOR_ME_MARKERS = (
+    "сделай всё за меня", "сделай все за меня", "реши за меня", "напиши за меня",
+    "do everything for me", "solve it for me", "do my homework", "write it for me",
+    "帮我做完", "替我写",
+)
+
+
+async def _plan_inputs(session: AsyncSession, user_id: str) -> tuple[bool, bool]:
+    subjects = await session.scalar(
+        select(func.count(Subject.id)).where(Subject.user_id == user_id)
+    )
+    deadlines = await session.scalar(
+        select(func.count(Deadline.id)).where(Deadline.user_id == user_id)
+    )
+    return bool(subjects), bool(deadlines)
 
 
 @dataclass(frozen=True, repr=False)
@@ -252,6 +274,19 @@ async def send_message(
             session, chat, content, local_reply(action, locale, settings.chat_crisis_contacts),
         )
         return user_message, assistant_message, None
+    lowered = content.casefold()
+    if any(marker in lowered for marker in DO_FOR_ME_MARKERS):
+        user_message, assistant_message = await save_exchange(
+            session, chat, content, TEXT[locale]["quality_policy"],
+        )
+        return user_message, assistant_message, None
+    if any(marker in lowered for marker in PLAN_REQUEST_MARKERS):
+        has_subjects, has_deadlines = await _plan_inputs(session, chat.user_id)
+        if not has_subjects or not has_deadlines:
+            user_message, assistant_message = await save_exchange(
+                session, chat, content, TEXT[locale]["plan_questions"],
+            )
+            return user_message, assistant_message, None
     if provider is None:
         raise ApiError(502, "LLM_PROVIDER_UNAVAILABLE", "llm.provider_unavailable")
 
