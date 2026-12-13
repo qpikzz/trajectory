@@ -1,10 +1,12 @@
-﻿import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTabs } from '../../app/useTabs'
 import { useI18n } from '../../i18n/useI18n'
 import { useRouter } from '../../router/useRouter'
 import { normalizePath } from '../../router/location'
 import { noteIdFromPath } from '../../pages/app/note-path'
 import { NotePage } from '../../pages/app/NotePage'
+import { GuideExperience } from '../../pages/guide/GuideExperience'
+import { notifyGuideEvidence } from '../../pages/guide/guide-api'
 import { useToast } from '../ui/useToast'
 import { AppHeader } from './AppHeader'
 import { MobileNavDrawer } from './MobileNavDrawer'
@@ -50,6 +52,7 @@ export function AppShell({ children }: AppShellProps) {
   }, [])
 
   const refreshNotes = (update?: { noteId: string; title: string }) => {
+    notifyGuideEvidence()
     if (update) {
       setNoteTitles((previous) =>
         previous[update.noteId] === update.title
@@ -137,7 +140,7 @@ export function AppShell({ children }: AppShellProps) {
   }, [openSearch])
 
   return (
-    <div className="safe-viewport relative min-h-dvh bg-bg-base text-ink">
+    <div data-guide-shell className="safe-viewport relative min-h-dvh bg-bg-base text-ink">
       <a
         href="#main-content"
         className="focus-ring sr-only rounded-sm bg-surface px-4 py-2 type-button focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10"
@@ -172,9 +175,12 @@ export function AppShell({ children }: AppShellProps) {
             className="min-w-0 flex-1 px-5 py-6 md:px-6 md:py-8 lg:px-8"
           >
             <div className="mx-auto max-w-dashboard">
-              {typeof children === 'function'
-                ? children({ openTab: tabs.openTab, refreshNotes, storageRevision })
-                : children}
+              <GuideExperience pathname={pathname} onNavigate={handleNavigate} />
+              <div data-guide-section={pathname === '/settings' ? undefined : pathname}>
+                {typeof children === 'function'
+                  ? children({ openTab: tabs.openTab, refreshNotes, storageRevision })
+                  : children}
+              </div>
               {tabs.tabs.map((tab) => {
                 const noteId = noteIdFromPath(tab.path)
                 return noteId ? (
