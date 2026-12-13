@@ -91,7 +91,11 @@ async def consume(session, settings, token: str):
         raise not_found("storage.not_found")
     await set_database_owner(session, link.user_id)
     await lock_owner(session, link.user_id)
-    await session.refresh(link)
+    if await session.scalar(select(User.status).where(User.id == link.user_id)) != "active":
+        raise not_found("storage.not_found")
+    link = await session.get(StorageExportLink, digest, populate_existing=True)
+    if link is None:
+        raise not_found("storage.not_found")
     now = utcnow()
     if as_utc(link.expires_at) <= now:
         raise failure(410, "EXPORT_LINK_EXPIRED")
@@ -158,10 +162,15 @@ async def run_one(sessionmaker, settings, owner: str) -> None:
     try:
         async with sessionmaker.begin() as session:
             await set_database_owner(session, owner)
+            await lock_owner(session, owner)
             job = await session.scalar(select(StorageExport).where(
                 StorageExport.id == job_id, StorageExport.user_id == owner, StorageExport.lease_id == lease,
             ).with_for_update())
-            if job is not None and as_utc(job.expires_at) > utcnow():
+            if (job is not None and job.status == "queued" and job.lease_until
+                    and as_utc(job.lease_until) > utcnow() and as_utc(job.expires_at) > utcnow()):
+                active = await session.scalar(select(User.status).where(User.id == owner)) == "active"
+                if not active:
+                    failure_code, size = "EXPORT_FAILED", None
                 if failure_code is None:
                     temp.replace(target)
                 job.status = "failed" if failure_code else "ready"
@@ -177,9 +186,16 @@ async def expire_jobs(sessionmaker, settings, owner: str) -> None:
     async with sessionmaker.begin() as session:
         await set_database_owner(session, owner)
         now = utcnow()
+        due = (await session.scalars(select(StorageExport.id).where(
+            StorageExport.user_id == owner, StorageExport.expires_at <= now,
+            StorageExport.status != "expired",
+        ).limit(25))).all()
+        if due:
+            await lock_owner(session, owner)
         expired = (await session.scalars(select(StorageExport).where(
-            StorageExport.user_id == owner, StorageExport.expires_at <= now, StorageExport.status != "expired",
-        ).limit(25).with_for_update())).all()
+            StorageExport.user_id == owner, StorageExport.id.in_(due), StorageExport.expires_at <= now,
+            StorageExport.status != "expired",
+        ).with_for_update())).all() if due else ()
         for job in expired:
             export_path(settings, job.id).unlink(missing_ok=True)
             job.status = "expired"

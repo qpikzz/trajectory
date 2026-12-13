@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Path, Request
 from fastapi.responses import StreamingResponse
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
 from ..config import Settings
@@ -73,7 +74,7 @@ async def download(
             while chunk := source.read(128 * 1024):
                 yield chunk
 
-    return StreamingResponse(stream(), media_type="application/zip", headers={
+    return StreamingResponse(stream(), media_type="application/zip", background=BackgroundTask(source.close), headers={
         "Content-Disposition": 'attachment; filename="trajectory-export.zip"',
         "Content-Length": str(size), "X-Content-Type-Options": "nosniff",
         "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",

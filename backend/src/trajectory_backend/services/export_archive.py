@@ -94,6 +94,8 @@ class Archive:
 
 async def build(session, settings, owner: str, path: Path, limit: int) -> int:
     user = await session.get(User, owner)
+    if user is None or user.status != "active":
+        raise ValueError("export owner is unavailable")
     profile = await session.get(UserProfile, owner)
     nodes = {
         row.id: row for row in (await session.scalars(select(StorageNode).where(
@@ -104,7 +106,7 @@ async def build(session, settings, owner: str, path: Path, limit: int) -> int:
     archive = Archive(path, limit)
     try:
         notes = await session.stream_scalars(select(Note).where(
-            Note.user_id == owner, Note.deleted_at.is_(None),
+            Note.user_id == owner, Note.deleted_at.is_(None), Note.storage_node_id.in_(nodes),
         ).order_by(Note.id))
         async for note in notes:
             node = nodes[note.storage_node_id]

@@ -161,6 +161,15 @@ def test_zip_password_owner_scope_and_one_time_link(client, seed_account, auth_b
         assert zipped.read(notes[0]) == b"My course notes"
         assert any(name.startswith("documents/") for name in zipped.namelist())
 
+    pending_link = issue()
+
+    async def disable_owner():
+        async with client.app.state.sessionmaker.begin() as session:
+            await session.execute(update(User).where(User.id == USER_A).values(status="disabled"))
+
+    client.portal.call(disable_owner)
+    assert client.get(pending_link).status_code == 404
+
 
 def test_oversized_export_is_failed_without_download(client, auth_a, csrf_headers):
     client.app.state.settings.storage_export_max_bytes = 16
