@@ -63,3 +63,69 @@ def test_logout_all_revokes_other_sessions(client, seed_account, csrf_headers):
     assert client.post("/api/v1/auth/logout-all", cookies=other, headers=csrf_headers).status_code == 204
     assert client.get(SESSIONS, cookies=cookies).status_code == 401
     assert client.get(SESSIONS, cookies=other).status_code == 401
+
+
+def test_email_change_requires_both_codes_and_preserves_current_session(client, mail, seed_account, csrf_headers):
+    password, token = seed_account("change_owner", with_session=True)
+    cookies = {"sid": token, "csrf": csrf_headers["X-CSRF-Token"]}
+    login = client.post("/api/v1/auth/login", headers=csrf_headers, cookies={"csrf": cookies["csrf"]}, json={
+        "identifier": "change_owner", "password": password,
+    })
+    other = {"sid": login.cookies["sid"]}
+    client.cookies.clear()
+    url = "/api/v1/settings/email-change"
+    start = client.post(url, cookies=cookies, headers=csrf_headers, json={
+        "current_password": password, "new_email": "updated@example.ru",
+    })
+    assert start.status_code == 202, start.text
+    old_code = mail.codes("email_change_code", "change_owner@example.ru")[0]
+    new_code = mail.codes("email_change_code", "updated@example.ru")[0]
+    payload = {"change_id": start.json()["change_id"], "old_email_code": old_code, "new_email_code": new_code}
+    wrong = client.post(url + "/confirm", cookies=cookies, headers=csrf_headers, json={
+        **payload, "new_email_code": old_code,
+    })
+    assert wrong.status_code == 400
+    assert client.get(SESSIONS, cookies=other).status_code == 200
+    changed = client.post(url + "/confirm", cookies=cookies, headers=csrf_headers, json=payload)
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["status"] == "email_changed"
+    assert client.get(SESSIONS, cookies=cookies).status_code == 200
+    assert client.get(SESSIONS, cookies=other).status_code == 401
+    assert client.post(url + "/confirm", cookies=cookies, headers=csrf_headers, json=payload).status_code == 400
+    assert {to for template, to, _, _ in mail.sent if template == "email_changed"} == {
+        "change_owner@example.ru", "updated@example.ru",
+    }
+
+
+def test_email_change_attempt_limit_and_expiry(client, mail, seed_account, csrf_headers):
+    from datetime import timedelta
+
+    from trajectory_backend.models import utcnow
+    from trajectory_backend.settings_models import EmailChangeChallenge
+
+    password, token = seed_account("expiring_owner", USER_A, with_session=True)
+    cookies = {"sid": token, "csrf": csrf_headers["X-CSRF-Token"]}
+    url = "/api/v1/settings/email-change"
+    start = client.post(url, cookies=cookies, headers=csrf_headers, json={
+        "current_password": password, "new_email": "updated@example.ru",
+    }).json()
+    old_code, new_code = mail.codes("email_change_code")
+    valid = {"change_id": start["change_id"], "old_email_code": old_code, "new_email_code": new_code}
+    for _ in range(4):
+        assert client.post(url + "/confirm", cookies=cookies, headers=csrf_headers, json={
+            **valid, "old_email_code": new_code,
+        }).status_code == 400
+    locked = client.post(url + "/confirm", cookies=cookies, headers=csrf_headers, json={
+        **valid, "old_email_code": new_code,
+    })
+    assert locked.status_code == 429
+    assert locked.json()["error"]["code"] == "CODE_ATTEMPTS_EXCEEDED"
+    assert client.post(url + "/confirm", cookies=cookies, headers=csrf_headers, json=valid).status_code == 429
+
+    async def expire():
+        async with client.app.state.sessionmaker.begin() as session:
+            row = await session.get(EmailChangeChallenge, USER_A)
+            row.expires_at = utcnow() - timedelta(seconds=1)
+
+    client.portal.call(expire)
+    assert client.post(url + "/confirm", cookies=cookies, headers=csrf_headers, json=valid).status_code == 410

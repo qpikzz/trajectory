@@ -1,7 +1,8 @@
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from starlette.concurrency import run_in_threadpool
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,9 +11,10 @@ from ..config import Settings
 from ..db import insert_with_conflict_handling
 from ..deps import get_session, get_settings, require_csrf
 from ..models import utcnow
-from ..services import onboarding, sessions
-from ..services.auth_rate import rate_limit
-from ..services.auth_validation import auth_error
+from ..services import accounts, email_change, onboarding, sessions, verification
+from ..services.auth_rate import rate_limit, subject_ip
+from ..services.auth_validation import auth_error, normalize_email
+from ..services.mail import mask_email
 from ..services.verification import as_utc
 from ..settings_models import UserSettings
 
@@ -78,3 +80,59 @@ async def patch_settings(
     if preferences:
         await onboarding.update_user_preferences(session, user.id, preferences)
     return await settings_payload(session, user)
+
+
+class EmailChangeStart(AuthRequest):
+    new_email: str = Field(max_length=254)
+    current_password: str = Field(max_length=128, repr=False)
+
+
+class EmailChangeConfirm(AuthRequest):
+    change_id: str = Field(min_length=1, max_length=128, repr=False)
+    old_email_code: str = Field(pattern=r"^[0-9]{6}$", repr=False)
+    new_email_code: str = Field(pattern=r"^[0-9]{6}$", repr=False)
+
+
+@router.post("/email-change", status_code=202, dependencies=[Depends(require_csrf)])
+async def start_email_change(
+    payload: EmailChangeStart,
+    request: Request,
+    tasks: BackgroundTasks,
+    session: AsyncSession = Depends(get_session, scope="function"),
+    config: Settings = Depends(get_settings),
+) -> dict:
+    _, user = await sessions.active_session(request, session, touch=False)
+    await rate_limit(request, "email.change.start", user.id, config.rate_email_change, 3600)
+    valid = await run_in_threadpool(
+        accounts.verify_password, request.app.state.password_hasher, user.password_hash, payload.current_password,
+    )
+    if not valid:
+        raise auth_error(400, "INVALID_CREDENTIALS")
+    if user.email_verified_at is None:
+        raise auth_error(409, "EMAIL_CHANGE_REQUIRES_VERIFIED_EMAIL")
+    new_email = normalize_email(payload.new_email)
+    if new_email == user.email_normalized:
+        raise auth_error(422, "EMAIL_INVALID")
+
+    change_id, mail = await email_change.start(session, config, user, new_email)
+    for job in mail:
+        tasks.add_task(verification.deliver, request.app.state.mail_sender, job)
+    return {"change_id": change_id, "expires_in": email_change.TTL}
+
+
+@router.post("/email-change/confirm", dependencies=[Depends(require_csrf)])
+async def confirm_email_change(
+    payload: EmailChangeConfirm,
+    request: Request,
+    tasks: BackgroundTasks,
+    session: AsyncSession = Depends(get_session, scope="function"),
+    config: Settings = Depends(get_settings),
+) -> dict:
+    current, user = await sessions.active_session(request, session, touch=False)
+    await rate_limit(request, "code.verify.ip.hour", subject_ip(request), config.rate_code_verify, 3600)
+    email, mail = await email_change.confirm(
+        session, config, user.id, current.id, payload.change_id, payload.old_email_code, payload.new_email_code,
+    )
+    for job in mail:
+        tasks.add_task(verification.deliver, request.app.state.mail_sender, job)
+    return {"status": "email_changed", "email_masked": mask_email(email)}
