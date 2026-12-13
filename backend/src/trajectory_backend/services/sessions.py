@@ -15,6 +15,7 @@ from ..db import set_database_owner
 from ..errors import ApiError
 from ..models import utcnow
 from .auth_rate import subject_ip
+from .accounts import SIGNUP_ADDRESS_SUFFIX
 
 SESSION_TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 
@@ -122,7 +123,10 @@ async def active_session(
         ),
     )
     if not settings.allows_test_registration(subject_ip(request)):
-        query = query.where(User.email_verified_at.is_not(None))
+        query = query.where(or_(
+            User.email_verified_at.is_not(None),
+            and_(User.role == "user", User.email_normalized.endswith(SIGNUP_ADDRESS_SUFFIX)),
+        ))
     match = (await lookup_session_token(session, digest, query)).one_or_none()
     if match is None:
         raise unauthorized
