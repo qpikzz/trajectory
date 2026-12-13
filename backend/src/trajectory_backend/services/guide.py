@@ -86,7 +86,7 @@ async def sync_domain_evidence(session: AsyncSession, row: GuideProgress) -> Non
         return
     confirmed = await events(session, row.user_id)
     if "mentor_chat" not in confirmed or "first_message" not in confirmed:
-        chat_id = await session.scalar(select(Chat.id).where(Chat.user_id == row.user_id))
+        chat_id = await session.scalar(select(Chat.id).where(Chat.user_id == row.user_id, Chat.kind == "mentor"))
         if chat_id and "mentor_chat" not in confirmed:
             await record(session, row, "mentor_chat", chat_id, "mentor_chat")
         if chat_id and "first_message" not in confirmed:
