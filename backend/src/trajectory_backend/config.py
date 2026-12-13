@@ -16,8 +16,18 @@ class Settings(BaseSettings):
     allowed_origins: list[str] = []
 
     auth_hmac_key: SecretStr = SecretStr("")
-    auth_2fa_enabled: bool = False
+    auth_code_hmac_key: SecretStr = SecretStr("")
+    auth_2fa_enabled: bool = True
     auth_enable_test_registration: bool = False
+    auth_code_length: PositiveInt = 6
+    auth_code_ttl_min: PositiveInt = 10
+    auth_code_max_attempts: PositiveInt = 5
+    auth_code_resend_seconds: PositiveInt = 60
+    auth_code_max_per_hour: PositiveInt = 5
+    auth_pending_ttl_hours: PositiveInt = 24
+    auth_login_challenge_ttl_min: PositiveInt = 10
+    rate_code_verify: PositiveInt = 20
+    rate_code_send: PositiveInt = 5
     auth_session_idle_days: int = 7
     auth_session_absolute_days: int = 30
     auth_admin_idle_min: int = 30

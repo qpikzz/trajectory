@@ -71,6 +71,7 @@ def test_test_registration_creates_a_local_account_without_consent_records(tmp_p
     settings = Settings(
         database_url=f"sqlite+aiosqlite:///{tmp_path / 'registration.db'}",
         auth_enable_test_registration=True,
+        auth_2fa_enabled=True,
         argon2_memory_kib=1024,
     )
     with TestClient(create_app(settings), client=("127.0.0.1", 50000)) as client:
@@ -123,6 +124,7 @@ def test_test_registration_account_survives_backend_restart(tmp_path):
     settings = Settings(
         database_url=f"sqlite+aiosqlite:///{database}",
         auth_enable_test_registration=True,
+        auth_2fa_enabled=False,
         argon2_memory_kib=1024,
     )
     password = strong_password()

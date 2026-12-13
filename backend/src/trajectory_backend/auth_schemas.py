@@ -29,3 +29,16 @@ class RegisterRequest(AuthRequest):
 class LoginRequest(AuthRequest):
     identifier: str = Field(max_length=254, repr=False)
     password: str = Field(max_length=128, repr=False)
+
+
+class CodeVerifyRequest(AuthRequest):
+    challenge_id: str = Field(min_length=16, max_length=128, repr=False)
+    code: str = Field(min_length=1, max_length=32, repr=False)
+
+
+class LoginVerifyRequest(CodeVerifyRequest):
+    trust_device: bool = False
+
+
+class ResendCodeRequest(AuthRequest):
+    challenge_id: str = Field(min_length=16, max_length=128, repr=False)

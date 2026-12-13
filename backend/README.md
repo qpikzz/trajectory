@@ -40,8 +40,14 @@ uv run pytest -q
 | `APP_ENV` | `dev` или `production`; влияет на имена cookie | `dev` |
 | `DATABASE_URL` | SQLAlchemy URL; `postgresql://` автоматически превращается в `postgresql+asyncpg://` | `sqlite+aiosqlite:///./trajectory.db` |
 | `AUTH_HMAC_KEY` | Ключ хеширования возрастных допусков, идентификаторов подтверждения и субъектов лимитов | случайный при старте в dev |
-| `AUTH_2FA_ENABLED` | Требовать второй фактор при входе обычного пользователя | `false` до BE-08-04-006 |
-| `AUTH_ENABLE_TEST_REGISTRATION` | Тестовая регистрация при `APP_ENV=dev` (включена в `compose.yaml`). Профиль доступен для входа сразу, записи согласий и подтверждения почты отсутствуют | `false` |
+| `AUTH_CODE_HMAC_KEY` | Отдельный ключ HMAC для 6-значных кодов; при пустом значении используется `AUTH_HMAC_KEY` | пусто |
+| `AUTH_2FA_ENABLED` | Требовать второй фактор при входе обычного пользователя | `true` |
+| `AUTH_ENABLE_TEST_REGISTRATION` | Тестовая регистрация при `APP_ENV=dev` (включена в `compose.yaml`). Профиль доступен для входа сразу, записи согласий и подтверждения почты отсутствуют; такие аккаунты не требуют 2FA | `false` |
+| `AUTH_CODE_LENGTH`, `AUTH_CODE_TTL_MIN` | Длина кода и срок действия | 6 / 10 минут |
+| `AUTH_CODE_MAX_ATTEMPTS`, `AUTH_CODE_RESEND_SECONDS` | Попытки ввода и пауза перед повторной отправкой | 5 / 60 секунд |
+| `AUTH_CODE_MAX_PER_HOUR`, `AUTH_PENDING_TTL_HOURS` | Лимит кодов в час и срок жизни pending-аккаунта | 5 / 24 часа |
+| `AUTH_LOGIN_CHALLENGE_TTL_MIN` | Срок действия login_challenge | 10 минут |
+| `RATE_CODE_VERIFY`, `RATE_CODE_SEND` | Проверок кода в час на IP и отправок кода в час на адрес | 20 / 5 |
 | `AUTH_PD_DOCUMENT_VERSION`, `AUTH_TERMS_DOCUMENT_VERSION`, `AUTH_AI_PROVIDER_DOCUMENT_VERSION` | Версии согласий, принимаемые при регистрации | `v0.1` / `v0.1` / отсутствует |
 | `AUTH_SESSION_IDLE_DAYS`, `AUTH_SESSION_ABSOLUTE_DAYS` | Срок неактивности и общий срок сессии | 7 / 30 суток |
 | `ALLOWED_ORIGINS` | JSON-массив разрешённых Origin для CORS/CSRF | пусто |
@@ -127,8 +133,19 @@ DNS-чек-лист — в `openspec/work/ops/mail.md`.
 - `GET /api/v1/auth/csrf` выдаёт токен и cookie. Изменяющие запросы должны
   передавать токен в `X-CSRF-Token` и доверенный `Origin` или `Referer`.
 - `POST /api/v1/auth/age-check`, `POST /api/v1/auth/register`,
+  `POST /api/v1/auth/register/verify-email`,
+  `POST /api/v1/auth/register/resend-code`,
   `GET /api/v1/auth/username-availability`, `POST /api/v1/auth/login`,
+  `POST /api/v1/auth/login/verify`, `POST /api/v1/auth/login/resend-code`,
   `GET /api/v1/auth/me` и `POST /api/v1/auth/logout`.
+- Регистрация создаёт `pending`-аккаунт и отправляет 6-значный код; код хранится
+  только как HMAC-SHA256, действует 10 минут, имеет 5 попыток и одноразовый.
+  Подтверждение активирует аккаунт, pending-аккаунты старше 24 часов удаляются
+  фоновой задачей.
+- При `AUTH_2FA_ENABLED=true` (по умолчанию) и для admin вход после пароля
+  возвращает `2fa_required`; код проверяется через `/auth/login/verify`.
+  `trust_device` принимается по контракту, но доверенные устройства в MVP не
+  создаются.
 - `GET /api/v1/onboarding/catalogs` (ETag, `304`) и справочник 26 областей
   интересов, типов «Кто ты», времени, состояния учёбы и тона.
 - `GET /api/v1/onboarding/state`, `PUT /api/v1/onboarding/answers`,
@@ -172,8 +189,11 @@ DNS-чек-лист — в `openspec/work/ops/mail.md`.
   `onboarding_clarification` в этот блок не входят: цель предлагается
   вручную, уточнения и классификация через GigaChat будут добавлены позже.
   До этого тип студента всегда получает `source=fallback`.
-- Новые пользователи остаются в `pending` до подтверждения почты из BE-08-04-006.
-  До этой задачи вход с обязательным вторым фактором возвращает `503`.
+- Новые пользователи остаются в `pending` до подтверждения почты. Неподтверждённые
+  аккаунты удаляются фоновой задачей раз в час после 24 часов жизни.
 - Прод-провайдер, домен отправки и DNS-записи не утверждены; реализован только
   универсальный SMTP-конфиг. Постоянная очередь повторной доставки отложенных
   писем не реализована: `deferred` журналируется и не повторяется автоматически.
+- Доверенные устройства и список сессий не входят в MVP: поле `trust_device`
+  принимается, но cookie `__Host-td` не выдаётся. 2FA-код для обычного
+  пользователя отправляется при каждом входе.

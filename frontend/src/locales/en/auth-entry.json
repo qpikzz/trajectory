@@ -59,6 +59,19 @@
       "documentsUnavailable": "The required documents are unavailable. Registration is currently closed.",
       "pendingMessage": "You can sign in once your email address is verified."
     },
+    "codeEntry": {
+      "title": "Enter the code",
+      "verifyTitle": "Verify your email",
+      "loginTitle": "Confirm sign-in",
+      "hint": "We sent a 6-digit code to {email}",
+      "label": "Code from the email",
+      "submit": "Confirm",
+      "resend": "Resend the code",
+      "resendIn": "Resend in {seconds}s",
+      "sent": "The code has been resent",
+      "verified": "Email verified",
+      "trustDevice": "Trust this device for 30 days"
+    },
     "legal": {
       "privacy": "Privacy policy",
       "terms": "Terms of service",
@@ -87,6 +100,10 @@
       "consent_version_outdated": "The documents have changed. Please review and accept them again",
       "invalid_credentials": "Incorrect username, email address, or password",
       "login_locked": "Too many attempts. Try again later",
+      "code_invalid": "The code is incorrect or has expired",
+      "code_attempts_exceeded": "Too many attempts. Request a new code",
+      "resend_too_soon": "The code has already been sent. Try again in 60 seconds",
+      "challenge_invalid": "The verification session has expired. Start again",
       "rate_limited": "Too many requests. Try again later",
       "auth_2fa_unavailable": "Sign-in verification is temporarily unavailable",
       "unavailable": "The service is temporarily unavailable. Try again later",

@@ -4,6 +4,7 @@ import logging
 import secrets
 import time
 import unicodedata
+from dataclasses import dataclass
 from datetime import timedelta
 
 from argon2 import PasswordHasher, Type
@@ -13,12 +14,13 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from ..auth_models import AgeVerificationToken, Consent, EmailVerificationChallenge, User
+from ..auth_models import AgeVerificationToken, Consent, User
 from ..auth_schemas import RegisterRequest
 from ..config import Settings
 from ..db import insert_with_conflict_handling
 from ..errors import ApiError
 from ..models import new_id, utcnow
+from .auth_challenges import issue_email_challenge
 from .auth_rate import attempt_state, auth_digest, fail_attempt, subject_ip
 from .auth_validation import (
     auth_error,
@@ -30,8 +32,15 @@ from .auth_validation import (
 )
 
 AGE_TOKEN_TTL = 15 * 60
-EMAIL_CHALLENGE_TTL = 10 * 60
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class RegistrationResult:
+    challenge_id: str
+    mail_template: str | None = None
+    mail_to: str | None = None
+    mail_payload: dict[str, str | int] | None = None
 
 
 def password_hasher(settings: Settings) -> PasswordHasher:
@@ -92,12 +101,14 @@ async def register_account(
     hasher: PasswordHasher,
     payload: RegisterRequest,
     email: str,
-) -> str:
+    *,
+    ip_truncated: str = "",
+    user_agent_hash: str | None = None,
+) -> RegistrationResult:
     if not payload.age_token:
         raise auth_error(403, "AGE_RESTRICTED")
-    challenge = secrets.token_urlsafe(32)
     if payload.honeypot:
-        return challenge
+        return RegistrationResult(secrets.token_urlsafe(32))
 
     username = normalize_username(payload.username)
     if username_reserved(username, settings):
@@ -137,18 +148,49 @@ async def register_account(
             Consent(user_id=user_id, consent_type=kind, document_version=version)
             for kind, version in consents.items()
         )
-        if not payload.test_registration:
-            session.add(EmailVerificationChallenge(
-                id_hmac=auth_digest(settings, "email.challenge", challenge),
-                user_id=user_id,
-                expires_at=now + timedelta(seconds=EMAIL_CHALLENGE_TTL),
-            ))
-    elif await session.scalar(select(User.id).where(User.username == username)):
+        if payload.test_registration:
+            await session.commit()
+            return RegistrationResult(secrets.token_urlsafe(32))
+        challenge_id, code = await issue_email_challenge(
+            session, settings, user_id,
+            ip_truncated=ip_truncated, user_agent_hash=user_agent_hash,
+        )
+        await session.commit()
+        return RegistrationResult(
+            challenge_id,
+            "verify_email",
+            email,
+            {"code": code, "ttl_minutes": settings.auth_code_ttl_min},
+        )
+
+    if await session.scalar(select(User.id).where(User.username == username)):
         raise auth_error(409, "USERNAME_UNAVAILABLE")
-    elif payload.test_registration:
+    if payload.test_registration:
         raise auth_error(409, "EMAIL_UNAVAILABLE")
+
+    existing = await session.scalar(select(User).where(User.email_normalized == email))
+    if existing is not None and existing.status == "pending":
+        challenge_id, code = await issue_email_challenge(
+            session, settings, existing.id,
+            ip_truncated=ip_truncated, user_agent_hash=user_agent_hash,
+        )
+        await session.commit()
+        return RegistrationResult(
+            challenge_id,
+            "verify_email",
+            email,
+            {"code": code, "ttl_minutes": settings.auth_code_ttl_min},
+        )
+
     await session.commit()
-    return challenge
+    if existing is not None and existing.status == "active":
+        return RegistrationResult(
+            secrets.token_urlsafe(32),
+            "registration_attempt",
+            existing.email_normalized,
+            {},
+        )
+    return RegistrationResult(secrets.token_urlsafe(32))
 
 
 async def _find_login_user(session: AsyncSession, identifier: str) -> User | None:

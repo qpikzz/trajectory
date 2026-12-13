@@ -11,6 +11,7 @@ from trajectory_backend.auth_models import (
     AuthRateCounter,
     Consent,
     EmailVerificationChallenge,
+    LoginChallenge,
     ServerSession,
     User,
 )
@@ -35,7 +36,7 @@ from trajectory_backend.onboarding_models import (
 AUTH_TABLES = {
     model.__tablename__
     for model in (
-        User, Consent, AgeVerificationToken, EmailVerificationChallenge,
+        User, Consent, AgeVerificationToken, EmailVerificationChallenge, LoginChallenge,
         AuthAttemptState, AuthRateCounter, ServerSession, AdminBootstrapMarker,
     )
 }

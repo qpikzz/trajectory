@@ -26,6 +26,7 @@ from .routers import schedule as schedule_router
 from .routers import storage as storage_router
 from .routers import weekly_plan as weekly_plan_router
 from .services.accounts import password_hasher
+from .services.auth_maintenance import maintain_auth
 from .services.documents import maintain_documents
 from .services.mail import create_mail_sender
 from .services.onboarding_seed import seed_onboarding
@@ -48,12 +49,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async with sessionmaker.begin() as session:
             await seed_onboarding(session)
         maintenance = asyncio.create_task(maintain_documents(sessionmaker, settings.storage_document_root))
+        auth_maintenance = asyncio.create_task(maintain_auth(sessionmaker, settings))
         try:
             yield
         finally:
             maintenance.cancel()
+            auth_maintenance.cancel()
             with suppress(asyncio.CancelledError):
                 await maintenance
+            with suppress(asyncio.CancelledError):
+                await auth_maintenance
             if onboarding_provider is not None:
                 await onboarding_provider.aclose()
             await engine.dispose()

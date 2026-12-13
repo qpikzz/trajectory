@@ -5,7 +5,7 @@
 - Префикс: `/api/v1`. Формат: JSON, `Content-Type: application/json; charset=utf-8`.
 - Формат ошибки: `{"error": {"code": "CODE", "message": "auth.error.key", "fields": null}}`. `fields` заполняется только при `422`; перевод берётся из locale catalog.
 - Все `POST`, `PUT`, `PATCH`, `DELETE` требуют заголовок `X-CSRF-Token` и проходят проверку `Origin`/`Referer`. Токен выдаёт `GET /api/v1/auth/csrf`.
-- Cookie сессии: `__Host-sid` (в dev — `sid`); cookie CSRF: `__Host-csrf` (в dev — `csrf`); cookie доверенного устройства: `__Host-td` (в dev — `td`).
+- Cookie сессии: `__Host-sid` (в dev — `sid`); cookie CSRF: `__Host-csrf` (в dev — `csrf`). Cookie доверенного устройства `__Host-td` (в dev — `td`) зарезервирована, но в MVP не выдаётся.
 - `user_id` не передаётся клиентом ни в одном запросе; источник — сессия.
 - Схемы запросов: `extra=forbid`; поля `role`, `plan`, `user_id`, `type_id` запрещены.
 - Лимиты — из `security-baseline.md` (ключи `RATE_*`). Превышение — `429 RATE_LIMITED` с `Retry-After`.
@@ -111,22 +111,23 @@
   и username одного аккаунта учитывается вместе.
 - Назначение: шаг 1 входа по паролю.
 - Запрос: `identifier` string (email или username), `password` string.
-- Ответ `200` при неподтверждённом 2FA:
+- Ответ `200`, когда требуется второй фактор (`AUTH_2FA_ENABLED=true` по
+  умолчанию или роль `admin`):
 
 ```json
 {"status": "2fa_required", "challenge_id": "opaque-token", "expires_in": 600}
 ```
 
-- Ответ `200` при валидном доверенном устройстве (только `user`):
+- Ответ `200` без второго фактора (`AUTH_2FA_ENABLED=false` или dev-аккаунт
+  тестовой регистрации):
 
 ```json
 {"status": "authenticated", "user": {"id": "uuid", "username": "ivan", "display_name": "Иван", "role": "user", "plan": "free", "onboarding_completed": false}}
 ```
 
 - Ошибки: `401 INVALID_CREDENTIALS` (всегда один текст), `429 LOGIN_LOCKED`, `429 RATE_LIMITED`, `422 VALIDATION_ERROR`.
-- До BE-08-04-006 обычный активный пользователь при `AUTH_2FA_ENABLED=false`
-  получает ответ `authenticated` после проверки пароля. Если требуется 2FA,
-  ответ `503 AUTH_2FA_UNAVAILABLE` и сессия не создаётся.
+- Код второго фактора отправляется на email; `trust_device` принимается, но
+  доверенные устройства вне MVP, поэтому cookie `__Host-td` не выдаётся.
 
 ## POST /api/v1/auth/login/verify
 
@@ -140,7 +141,7 @@
 | `code` | string | 6 цифр |
 | `trust_device` | boolean | по умолчанию `false`; для admin игнорируется |
 
-- Ответ `200`: та же схема `user`, что выше; `Set-Cookie` сессии, CSRF и (при `trust_device=true` и не admin) `__Host-td`.
+- Ответ `200`: та же схема `user`, что выше; `Set-Cookie` сессии и CSRF. `trust_device` принимается, но `__Host-td` не выдаётся (доверенные устройства вне MVP).
 - Ошибки: `400 CODE_INVALID`, `429 CODE_ATTEMPTS_EXCEEDED`, `400 CHALLENGE_INVALID`, `429 RATE_LIMITED`, `422 VALIDATION_ERROR`.
 
 ## POST /api/v1/auth/login/resend-code

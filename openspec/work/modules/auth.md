@@ -154,6 +154,8 @@
 | `ARGON2_TIME_COST` / `ARGON2_MEMORY_KIB` / `ARGON2_PARALLELISM` | 2 / 19456 / 1 |
 | `ARGON2_HASH_LEN` / `ARGON2_SALT_LEN` | 32 / 16 |
 | `AUTH_PEPPER_ENABLED` | false |
+| `AUTH_2FA_ENABLED` | true |
+| `AUTH_CODE_HMAC_KEY` | пусто; fallback — `AUTH_HMAC_KEY` |
 | `AUTH_CODE_LENGTH` | 6 |
 | `AUTH_CODE_TTL_MIN` | 10 |
 | `AUTH_CODE_MAX_ATTEMPTS` | 5 |
@@ -167,6 +169,7 @@
 | `AUTH_TRUSTED_DEVICE_DAYS` | 30 |
 | `AUTH_LOGIN_FAIL_WINDOW_MIN` / `AUTH_LOGIN_FAIL_THRESHOLD` | 15 / 5 |
 | `AUTH_LOGIN_LOCK_MIN` / `AUTH_LOCK_MULTIPLIER` / `AUTH_LOCK_MAX_MINUTES` | 15 / 2 / 1440 |
+| `RATE_CODE_VERIFY` / `RATE_CODE_SEND` | 20 / 5 |
 | `AUTH_RESET_TOKEN_TTL_MIN` | 15 |
 | `MAIL_DAILY_QUOTA` / `MAIL_WARN_THRESHOLD` | 200 / 150 |
 | `MAIL_PROVIDER` | `mailpit` в dev, `smtp` в prod |
@@ -268,8 +271,18 @@
 - Шаблоны: `verify_email`, `login_code`, `password_reset_code`, `password_changed`, `registration_attempt`. Тексты и HTML лежат в `backend/src/trajectory_backend/locales/{ru,en,zh}/emails.json`; набор ключей одинаков для всех локалей, fallback — `APP_DEFAULT_LOCALE`.
 - Коды подтверждения, входа и восстановления относятся к приоритету `security`; уведомления — к `transactional`. После `MAIL_DAILY_QUOTA` письма `security` продолжают отправляться, `transactional` возвращают `deferred`.
 - Счётчик пишется в `email_delivery_log` с маскированным адресом; при достижении `MAIL_WARN_THRESHOLD` пишется событие `mail.daily_warning`. События `mail.quota_deferred`, `mail.send_failed`, `mail.locale_invalid` не содержат кодов, адресов и текста письма.
-- Отправка выполняется в threadpool вне транзакции регистрации. Генерация кодов и вызов `MailSender` из `register`/`login` подключаются в `BE-08-04-006`.
+- Отправка выполняется в threadpool вне транзакции регистрации.
 - Постоянная очередь повторной доставки отложенных писем не реализована в этом блоке: `deferred` фиксируется событием и не повторяется автоматически.
+
+### Подтверждение почты и 2FA — реализация BE-08-04-006
+
+- `POST /auth/register/verify-email` и `POST /auth/register/resend-code` проверяют и переотправляют код подтверждения. Успех активирует `users.status=active`, заполняет `email_verified_at` и помечает challenge использованным; сессия не создаётся.
+- `POST /auth/login` при `AUTH_2FA_ENABLED=true` (по умолчанию) или для admin создаёт `login_challenge` и возвращает `2fa_required`; `POST /auth/login/verify` проверяет код и создаёт сессию. `POST /auth/login/resend-code` переотправляет код.
+- Код — ровно 6 цифр, TTL 10 минут, 5 попыток, одноразовый; хранится как HMAC-SHA256 с `AUTH_CODE_HMAC_KEY` (fallback `AUTH_HMAC_KEY`), сравнение через `hmac.compare_digest`. Повторная отправка не чаще 60 секунд и не более 5 писем в час на адрес.
+- Повторный ввод использованного challenge даёт `400 CODE_INVALID`; истёкший или отсутствующий challenge — `400 CHALLENGE_INVALID`; после 5 неверных попыток — `429 CODE_ATTEMPTS_EXCEEDED`.
+- Фоновая задача раз в час удаляет pending-аккаунты старше `AUTH_PENDING_TTL_HOURS`, истёкшие challenges и сессии.
+- Dev-аккаунты, созданные тестовой регистрацией, не имеют `email_verified_at` и не требуют 2FA; admin требует 2FA всегда.
+- Доверенные устройства вне MVP: `trust_device` принимается по контракту, но cookie `__Host-td` не выдаётся.
 
 ## Зависимости
 

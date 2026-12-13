@@ -9,6 +9,7 @@ services:
       DATABASE_URL: sqlite+aiosqlite:////var/lib/trajectory/trajectory.db
       APP_ENV: dev
       AUTH_ENABLE_TEST_REGISTRATION: "true"
+      AUTH_2FA_ENABLED: "true"
       MAIL_PROVIDER: mailpit
       MAIL_SMTP_HOST: mailpit
       MAIL_SMTP_PORT: "1025"

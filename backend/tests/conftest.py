@@ -3,6 +3,7 @@ from __future__ import annotations
 import secrets
 import uuid
 from datetime import timedelta
+from email.message import EmailMessage
 
 import pytest
 from fastapi.testclient import TestClient
@@ -18,6 +19,14 @@ USER_A = str(uuid.uuid4())
 USER_B = str(uuid.uuid4())
 
 
+class RecordingTransport:
+    def __init__(self) -> None:
+        self.messages: list[EmailMessage] = []
+
+    def send(self, message: EmailMessage) -> None:
+        self.messages.append(message)
+
+
 @pytest.fixture
 def client(tmp_path):
     settings = Settings(
@@ -25,10 +34,17 @@ def client(tmp_path):
         database_url=f"sqlite+aiosqlite:///{tmp_path / 'test.db'}",
         argon2_memory_kib=1024,
         note_max_bytes=4096,
+        auth_2fa_enabled=False,
     )
     app = create_app(settings)
+    app.state.mail_sender.transport = RecordingTransport()
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def mail_outbox(client) -> RecordingTransport:
+    return client.app.state.mail_sender.transport
 
 
 @pytest.fixture
