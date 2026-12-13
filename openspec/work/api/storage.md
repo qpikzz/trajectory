@@ -12,6 +12,13 @@
 - Ответ `200`: `{"nodes":[{"id":"uuid","parent_id":null,"kind":"folder|note|document","name":"...","name_key":null,"status":"ready|null","size_bytes":0,"is_system":false,"version":1,"document_id":"uuid|null"}],"next_cursor":null}`. `document_id` заполняется для документов. `name` — пользовательское имя; для system node оно отсутствует и возвращается `name_key`. `version` — текущая версия узла для оптимистичного `PATCH`.
 - `/system` добавляется read-only через виртуальные nodes для текущего пользователя.
 
+## GET /api/v1/storage/search
+
+- Поиск доступен только в собственных обычных узлах. По умолчанию ищет во всех папках. С `parent_id` возвращает только непосредственных детей этой папки.
+- Query: `q` — подстрока имени, `kind=folder|note|document`, `status=uploaded|scanning|parsing|ready|failed|quarantined`, `sort=name|kind|created_at|status`, `order=asc|desc`.
+- `limit` от 1 до 100, по умолчанию 50. Для следующей страницы передать `next_cursor` как `cursor` с прежними фильтрами и сортировкой. При равных значениях порядок определяется ID узла. Если опорная запись больше недоступна с текущими фильтрами, начать просмотр заново.
+- Ответ содержит `nodes` с полями дерева и `created_at`, а также `next_cursor`. Виртуальная папка системных файлов в поиск не входит.
+
 ## POST /api/v1/storage/nodes
 
 - Auth + CSRF; лимит `RATE_STORAGE_WRITE`.

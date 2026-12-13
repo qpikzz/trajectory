@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import case, func, select, update
+from sqlalchemy import case, func, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth_models import User
@@ -199,6 +199,58 @@ async def list_tree(
     if parent_id is None and include_system:
         nodes.insert(0, system_summary(user_id))
     return {"nodes": nodes, "next_cursor": None}
+
+
+async def search_nodes(
+    session: AsyncSession, user_id: str, text: str, parent_id: str | None,
+    kind: str | None, status: str | None, sort: str, descending: bool,
+    cursor: str | None, limit: int,
+) -> dict:
+    if parent_id is not None:
+        parent = await require_node(session, user_id, parent_id)
+        if parent.kind != "folder":
+            return {"nodes": [], "next_cursor": None}
+
+    sort_key = {
+        "name": func.lower(StorageNode.display_name),
+        "kind": StorageNode.kind,
+        "created_at": StorageNode.created_at,
+        "status": func.coalesce(StoredDocument.status, ""),
+    }[sort]
+    query = (
+        select(StorageNode, StoredDocument, Note.id, sort_key)
+        .outerjoin(StoredDocument, (StoredDocument.node_id == StorageNode.id)
+                   & (StoredDocument.user_id == user_id))
+        .outerjoin(Note, (Note.storage_node_id == StorageNode.id)
+                   & (Note.user_id == user_id) & Note.deleted_at.is_(None))
+        .where(StorageNode.user_id == user_id, StorageNode.deleted_at.is_(None))
+    )
+    if parent_id is not None:
+        query = query.where(StorageNode.parent_id == parent_id)
+    if text:
+        query = query.where(StorageNode.display_name.icontains(text, autoescape=True))
+    if kind:
+        query = query.where(StorageNode.kind == kind)
+    if status:
+        query = query.where(StoredDocument.status == status)
+
+    position = tuple_(sort_key, StorageNode.id)
+    if cursor:
+        anchor = (await session.execute(
+            query.with_only_columns(sort_key, StorageNode.id).where(StorageNode.id == cursor),
+        )).one_or_none()
+        if anchor is None:
+            raise validation_error()
+        boundary = (anchor[0], anchor[1])
+        query = query.where(position < boundary if descending else position > boundary)
+
+    ordering = (sort_key.desc(), StorageNode.id.desc()) if descending else (sort_key, StorageNode.id)
+    rows = (await session.execute(query.order_by(*ordering).limit(limit + 1))).all()
+    nodes = [
+        {**node_summary(node, document, note_id), "created_at": node.created_at}
+        for node, document, note_id, _ in rows[:limit]
+    ]
+    return {"nodes": nodes, "next_cursor": nodes[-1]["id"] if len(rows) > limit else None}
 
 
 async def update_node(
