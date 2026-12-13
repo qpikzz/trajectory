@@ -36,6 +36,12 @@ class Settings(BaseSettings):
     rate_username_check: PositiveInt = 20
     rate_username_account_minute: PositiveInt = 60
     rate_code_verify: PositiveInt = 20
+    privacy_documents_dir: Path = Path("legal-documents")
+    privacy_policy_document_version: str = "v0.1"
+    privacy_public_profile_document_version: str | None = None
+    privacy_cross_border_versions: dict[Literal["openrouter", "claude"], str] = Field(default_factory=dict)
+    rate_privacy_read: PositiveInt = 60
+    rate_privacy_write: PositiveInt = 10
     rate_email_change: PositiveInt = 3
     rate_settings_read: PositiveInt = 60
     rate_settings_write: PositiveInt = 30
