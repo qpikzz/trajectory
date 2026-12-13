@@ -209,3 +209,33 @@ def test_small_plan_edit_applies_and_large_edit_waits(client, auth_a):
     )
     assert large["status"] == "proposed"
     assert large["confirmation_required"] is True
+
+
+def test_edit_plan_creates_first_plan_after_confirmation(client, auth_a, csrf_headers):
+    chat_id = mentor_id(client, auth_a)
+    task_id = "33333333-3333-3333-3333-333333333333"
+    action = run_tool(
+        client, chat_id, "edit_plan",
+        {
+            "week_start": "2026-12-14",
+            "tasks": [{
+                "id": task_id, "subject_id": None, "kind": "study",
+                "starts_at": "2026-12-14T09:00:00+03:00",
+                "ends_at": "2026-12-14T09:30:00+03:00",
+                "estimated_minutes": 30, "status": "todo",
+                "source": "agent", "is_pinned": False, "version": 1,
+            }],
+        },
+    )
+    assert action["status"] == "proposed"
+
+    confirmed = client.post(
+        f"{CHATS}/{chat_id}/agent-actions/{action['id']}/confirm",
+        json={"decision": "confirm"}, cookies=auth_a, headers=csrf_headers,
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    plan = client.get(
+        "/api/v1/plan", params={"view": "month", "from": "2026-12-14", "to": "2026-12-20"},
+        cookies=auth_a,
+    ).json()
+    assert [task["id"] for task in plan["tasks"]] == [task_id]
