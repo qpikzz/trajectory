@@ -344,8 +344,3 @@
   padding-inline-start: 12px;
   color: var(--ink-2);
 }
-
-.guide-target {
-  outline: 2px solid var(--teal-500);
-  outline-offset: 3px;
-}

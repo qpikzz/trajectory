@@ -37,8 +37,6 @@ function RouteContent({ route }: { route: RouteDefinition }) {
       <AppShell>
         {({ openTab, refreshNotes, storageRevision }) => route.id === 'home' ? (
           <HomePage />
-        ) : route.id === 'guide' || route.id === 'settings' ? (
-          null
         ) : route.id === 'chat' ? (
           <ChatPage />
         ) : route.id === 'profile' ? (
