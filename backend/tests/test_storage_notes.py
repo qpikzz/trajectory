@@ -45,6 +45,38 @@ def test_storage_tree_links_to_the_saved_note(client, auth_a, csrf_headers):
     assert opened.json()["markdown"] == "Saved text"
 
 
+def test_storage_search_filters_and_paginates_only_owned_nodes(client, auth_a, auth_b, csrf_headers):
+    root = create_folder(client, auth_a, csrf_headers, "Material").json()["id"]
+    create_note(client, auth_a, csrf_headers, "Calculus B", parent_id=root)
+    create_note(client, auth_a, csrf_headers, "Calculus A", parent_id=root)
+    create_note(client, auth_a, csrf_headers, "Calculus A", parent_id=root)
+    create_note(client, auth_a, csrf_headers, "100% complete", parent_id=root)
+    create_note(client, auth_b, csrf_headers, "Calculus private")
+    endpoint = "/api/v1/storage/search"
+    args = {"q": "CALCULUS", "kind": "note", "sort": "name", "order": "asc", "limit": 1}
+    cursor = None
+    names = []
+    ids = set()
+    for _ in range(3):
+        response = client.get(endpoint, params={**args, **({"cursor": cursor} if cursor else {})}, cookies=auth_a)
+        assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+        body = response.json()
+        assert len(body["nodes"]) == 1
+        node = body["nodes"][0]
+        assert node["id"] not in ids
+        assert node["created_at"]
+        ids.add(node["id"])
+        names.append(node["name"])
+        cursor = body["next_cursor"]
+    assert names == ["Calculus A", "Calculus A", "Calculus B"]
+    assert cursor is None
+
+    result = client.get(endpoint, params={"parent_id": root, "q": "%"}, cookies=auth_a)
+    assert [node["name"] for node in result.json()["nodes"]] == ["100% complete"]
+    assert client.get(endpoint, params={"parent_id": root}, cookies=auth_b).status_code == 404
+    assert client.get(endpoint, params={"cursor": next(iter(ids))}, cookies=auth_b).status_code == 422
+
+
 def test_mutations_require_csrf(client, auth_a):
     response = client.post(
         "/api/v1/storage/nodes",

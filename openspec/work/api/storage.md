@@ -12,6 +12,13 @@
 - Ответ `200`: `{"nodes":[{"id":"uuid","parent_id":null,"kind":"folder|note|document","name":"...","name_key":null,"status":"ready|null","size_bytes":0,"is_system":false,"version":1,"document_id":"uuid|null","tags":[],"subject_ids":[]}],"next_cursor":null}`. `document_id` заполняется для документов. `name` — пользовательское имя; для system node оно отсутствует и возвращается `name_key`. `version` — текущая версия узла для оптимистичного `PATCH`. `tags` — до 20 уникальных строк по 1–32 символа; `subject_ids` — до 20 UUID предметов владельца.
 - `/system` добавляется read-only через виртуальные nodes для текущего пользователя.
 
+## GET /api/v1/storage/search
+
+- Поиск доступен только в собственных обычных узлах. По умолчанию ищет во всех папках. С `parent_id` возвращает только непосредственных детей этой папки.
+- Query: `q` — подстрока имени, `kind=folder|note|document`, `status=uploaded|scanning|parsing|ready|failed|quarantined`, `sort=name|kind|created_at|status`, `order=asc|desc`.
+- `limit` от 1 до 100, по умолчанию 50. Для следующей страницы передать `next_cursor` как `cursor` с прежними фильтрами и сортировкой. При равных значениях порядок определяется ID узла. Если опорная запись больше недоступна с текущими фильтрами, начать просмотр заново.
+- Ответ содержит `nodes` с полями дерева и `created_at`, а также `next_cursor`. Виртуальная папка системных файлов в поиск не входит.
+
 ## POST /api/v1/storage/nodes
 
 - Auth + CSRF; лимит `RATE_STORAGE_WRITE`.
@@ -54,20 +61,25 @@
 
 ## PATCH /api/v1/storage/documents/{document_id}/indexing
 
-Запланировано для этапа индексации.
-
 - Auth + CSRF; body `{"indexed":boolean}`.
-- Response `200`: updated flag and indexing state.
-- Errors: `404 NOT_FOUND`, `409 DOCUMENT_NOT_READY`, `429 RATE_LIMITED`.
+- Response `200`: `{indexed,indexing_state}`, состояние `lexical_ready|disabled`. Индекс включается для `ready`. Выключение удаляет фрагменты этого документа в той же транзакции.
+- Errors: `404 NOT_FOUND`, `409 DOCUMENT_NOT_READY`, `409 STORAGE_READ_ONLY`, `429 RATE_LIMITED`.
+
+## GET /api/v1/storage/documents/{document_id}/chunks
+
+- Auth, только владелец, только сохранённый индекс документа в статусе `ready`. Для исключённого документа список пуст, для чужого или удалённого — `404`.
+- Query: `after` — последний просмотренный порядковый номер, `limit` — 1–100. Ответ `{chunks,next_cursor}`. Фрагмент содержит `id,document_id,ordinal,content,tainted`. Загруженный текст остаётся недоверенным.
 
 ## GET /api/v1/storage/quota
 
 - Auth; response `plan`, `limit_bytes`, `used_bytes`, `reserved_bytes`, `upload_allowed`.
 - Plans `free|plus|pro`; effective limits in bytes are 104857600, 314572800, 2147483648 respectively (100 MiB, 300 MiB, 2 GiB; stub, analyst-controlled).
+- После понижения тарифа выше квоты работают чтение и удаление. Новые загрузки возвращают `413 QUOTA_EXCEEDED`, изменения узлов и заметок возвращают `409 STORAGE_READ_ONLY`. Тариф повторно проверяется при сохранении зарезервированной загрузки.
 
 ## GET /api/v1/storage/system
 
 - Auth; response list of virtual system files `id`, `file_name`, `kind`, `name_key`, `version`, `locale`, `updated_at`. `student-type.md` has `file_name="student-type.md"` and localized display key; no physical paths. Listing contains only the session owner's files.
+- Ответ обёрнут в `{files}`, язык определяется по `Accept-Language`. Виртуальная папка дерева возвращает те же файлы с `system_file_id`. Переименование, перемещение и удаление системных файлов возвращают `409 SYSTEM_NODE_READONLY`.
 
 ## GET /api/v1/storage/system/{file_id}
 
@@ -85,8 +97,10 @@
 
 - Auth + CSRF; one job per user per hour (`STORAGE_EXPORT_RATE_PER_HOUR=1`); response `202 {"export_id":"uuid","status":"queued"}`.
 - ZIP contains `/notes/**/*.md` preserving folders, downloadable original `/documents`, `chats.json`, `profile.json`, `plan.json`, `achievements.json`, and `/system/*.md`.
+- `metadata.json` содержит коды пропуска документов. Пока данные достижений отсутствуют, `achievements.json` содержит пустой массив. Имена в архиве формируются сервером с сохранением вложенности.
 - No API keys, DEK/ciphertext, password hashes, session tokens, embeddings or raw chunks. Quarantined/non-downloadable documents are excluded and reported by safe reason code; no partial ZIP is marked ready.
 - Archive size is limited by `STORAGE_EXPORT_MAX_BYTES` and plan-specific export maximum; TTL is `STORAGE_EXPORT_TTL`.
+- Задачу обрабатывает фоновый цикл API. Он повторно забирает незавершённое задание после истечения аренды обработки. Только полностью сформированный ZIP переводит задачу в `ready`. Превышение лимита даёт `failed` с `failure_code=EXPORT_TOO_LARGE`.
 - Errors: `429 RATE_LIMITED`, `413 EXPORT_TOO_LARGE`, `404 NOT_FOUND`.
 
 ## GET /api/v1/storage/export/{export_id}
@@ -99,6 +113,7 @@
 - Auth + CSRF; requires `current_password` re-entry and `RATE_EXPORT_LINK`.
 - Returns `200 {"download_url":"/api/v1/storage/export/download/{one_time_token}","expires_at":"..."}`; TTL exactly 24h; token is random, stored hash-only and consumed atomically on download start.
 - A new link requires a new password entry; download token/URL never appears in logs, analytics or persistent browser storage.
+- Новая ссылка отзывает прежнюю. Архив хранится как минимум до истечения выданной ссылки.
 - Errors: `404 NOT_FOUND`, `409 EXPORT_NOT_READY`, `410 EXPORT_EXPIRED`, `403 REAUTH_REQUIRED`, `429 RATE_LIMITED`.
 
 ## GET /api/v1/storage/export/download/{one_time_token}
@@ -106,6 +121,7 @@
 - Access: possession of one-time token; no session cookie required after authenticated issuance.
 - Streams ZIP as attachment with `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`; no inline rendering or redirects.
 - Token is single-use; token consumption is atomic. Errors: `404 NOT_FOUND`, `410 EXPORT_LINK_EXPIRED`, `409 EXPORT_LINK_USED`.
+- Для этого префикса отключены журналы запросов в Uvicorn и nginx фронтенда. Внешний reverse proxy при деплое должен отключать access log и подавлять request URI в error log для `/api/v1/storage/export/download/`.
 
 ## Error codes
 

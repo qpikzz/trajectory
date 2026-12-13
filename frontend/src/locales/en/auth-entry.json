@@ -22,8 +22,7 @@
       },
       "heading": {
         "age": "Confirm your age",
-        "account": "Set up your account",
-        "pending": "Account awaiting verification"
+        "account": "Set up your account"
       },
       "field": {
         "birth_date": "Date of birth",
@@ -56,8 +55,35 @@
       "submit": "Register",
       "haveAccount": "Already have an account?",
       "signIn": "Sign in",
-      "documentsUnavailable": "The required documents are unavailable. Registration is currently closed.",
-      "pendingMessage": "You can sign in once your email address is verified."
+      "documentsUnavailable": "The required documents are unavailable. Registration is currently closed."
+    },
+    "code": {
+      "label": "Code from the email",
+      "digit": "Digit {index}",
+      "hint": "6 digits from the email. You can paste the whole code.",
+      "required": "Enter the 6-digit code from the email",
+      "resend": "Resend code",
+      "resendIn": "Resend in {seconds} s",
+      "resendSent": "The code was sent again",
+      "expiredEmail": "The confirmation session has expired. Start the registration again",
+      "expiredLogin": "The confirmation session has expired. Sign in again",
+      "trustDevice": "Trust this device for 30 days",
+      "trustDeviceHint": "You will not need a code when signing in from this device for 30 days.",
+      "verified": "Your email is verified. You can sign in now.",
+      "verifyEmail": {
+        "title": "Check your email",
+        "description": "We sent a 6-digit code to your email address. Enter it to confirm your account.",
+        "submit": "Verify email",
+        "changeData": "Change details",
+        "startOver": "Start registration again",
+        "challengeMissing": "The confirmation session was not found. Start the registration again."
+      },
+      "twoFactor": {
+        "title": "Confirm sign-in",
+        "description": "We sent a 6-digit code to your email address. Enter it to finish signing in.",
+        "submit": "Confirm sign-in",
+        "backToLogin": "Back to sign in"
+      }
     },
     "legal": {
       "privacy": "Privacy policy",
@@ -88,7 +114,6 @@
       "invalid_credentials": "Incorrect username, email address, or password",
       "login_locked": "Too many attempts. Try again later",
       "rate_limited": "Too many requests. Try again later",
-      "auth_2fa_unavailable": "Sign-in verification is temporarily unavailable",
       "unavailable": "The service is temporarily unavailable. Try again later",
       "network": "Could not reach the server. Check your connection and try again",
       "invalid_field": "Check this field",

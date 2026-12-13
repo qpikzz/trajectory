@@ -180,6 +180,7 @@ async def create_note(
     await storage.lock_owner(session, user_id)
     await _validate_parent(session, settings, user_id, parent_id)
     await storage._assert_node_count(session, settings, user_id)
+    await storage.require_writable(session, settings, user_id)
 
     node = StorageNode(
         user_id=user_id,
@@ -291,6 +292,7 @@ async def update_note(
 ) -> dict:
     await storage.lock_owner(session, user_id)
     note = await require_note(session, user_id, note_id)
+    await storage.require_writable(session, settings, user_id)
     if not if_match_matches(if_match, note_etag(note.id, note.version)):
         raise ApiError(409, "NOTE_VERSION_CONFLICT", "notes.version_conflict")
 
@@ -478,6 +480,7 @@ async def restore_version(
 ) -> dict:
     await storage.lock_owner(session, user_id)
     note = await require_note(session, user_id, note_id)
+    await storage.require_writable(session, settings, user_id)
     if not if_match_matches(if_match, note_etag(note.id, note.version)):
         raise ApiError(409, "NOTE_VERSION_CONFLICT", "notes.version_conflict")
     version_result = await session.execute(
