@@ -5,9 +5,10 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from pydantic import ValidationError
-from sqlalchemy import select, tuple_
+from sqlalchemy import delete, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..auth_models import User
 from ..chat_models import Chat, Message
 from ..chat_schemas import MentorReply, MessageHistory, MessageResponse
 from ..config import Settings
@@ -15,7 +16,7 @@ from ..db import insert_with_conflict_handling
 from ..errors import ApiError, not_found, validation_error
 from ..llm_gateway import LLMConfigurationError, LLMGatewayError, SecretScrubber
 from ..mentor_locale import TEXT, Locale, greeting
-from ..mentor_prompts import build_system_prompt, delimit_mentor_data, select_topic
+from ..mentor_prompts import L2_TEMPLATES, build_system_prompt, delimit_mentor_data, select_topic
 from ..mentor_safety import local_reply, log_event, screen_input, screen_output
 from ..models import utcnow
 from ..agent_models import AgentPersonalization
@@ -90,13 +91,15 @@ def gateway_provider(gateway, user_id: str, max_tokens: int) -> MentorProvider |
 
 
 async def ensure_mentor_chat(session: AsyncSession, user_id: str, locale: Locale) -> Chat:
-    query = select(Chat).where(Chat.user_id == user_id)
+    query = select(Chat).where(Chat.user_id == user_id, Chat.kind == "mentor")
     chat = await session.scalar(query)
     if chat is None:
         await session.execute(
             insert_with_conflict_handling(session, Chat)
-            .values(user_id=user_id)
-            .on_conflict_do_nothing(index_elements=[Chat.user_id])
+            .values(user_id=user_id, kind="mentor", template_id="general", status="active")
+            .on_conflict_do_nothing(
+                index_elements=[Chat.user_id], index_where=Chat.kind == "mentor",
+            )
         )
         chat = (await session.scalars(query)).one()
     existing_message = await session.scalar(owned_messages(chat).with_only_columns(Message.id).limit(1))
@@ -109,6 +112,88 @@ async def ensure_mentor_chat(session: AsyncSession, user_id: str, locale: Locale
             .on_conflict_do_nothing(index_elements=[Message.id])
         )
     return chat
+
+
+def chat_view(chat: Chat, message_count: int = 0) -> dict:
+    return {
+        "id": chat.id,
+        "name": chat.name,
+        "template_id": chat.template_id,
+        "status": chat.status,
+        "message_count": message_count,
+    }
+
+
+async def list_chats(
+    session: AsyncSession, user_id: str, locale: Locale, status: str | None, limit: int,
+) -> dict:
+    mentor = await ensure_mentor_chat(session, user_id, locale)
+    query = select(Chat).where(Chat.user_id == user_id, Chat.kind == "custom")
+    if status in {"active", "archived"}:
+        query = query.where(Chat.status == status)
+    rows = list((await session.scalars(
+        query.order_by(Chat.created_at.desc(), Chat.id).limit(limit)
+    )).all())
+    counts: dict[str, int] = {}
+    if rows:
+        counts = {
+            chat_id: int(count)
+            for chat_id, count in (await session.execute(
+                select(Message.chat_id, func.count(Message.id))
+                .where(Message.user_id == user_id, Message.chat_id.in_([chat.id for chat in rows]))
+                .group_by(Message.chat_id)
+            )).all()
+        }
+    return {
+        "mentor_chat": {"id": mentor.id, "name_key": "chat.mentor.name"},
+        "chats": [chat_view(chat, counts.get(chat.id, 0)) for chat in rows],
+    }
+
+
+async def create_chat(
+    session: AsyncSession, settings: Settings, user_id: str, name: str, template_id: str,
+) -> Chat:
+    if template_id not in L2_TEMPLATES:
+        raise validation_error("common.error.validation")
+    clean_name = " ".join(name.split())
+    if not clean_name or len(clean_name) > settings.chat_name_max:
+        raise validation_error("common.error.validation")
+    user = await session.get(User, user_id)
+    if user is None:
+        raise not_found()
+    active = await session.scalar(
+        select(func.count(Chat.id)).where(
+            Chat.user_id == user_id, Chat.kind == "custom", Chat.status == "active",
+        )
+    )
+    limit = getattr(settings, f"chat_active_limit_{user.plan}")
+    if (active or 0) >= limit:
+        raise ApiError(409, "CHAT_LIMIT_EXCEEDED", "chat.limit_exceeded")
+    chat = Chat(
+        user_id=user_id, name=clean_name, template_id=template_id, kind="custom", status="active",
+    )
+    session.add(chat)
+    await session.flush()
+    return chat
+
+
+async def archive_chat(session: AsyncSession, user_id: str, chat_id: str) -> Chat:
+    chat = await require_owned_chat(session, user_id, chat_id)
+    if chat.kind == "mentor":
+        raise ApiError(409, "MENTOR_ARCHIVE_FORBIDDEN", "chat.mentor_archive_forbidden")
+    chat.status = "archived"
+    chat.archived_at = utcnow()
+    await session.flush()
+    return chat
+
+
+async def delete_chat(session: AsyncSession, user_id: str, chat_id: str) -> None:
+    chat = await require_owned_chat(session, user_id, chat_id)
+    if chat.kind == "mentor":
+        raise ApiError(409, "MENTOR_DELETE_FORBIDDEN", "chat.mentor_delete_forbidden")
+    await session.execute(delete(Message).where(Message.chat_id == chat.id, Message.user_id == user_id))
+    await session.delete(chat)
+    await session.flush()
 
 
 async def require_owned_chat(session: AsyncSession, user_id: str, chat_id: str) -> Chat:
@@ -155,6 +240,8 @@ async def send_message(
     settings: Settings, provider: MentorProvider | None, locale: Locale,
     gateway=None,
 ) -> tuple[Message, Message]:
+    if chat.status != "active":
+        raise ApiError(409, "CHAT_ARCHIVED_READONLY", "chat.archived_readonly")
     if len(content) > settings.chat_message_max_chars:
         raise ApiError(422, "CHAT_MESSAGE_TOO_LONG", "chat.message_too_long")
     action = screen_input(content)

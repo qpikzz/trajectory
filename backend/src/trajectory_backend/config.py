@@ -148,6 +148,11 @@ class Settings(BaseSettings):
     chat_context_window: PositiveInt = 12
     chat_max_output_tokens: PositiveInt = 800
     chat_summary_max_chars: PositiveInt = 1200
+    chat_name_max: PositiveInt = 80
+    chat_active_limit_free: PositiveInt = 3
+    chat_active_limit_plus: PositiveInt = 10
+    chat_active_limit_pro: PositiveInt = 30
+    rate_chat_create: PositiveInt = 10
     rate_chat_message: PositiveInt = 20
     chat_crisis_contacts: dict[str, tuple[str, ...]] = {}
 
