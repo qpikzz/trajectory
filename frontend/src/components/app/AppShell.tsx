@@ -7,6 +7,8 @@ import { normalizePath } from '../../router/location'
 import { noteIdFromPath } from '../../pages/app/note-path'
 import { NotePage } from '../../pages/app/NotePage'
 import { ChatsProvider } from '../../pages/chat/ChatsProvider'
+import { GuideExperience } from '../../pages/guide/GuideExperience'
+import { notifyGuideEvidence } from '../../pages/guide/guide-api'
 import { RouteField } from '../decor/RouteField'
 import { useReducedMotion } from '../motion/useReducedMotion'
 import { useToast } from '../ui/useToast'
@@ -88,6 +90,7 @@ export function AppShell({ children }: AppShellProps) {
   }, [])
 
   const refreshNotes = (update?: { noteId: string; title: string }) => {
+    notifyGuideEvidence()
     if (update) {
       setNoteTitles((previous) =>
         previous[update.noteId] === update.title
@@ -182,7 +185,7 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <ChatsProvider>
-      <div ref={shell} data-chat={pathname === '/chat' || undefined} className="studio-shell safe-viewport relative min-h-dvh bg-bg-base text-ink">
+      <div ref={shell} data-guide-shell data-chat={pathname === '/chat' || undefined} className="studio-shell safe-viewport relative min-h-dvh bg-bg-base text-ink">
       <a
         href="#main-content"
         className="focus-ring sr-only rounded-sm bg-surface px-4 py-2 type-button focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10"
@@ -227,7 +230,11 @@ export function AppShell({ children }: AppShellProps) {
               tabIndex={-1}
               className="mx-auto max-w-dashboard"
             >
-              {typeof children === 'function' ? children({ openTab: tabs.openTab, refreshNotes, storageRevision }) : children}
+              <GuideExperience pathname={pathname} onNavigate={handleNavigate} />
+              <div className={pathname === '/chat' ? 'guide-chat-content' : undefined}
+                data-guide-section={pathname === '/settings' ? undefined : pathname}>
+                {typeof children === 'function' ? children({ openTab: tabs.openTab, refreshNotes, storageRevision }) : children}
+              </div>
               {tabs.tabs.map((tab) => {
                 const noteId = noteIdFromPath(tab.path)
                 return noteId ? (

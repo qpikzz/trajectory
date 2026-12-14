@@ -63,8 +63,8 @@ describe('tabs storage', () => {
 
   it('round-trips tabs and clears storage', () => {
     const tabs = [
-      createTab(shellRoutes[0], '/'),
-      createTab(shellRoutes[1], '/chat/'),
+      createTab(getShellRoute('/')!, '/'),
+      createTab(getShellRoute('/chat/')!, '/chat/'),
     ]
 
     writeStoredTabs(tabs)

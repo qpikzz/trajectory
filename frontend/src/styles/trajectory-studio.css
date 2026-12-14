@@ -210,3 +210,32 @@
   .studio-header .studio-open-tab [data-tab] { padding-inline:.34rem .1rem; font-size:.72rem; }
   .studio-header .studio-open-tab > button:last-child { min-width:2rem; }
 }
+
+.guide-target {
+  outline: 2px solid var(--teal-500);
+  outline-offset: -2px;
+}
+
+.guide-coach {
+  flex: none;
+  margin-block-end: var(--studio-gap);
+  border: 1px solid var(--studio-rule);
+  border-radius: 1.12rem;
+  background: var(--surface);
+  box-shadow: var(--studio-shadow);
+}
+
+.guide-chat-content {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.studio-shell[data-chat] .studio-main > [role=tabpanel]:has(.guide-coach) {
+  overflow-y: auto;
+}
+
+.studio-shell[data-chat] [role=tabpanel]:has(.guide-coach) .guide-chat-content {
+  min-height: 13rem;
+}
