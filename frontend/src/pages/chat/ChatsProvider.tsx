@@ -88,3 +88,7 @@ export function useChats(): ChatsContextValue {
   }
   return context
 }
+
+export function useOptionalChats(): ChatsContextValue | null {
+  return useContext(ChatsContext)
+}

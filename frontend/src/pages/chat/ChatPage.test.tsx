@@ -533,3 +533,69 @@ describe('chat page', () => {
       && init?.method === 'PATCH')).toBe(true)
   }, 20_000)
 })
+
+it('opens an archived thread, switches to the mentor and shows a streamed response', async () => {
+  const archived = 'd3c1b0b1-3474-455a-a716-4952e07f9ce0'
+  let stream: ReadableStreamDefaultController<Uint8Array> | undefined
+  const body = new ReadableStream<Uint8Array>({ start(controller) { stream = controller } })
+  const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
+    const { pathname } = new URL(input, 'http://localhost')
+    if (pathname === '/api/v1/chats') {
+      return Response.json({
+        mentor_chat: { id: mentorId, name_key: 'chat.mentor.name' },
+        chats: [{ id: archived, name: 'Previous course', status: 'archived' }],
+      })
+    }
+    if (pathname === '/api/v1/auth/csrf') return Response.json({ csrf_token: 'test-token' })
+    if (pathname === `/api/v1/chats/${archived}/messages`) {
+      return Response.json({ messages: [{
+        id: 'old', role: 'assistant', content: 'Archived response', created_at: '',
+      }], has_more: false })
+    }
+    if (pathname === `/api/v1/chats/${mentorId}/messages`) {
+      if (init?.method === 'POST') return new Response(body, {
+        headers: { 'Content-Type': 'text/event-stream' },
+      })
+      return Response.json({ messages: [], has_more: false })
+    }
+    return new Response(null, { status: 404 })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  renderWithProviders(<RouteView />, { initialPath: `/chat?chat=${archived}`, locale: 'en' })
+  expect(await screen.findByText('Archived response')).toBeVisible()
+  expect(screen.queryByRole('textbox', { name: 'Message to the mentor' })).toBeNull()
+
+  const picker = screen.getByRole('button', { name: 'Message history: Previous course' })
+  expect(picker).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.click(picker)
+  expect(picker).toHaveAttribute('aria-expanded', 'true')
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(picker).toHaveFocus()
+  expect(picker).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.click(picker)
+  fireEvent.click(screen.getByRole('button', { name: 'Mentor' }))
+  expect(picker).toHaveAttribute('aria-expanded', 'false')
+  const prompt = await screen.findByRole('button', { name: 'Quiz me' })
+  fireEvent.click(prompt)
+  const input = screen.getByRole('textbox', { name: 'Message to the mentor' })
+  expect(input).toHaveFocus()
+  expect(input).toHaveValue('Ask me a few questions to check what I understand.')
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+  fireEvent.keyDown(input, { key: 'Enter', shiftKey: true })
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+
+  fireEvent.keyDown(input, { key: 'Enter' })
+  await waitFor(() => {
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true)
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Message history: Mentor' }))
+  expect(screen.getByRole('button', { name: 'Previous course' })).toBeDisabled()
+  const encode = (event: object) => new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`)
+  stream?.enqueue(encode({ type: 'delta', text: 'First question' }))
+  expect(await screen.findByText('First question')).toBeVisible()
+  stream?.enqueue(encode({ type: 'delta', text: ': what did you learn?' }))
+  stream?.enqueue(encode({ type: 'done', message_id: 'streamed' }))
+  stream?.close()
+  expect(await screen.findByText('First question: what did you learn?')).toBeVisible()
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Previous course' })).toBeEnabled())
+}, 20_000)

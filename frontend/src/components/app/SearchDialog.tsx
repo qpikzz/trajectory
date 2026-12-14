@@ -96,7 +96,7 @@ export function SearchDialog({ open, onClose, onNavigate }: SearchDialogProps) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative w-full max-w-reading overflow-y-auto rounded-lg bg-surface p-4 shadow-2 md:p-6"
+        className="studio-search-sheet relative w-full max-w-reading overflow-y-auto rounded-lg bg-surface p-4 shadow-2 md:p-6"
       >
         <h2 id={titleId} className="sr-only">
           {t('app.sidebar.search.label')}

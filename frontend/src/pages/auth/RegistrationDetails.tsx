@@ -196,31 +196,33 @@ export function RegistrationDetails({
           label={t('auth.register.field.email')} name="email" type="email" autoComplete="email" maxLength={254}
           required value={values.email} error={fieldError('email')} onChange={(event) => update('email', event.target.value)}
         />
-        <Input
-          label={t('auth.register.field.username')} name="username" autoComplete="username" autoCapitalize="none"
-          required maxLength={20} value={values.username}
-          error={fieldError('username')}
-          hint={usernameState ? t('auth.register.username.' + usernameState) : t('auth.register.username.hint')}
-          onChange={(event) => {
-            const value = event.target.value
-            if (value.trim().toLowerCase() !== username) setLookup(undefined)
-            update('username', value)
-          }}
-        />
-        <span role="status" className="sr-only">
-          {usernameState ? t('auth.register.username.' + usernameState) : ''}
-        </span>
-        <Input
-          label={t('auth.register.field.display_name')} name="display_name" autoComplete="nickname" maxLength={80}
-          required value={values.display_name} error={fieldError('display_name')}
-          onChange={(event) => update('display_name', event.target.value)}
-        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label={t('auth.register.field.username')} name="username" autoComplete="username" autoCapitalize="none"
+            required maxLength={20} value={values.username}
+            error={fieldError('username')}
+            hint={usernameState ? t('auth.register.username.' + usernameState) : t('auth.register.username.hint')}
+            onChange={(event) => {
+              const value = event.target.value
+              if (value.trim().toLowerCase() !== username) setLookup(undefined)
+              update('username', value)
+            }}
+          />
+          <span role="status" className="sr-only">
+            {usernameState ? t('auth.register.username.' + usernameState) : ''}
+          </span>
+          <Input
+            label={t('auth.register.field.display_name')} name="display_name" autoComplete="nickname" maxLength={80}
+            required value={values.display_name} error={fieldError('display_name')}
+            onChange={(event) => update('display_name', event.target.value)}
+          />
+        </div>
         <PasswordInput
           label={t('auth.register.field.password')} name="password" autoComplete="new-password" maxLength={PASSWORD_MAX_LENGTH}
           required value={values.password} error={fieldError('password')}
           hint={t('auth.register.passwordHint')} onChange={(event) => update('password', event.target.value)}
         />
-        <ul aria-live="polite" className="grid gap-1.5 sm:grid-cols-2">
+        {values.password ? <ul className="grid gap-1.5 sm:grid-cols-2">
           {passwordRuleKeys.map((rule) => {
             const met = passwordRules[rule]
             return (
@@ -239,7 +241,7 @@ export function RegistrationDetails({
               </li>
             )
           })}
-        </ul>
+        </ul> : null}
         <PasswordInput
           label={t('auth.register.field.password_confirm')} name="password_confirm" autoComplete="new-password"
           required maxLength={PASSWORD_MAX_LENGTH} value={values.password_confirm} error={fieldError('password_confirm')}

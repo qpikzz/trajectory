@@ -1,13 +1,16 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
   type KeyboardEvent,
 } from 'react'
-import { Button, EmptyState, Icon } from '../../components/ui'
+import { useDisclosure } from '../../components/ui/useDisclosure'
+import { BrandLogo, Button, Icon } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
+import { cn } from '../../lib/cn'
 import { useRouter } from '../../router/useRouter'
 import { AgentConfirmationCard } from './AgentConfirmationCard'
 import { ChatMarkdown } from './ChatMarkdown'
@@ -26,6 +29,18 @@ import {
   type LlmUsage,
 } from './chat-api'
 
+function formatDateTime(locale: string, iso: string | null): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat(locale, {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
+}
+
 function ChatBubble({
   message,
   streaming = false,
@@ -35,23 +50,16 @@ function ChatBubble({
 }) {
   const { locale, t } = useI18n()
   const isUser = message.role === 'user'
-  const time = message.created_at
-    ? new Intl.DateTimeFormat(locale, {
-        day: '2-digit',
-        month: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(new Date(message.created_at))
-    : ''
+  const time = formatDateTime(locale, message.created_at)
 
   return (
     <article
-      className={[
+      className={cn(
         'chat-bubble',
         isUser ? 'chat-bubble-user' : 'chat-bubble-assistant',
-      ].join(' ')}
+      )}
     >
-      <span className="sr-only">
+      <span className="mentor-role">
         {t(isUser ? 'chat.role.user' : 'chat.role.assistant')}
       </span>
       {isUser ? (
@@ -73,7 +81,8 @@ function ChatBubble({
 
 export function ChatPage() {
   const { t } = useI18n()
-  const { location } = useRouter()
+  const { location, navigate } = useRouter()
+  const history = useDisclosure()
   const inputId = useId()
   const {
     data: chatList,
@@ -94,6 +103,9 @@ export function ChatPage() {
   const [notice, setNotice] = useState('')
   const [sending, setSending] = useState(false)
   const [streaming, setStreaming] = useState('')
+  const [atEnd, setAtEnd] = useState(true)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const followRef = useRef(true)
   const [historyAttempt, setHistoryAttempt] = useState(0)
   const [saveMessage, setSaveMessage] = useState<ChatMessage | null>(null)
   const logRef = useRef<HTMLDivElement>(null)
@@ -102,16 +114,22 @@ export function ChatPage() {
     ensureLoaded()
   }, [ensureLoaded])
 
+  const lastHandledQuery = useRef<{ list: typeof chatList; search: string } | null>(null)
   useEffect(() => {
-    if (!chatList) return
-    const requested = new URLSearchParams(location.search).get('chat')
-    const ids = [chatList.mentor_chat.id, ...chatList.chats.map((chat) => chat.id)]
-    setActiveChatId((current) => {
-      if (requested) return ids.includes(requested) ? requested : chatList.mentor_chat.id
-      if (location.pathname === '/chat') return chatList.mentor_chat.id
-      return current
-    })
-  }, [chatList, location.pathname, location.search])
+    if (!chatList || sending) return
+    const search = location.search
+    if (lastHandledQuery.current?.list === chatList && lastHandledQuery.current.search === search) return
+    lastHandledQuery.current = { list: chatList, search }
+    const id = new URLSearchParams(search).get('chat')
+    const requested = chatList.chats.find(chat => chat.id === id)?.id ?? chatList.mentor_chat.id
+    if (requested === activeChatId) return
+    setMessages([])
+    setHistoryError('')
+    setSendError('')
+    setLimit(null)
+    setHistoryLoading(true)
+    setActiveChatId(requested)
+  }, [activeChatId, chatList, location.search, sending])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -127,6 +145,10 @@ export function ChatPage() {
 
   useEffect(() => {
     if (!activeChatId) return
+    followRef.current = true
+    setAtEnd(true)
+    setHistoryLoading(true)
+    setHistoryError('')
     const controller = new AbortController()
     getMessages(activeChatId, controller.signal)
       .then((result) => {
@@ -153,14 +175,26 @@ export function ChatPage() {
     if (activeChatId) setHistoryLoading(true)
   }, [activeChatId])
 
+  useLayoutEffect(() => {
+    const node = logRef.current
+    if (node && followRef.current) node.scrollTop = node.scrollHeight
+  }, [messages, streaming, sending, historyLoading, sendError])
+
   useEffect(() => {
     const node = logRef.current
-    if (node) node.scrollTop = node.scrollHeight
-  }, [messages, streaming, sending])
+    if (!node || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      if (followRef.current) node.scrollTop = node.scrollHeight
+    })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [loading, chatList])
 
   async function submit() {
     const content = draft.trim()
-    if (!content || !activeChatId || sending) return
+    if (!content || !activeChatId || sending || historyLoading || historyError) return
+    followRef.current = true
+    setAtEnd(true)
 
     const optimistic: ChatMessage = {
       id: `local-${Date.now()}`,
@@ -265,134 +299,221 @@ export function ChatPage() {
   }
 
   const mentor = chatList.mentor_chat
+  const tabs = [
+    { id: mentor.id, label: t(mentor.name_key) },
+    ...chatList.chats.map((chat) => ({
+      id: chat.id,
+      label: chat.name ?? t('chat.untitled'),
+    })),
+  ]
   const activeChat = chatList.chats.find((chat) => chat.id === activeChatId)
-  const activeLabel = activeChat?.name ?? t(mentor.name_key)
+  const activeLabel = activeChat ? activeChat.name ?? t('chat.untitled') : t(mentor.name_key)
   const readOnly = activeChat?.status === 'archived'
+  const starting = messages.length === 0 || (
+    activeChatId === mentor.id && messages.length === 1 && messages[0]?.role === 'assistant'
+  )
 
   return (
-    <section className="flex flex-col gap-4">
-      <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div className="min-w-0">
-          <h1 className="type-title text-ink">{t('chat.title')}</h1>
-          <p className="truncate type-caption text-ink-muted">{activeLabel}</p>
+    <section className="mentor-desk">
+      <h1 className="sr-only">{t('chat.title')}</h1>
+      <header className="mentor-thread-header">
+        <div className="mentor-picker" ref={history.root}>
+          <button type="button" className="mentor-trigger focus-ring" {...history.toggle}
+            aria-label={t('chat.log') + ': ' + activeLabel} title={t('chat.log')}>
+            <Icon name="chat" size={20} />
+            <span>{activeLabel}</span>
+            <Icon name="chevronDown" size={16} />
+          </button>
+          <nav id={history.id} aria-label={t('chat.tabs')} className="mentor-tabs" hidden={!history.open}>
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                disabled={sending}
+                aria-current={tab.id === activeChatId ? 'page' : undefined}
+                onClick={() => {
+                  history.close()
+                  if (tab.id === activeChatId || sending) return
+                  navigate(tab.id === mentor.id ? '/chat' : '/chat?chat=' + encodeURIComponent(tab.id))
+                }}
+                className="mentor-tab focus-ring"
+              >
+                <Icon name={tab.id === mentor.id ? 'star' : 'chat'} size={16} />
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </nav>
         </div>
-        <LLMBudgetIndicator usage={usage} />
+        {usage ? <div className="mentor-budget"><LLMBudgetIndicator usage={usage} /></div> : null}
       </header>
 
-      <div className="flex min-w-0 flex-col gap-3">
-          <LimitStateBanner
-            usage={usage}
-            errorKey={limit?.key ?? null}
-            resetAt={limit?.resetAt ?? null}
-          />
-          {!limit && sendError ? (
-            <p role="alert" className="type-body-sm text-error">{t(sendError)}</p>
-          ) : null}
-          {historyError ? (
-            <div role="alert" className="space-y-2">
-              <p className="type-body-sm text-error">{t(historyError)}</p>
-              <Button variant="ghost" onClick={retryHistory}>
-                {t('common.actions.retry')}
-              </Button>
+      <div
+        ref={logRef}
+        onScroll={(event) => {
+          const node = event.currentTarget
+          const nearBottom = node.scrollHeight - node.scrollTop - node.clientHeight < 48
+          followRef.current = nearBottom
+          setAtEnd(nearBottom)
+        }}
+        role="log"
+        aria-live={sending ? 'off' : 'polite'}
+        aria-relevant="additions"
+        aria-label={t('chat.log')}
+        tabIndex={0}
+        className="mentor-log focus-ring"
+        data-starting={starting && !sending && !historyError && !historyLoading}
+      >
+        {historyLoading ? (
+          <p role="status">{t('common.states.loading')}</p>
+        ) : starting && !sending && !historyError ? (
+          <div className="mentor-welcome">
+            <div className="mentor-emblem" aria-hidden="true">
+              <svg className="mentor-orbit" viewBox="0 0 240 120" fill="none">
+                <g transform="rotate(-18 120 60)">
+                  <ellipse cx="120" cy="60" rx="112" ry="46" />
+                  <ellipse cx="120" cy="60" rx="96" ry="38" strokeDasharray="2 5" />
+                  <ellipse cx="120" cy="60" rx="78" ry="31" />
+                  <circle cx="8" cy="60" r="3" />
+                  <circle className="mentor-satellite" cx="232" cy="60" r="4" />
+                </g>
+              </svg>
+              <BrandLogo showName={false} size="lg" />
             </div>
-          ) : null}
-          {notice ? (
-            <p role="status" className="type-body-sm text-teal-500">{t(notice)}</p>
-          ) : null}
+            <h2>{t('chat.empty.title')}</h2>
+            {!messages.length && <p>{t('chat.empty.body')}</p>}
+          </div>
+        ) : null}
 
-          <div
-            ref={logRef}
-            role="log"
-            aria-live="polite"
-            aria-relevant="additions text"
-            aria-label={t('chat.log')}
-            className="chat-log flex min-h-64 flex-col gap-3 overflow-y-auto rounded-md border border-border-subtle bg-bg-base p-3"
-          >
-            {historyLoading ? (
-              <p role="status">{t('common.states.loading')}</p>
-            ) : !messages.length && !streaming && !sending ? (
-              <EmptyState
-                illustration={<Icon name="chat" size={24} />}
-                title={t('chat.empty.title')}
-                description={t('chat.empty.body')}
+        {messages.map((message) => (
+          <div key={message.id} className="flex flex-col gap-2">
+            <ChatBubble message={message} />
+            {actions[message.id] ? (
+              <AgentConfirmationCard
+                action={actions[message.id]}
+                chatId={activeChatId ?? mentor.id}
+                onUpdate={(next) => setActions((previous) => ({
+                  ...previous,
+                  [message.id]: next,
+                }))}
               />
             ) : null}
-
-            {messages.map((message) => (
-              <div key={message.id} className="flex flex-col gap-2">
-                <ChatBubble message={message} />
-                {actions[message.id] ? (
-                  <AgentConfirmationCard
-                    action={actions[message.id]}
-                    chatId={activeChatId ?? mentor.id}
-                    onUpdate={(next) => setActions((previous) => ({
-                      ...previous,
-                      [message.id]: next,
-                    }))}
-                  />
-                ) : null}
-                {message.role === 'assistant' ? (
-                  <div className="flex justify-end">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      leadingIcon={<Icon name="notePlus" size={16} />}
-                      onClick={() => setSaveMessage(message)}
-                    >
-                      {t('chat.save.action')}
-                    </Button>
-                  </div>
-                ) : null}
+            {message.role === 'assistant' ? (
+              <div className="flex justify-end">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  leadingIcon={<Icon name="notePlus" size={16} />}
+                  onClick={() => setSaveMessage(message)}
+                >
+                  {t('chat.save.action')}
+                </Button>
               </div>
-            ))}
-
-            {streaming ? (
-              <ChatBubble
-                message={{
-                  id: 'streaming',
-                  role: 'assistant',
-                  content: streaming,
-                  created_at: '',
-                }}
-                streaming
-              />
-            ) : null}
-
-            {sending && !streaming ? (
-              <p role="status" className="type-caption text-ink-muted">
-                {t('chat.states.sending')}
-              </p>
             ) : null}
           </div>
+        ))}
 
-          {readOnly ? (
-            <p role="status" className="type-body-sm text-ink-muted">{t('chat.readonly')}</p>
-          ) : (
-            <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-              <label htmlFor={inputId} className="type-body-sm font-medium text-ink">
+        {streaming ? (
+          <ChatBubble
+            message={{
+              id: 'streaming',
+              role: 'assistant',
+              content: streaming,
+              created_at: '',
+            }}
+            streaming
+          />
+        ) : null}
+
+        {sending && !streaming ? (
+          <p className="mentor-thinking type-caption text-ink-muted">
+            {t('chat.states.sending')}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="mentor-notices">
+        <LimitStateBanner
+          usage={usage}
+          errorKey={limit?.key ?? null}
+          resetAt={limit?.resetAt ?? null}
+        />
+        {!limit && sendError ? (
+          <p role="alert" className="type-body-sm text-error">{t(sendError)}</p>
+        ) : null}
+        {historyError ? (
+          <div role="alert" className="space-y-2">
+            <p className="type-body-sm text-error">{t(historyError)}</p>
+            <Button variant="ghost" onClick={retryHistory}>
+              {t('common.actions.retry')}
+            </Button>
+          </div>
+        ) : null}
+        {notice ? (
+          <p role="status" className="type-body-sm text-teal-500">{t(notice)}</p>
+        ) : null}
+      </div>
+      <div className="mentor-compose-zone">
+        <span className="sr-only" role="status">{sending ? t('chat.states.sending') : ''}</span>
+        {!atEnd ? (
+          <button type="button" className="mentor-latest focus-ring" onClick={() => {
+            const node = logRef.current
+            followRef.current = true
+            setAtEnd(true)
+            if (node) node.scrollTop = node.scrollHeight
+          }}>{t('chat.studio.latest')} ↓</button>
+        ) : null}
+        {readOnly ? (
+          <p role="status" className="type-body-sm text-ink-muted">{t('chat.readonly')}</p>
+        ) : (
+          <>
+            {starting && !historyLoading && !historyError && !sending && !draft.trim() ? (
+              <div className="mentor-suggestions" role="group" aria-label={t('chat.studio.suggestions')}>
+                {([
+                  ['topic', 'notes'],
+                  ['plan', 'plan'],
+                  ['quiz', 'knowledgeCheck'],
+                ] as const).map(([key, icon]) => (
+                  <button type="button" key={key} className="mentor-suggestion focus-ring" onClick={() => {
+                    setDraft(t(`chat.studio.${key}Prompt`))
+                    inputRef.current?.focus()
+                  }}>
+                    <Icon name={icon} size={16} />
+                    {t(`chat.studio.${key}`)}
+                    <span aria-hidden="true">↗</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <form onSubmit={handleSubmit} className="mentor-composer">
+              <label htmlFor={inputId} className="sr-only">
                 {t('chat.input.label')}
               </label>
               <textarea
                 id={inputId}
+                ref={inputRef}
                 value={draft}
-                rows={3}
+                rows={1}
                 placeholder={t('chat.input.placeholder')}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={handleKeyDown}
-                className="min-h-20 w-full resize-y rounded-sm border border-border bg-surface px-3 py-2 type-body text-ink placeholder:text-ink-muted focus-ring"
+                readOnly={sending}
+                aria-describedby={`${inputId}-hint`}
+                className="mentor-input"
               />
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="type-caption text-ink-muted">{t('chat.input.hint')}</span>
+              <div className="mentor-composer-footer">
+                <span className="type-caption text-ink-muted" id={`${inputId}-hint`}>{t('chat.input.hint')}</span>
                 <Button
                   type="submit"
                   loading={sending}
-                  disabled={!draft.trim() || historyLoading}
+                  disabled={!draft.trim() || historyLoading || !!historyError}
                 >
-                  {t('chat.input.send')}
+                  <span className="mentor-send-label">{t('chat.input.send')}</span>
+                  <Icon name="send" size={20} />
                 </Button>
               </div>
             </form>
-          )}
+          </>
+        )}
       </div>
 
       <SaveNoteDialog

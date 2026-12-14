@@ -7,7 +7,7 @@ import {
   chatErrorKey,
   type ChatSummary,
 } from '../../pages/chat/chat-api'
-import { useChats } from '../../pages/chat/ChatsProvider'
+import { ChatsProvider, useChats, useOptionalChats } from '../../pages/chat/ChatsProvider'
 import { NewChatDialog } from '../../pages/chat/NewChatDialog'
 import { RenameChatDialog } from '../../pages/chat/RenameChatDialog'
 import { Button, Icon, Modal } from '../ui'
@@ -22,6 +22,7 @@ interface ChatRowProps {
   path: string
   label: string
   active: boolean
+  primary?: boolean
   archived?: boolean
   messageCount?: number
   onLinkClick: (event: MouseEvent<HTMLAnchorElement>, path: string) => void
@@ -33,6 +34,7 @@ function ChatRow({
   path,
   label,
   active,
+  primary = false,
   archived = false,
   messageCount,
   onLinkClick,
@@ -44,7 +46,7 @@ function ChatRow({
     <li
       className={cn(
         'flex items-center gap-0.5 rounded-sm',
-        active ? 'bg-teal-100' : 'hover:bg-bg-base',
+        active ? 'bg-teal-100' : 'hover:bg-teal-100',
       )}
     >
       <a
@@ -53,11 +55,12 @@ function ChatRow({
         aria-current={active ? 'page' : undefined}
         title={label}
         className={cn(
-          'focus-ring motion-standard flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-sm px-2 type-body-sm',
+          'focus-ring motion-standard flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-sm px-3',
+          primary ? 'type-button' : 'type-body-sm',
           active ? 'font-medium text-teal-500' : 'text-ink-2 hover:text-teal-500',
         )}
       >
-        <Icon name={archived ? 'archive' : 'chat'} size={16} className="shrink-0" />
+        <Icon name={archived ? 'archive' : 'chat'} size={primary ? 20 : 16} className="shrink-0" />
         <span className="min-w-0 flex-1 truncate">{label}</span>
         {typeof messageCount === 'number' && messageCount > 0 ? (
           <span className="shrink-0 type-caption text-ink-muted">{messageCount}</span>
@@ -69,7 +72,7 @@ function ChatRow({
           aria-label={t('chat.list.rename', { name: label })}
           title={t('chat.list.rename', { name: label })}
           onClick={onRename}
-          className="focus-ring motion-standard flex min-h-11 min-w-9 shrink-0 items-center justify-center rounded-sm text-ink-2 hover:bg-bg-base hover:text-teal-500"
+          className="focus-ring motion-standard flex min-h-11 min-w-9 shrink-0 items-center justify-center rounded-sm text-ink-2 hover:bg-teal-100 hover:text-teal-500"
         >
           <Icon name="edit" size={16} />
         </button>
@@ -80,7 +83,7 @@ function ChatRow({
           aria-label={t('chat.list.archive', { name: label })}
           title={t('chat.list.archive', { name: label })}
           onClick={onArchive}
-          className="focus-ring motion-standard flex min-h-11 min-w-9 shrink-0 items-center justify-center rounded-sm text-ink-2 hover:bg-bg-base hover:text-teal-500"
+          className="focus-ring motion-standard flex min-h-11 min-w-9 shrink-0 items-center justify-center rounded-sm text-ink-2 hover:bg-teal-100 hover:text-teal-500"
         >
           <Icon name="archive" size={16} />
         </button>
@@ -89,7 +92,19 @@ function ChatRow({
   )
 }
 
-export function ChatsPanel({ activePath, onNavigate, onAfterNavigate }: ChatsPanelProps) {
+export function ChatsPanel(props: ChatsPanelProps) {
+  const context = useOptionalChats()
+  if (!context) {
+    return (
+      <ChatsProvider>
+        <ChatsPanelContent {...props} />
+      </ChatsProvider>
+    )
+  }
+  return <ChatsPanelContent {...props} />
+}
+
+function ChatsPanelContent({ activePath, onNavigate, onAfterNavigate }: ChatsPanelProps) {
   const { t } = useI18n()
   const { location } = useRouter()
   const {
@@ -207,6 +222,7 @@ export function ChatsPanel({ activePath, onNavigate, onAfterNavigate }: ChatsPan
             path="/chat"
             label={t(data.mentor_chat.name_key)}
             active={activeId === data.mentor_chat.id}
+            primary
             onLinkClick={handleLinkClick}
           />
           {activeChats.map((chat) => {

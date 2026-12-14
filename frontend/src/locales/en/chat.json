@@ -169,5 +169,16 @@
     "validation": "Check the entered data.",
     "toolLimit": "Too many mentor actions this hour. Please try again later.",
     "mentorRename": "The mentor chat cannot be renamed."
+  },
+  "studio": {
+    "name": "Study desk",
+    "topic": "Break down a topic",
+    "topicPrompt": "Help me understand a difficult topic step by step.",
+    "plan": "Plan a study session",
+    "planPrompt": "Help me plan my next study session.",
+    "quiz": "Quiz me",
+    "quizPrompt": "Ask me a few questions to check what I understand.",
+    "suggestions": "Suggested prompts",
+    "latest": "Jump to latest"
   }
 }

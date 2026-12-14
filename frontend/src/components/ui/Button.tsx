@@ -20,7 +20,7 @@ const variantClasses: Record<ButtonVariant, string> = {
     'bg-teal-500 text-ink-on-teal hover:bg-primary-hover active:bg-primary-active',
   secondary:
     'border border-teal-500 bg-transparent text-teal-500 hover:bg-teal-100',
-  accent: 'bg-coral-500 text-ink-on-accent hover:bg-coral-600',
+  accent: 'bg-coral-500 text-ink-on-accent hover:bg-accent-hover',
   ghost: 'bg-transparent text-ink-2 hover:bg-bg-raised',
   destructive: 'bg-error text-ink-on-error hover:opacity-90',
 }
@@ -61,6 +61,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
+        data-variant={variant}
         className={cn(
           'motion-standard focus-ring inline-flex items-center justify-center gap-2 rounded-sm type-button disabled:cursor-not-allowed disabled:opacity-45',
           variantClasses[variant],

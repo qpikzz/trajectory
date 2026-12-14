@@ -169,5 +169,16 @@
     "validation": "请检查输入内容。",
     "toolLimit": "本小时的导师操作过多，请稍后再试。",
     "mentorRename": "导师聊天无法重命名。"
+  },
+  "studio": {
+    "name": "学习工作台",
+    "topic": "拆解知识点",
+    "topicPrompt": "帮我一步一步理解一个难懂的主题。",
+    "plan": "制定学习计划",
+    "planPrompt": "帮我安排下一次的学习计划。",
+    "quiz": "测验一下",
+    "quizPrompt": "问我几个问题，看看我理解了多少。",
+    "suggestions": "建议提问",
+    "latest": "跳到最新消息"
   }
 }

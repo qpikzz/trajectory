@@ -9,6 +9,7 @@ export function NotFoundPage() {
 
   return (
     <ErrorPage
+      code={404}
       title={t('common.error.not_found')}
       description={t('app.errors.notFound.description')}
       action={
@@ -26,6 +27,7 @@ export function ForbiddenPage() {
 
   return (
     <ErrorPage
+      code={403}
       title={t('common.error.forbidden')}
       description={t('app.errors.forbidden.description')}
       action={
@@ -42,6 +44,7 @@ export function ServerErrorPage() {
 
   return (
     <ErrorPage
+      code={500}
       title={t('common.error.internal')}
       description={t('app.errors.server.description')}
       action={
