@@ -10,16 +10,15 @@
 ## GET /api/v1/chats
 
 - Доступ: auth.
-- В BE-07-09-001 первый GET создаёт единственный mentor-chat пользователя. Повторный GET возвращает тот же ID, список дополнительных чатов пуст.
-- Текущий ответ `200` содержит `mentor_chat` и пустой массив `chats`. Действующий маршрут не использует параметры фильтрации и пагинации.
-- Целевой ответ после реализации дополнительных чатов:
+- В BE-07-09-001 первый GET создаёт единственный mentor-chat пользователя. Повторный GET возвращает тот же ID.
+- Ответ `200` содержит `mentor_chat` и все дополнительные чаты пользователя.
 
 ```json
-{"mentor_chat":{"id":"uuid","name_key":"chat.mentor.name"},"chats":[{"id":"uuid","name":"Название","template_id":"math","status":"active","message_count":12}]}
+{"mentor_chat":{"id":"uuid","name_key":"chat.mentor.name"},"chats":[{"id":"uuid","name":"Название","template_id":"general","subject_id":"uuid","status":"active","message_count":12}]}
 ```
 
-- Целевые параметры: `status=active|archived|all`, `limit`, `cursor`.
-- Ошибка текущего маршрута: `401 UNAUTHENTICATED`. `429 RATE_LIMITED` указан для целевого контракта.
+- Поддерживается параметр `status=active|archived|all`; по умолчанию `all`.
+- Ошибки: `401 UNAUTHENTICATED`, `429 RATE_LIMITED`.
 
 ## POST /api/v1/chats
 
@@ -27,10 +26,20 @@
 
 - Доступ: auth.
 - CSRF обязателен.
-- Запрос: `name` 1–80, `template_id` enum L2.
+- Запрос: `name` 1–80; `template_id` optional enum L2; `subject_id` optional UUID owned subject.
+- Если передан `subject_id`, backend проверяет владельца предмета; `template_id` по умолчанию `general`.
 - Создание учитывает лимит active-chat плана.
-- Ответ `201`: `{ "id", "name", "template_id", "status" }`.
+- Ответ `201`: `{ "id", "name", "template_id", "subject_id", "status" }`.
 - Ошибки: `422 VALIDATION_ERROR`, `409 CHAT_LIMIT_EXCEEDED`, `429 RATE_LIMITED`.
+
+## PATCH /api/v1/chats/{chat_id}
+
+- Доступ: auth.
+- CSRF обязателен.
+- Запрос: `name` 1–80.
+- Ответ `200`: обновлённый `chat_view` с `subject_id`.
+- Mentor-chat: `409 MENTOR_RENAME_FORBIDDEN`.
+- Ошибки: `404 NOT_FOUND`, `409 MENTOR_RENAME_FORBIDDEN`, `422 VALIDATION_ERROR`.
 
 ## POST /api/v1/chats/{chat_id}/archive
 
@@ -104,10 +113,12 @@
 
 - Доступ: auth.
 - CSRF обязателен.
-- Запрос: `title` optional 1–80.
-- Создаёт заметку через agent-tools или детерминированный сервис.
+- Запрос: `title` optional 1–80, `parent_id` optional 1–64.
+- Создаёт заметку через agent-tools или детерминированный сервис. Если передан
+  `parent_id`, заметка сохраняется в указанную папку после проверки владельца и
+  типа узла.
 - Ответ `201`: `{ "note_id" }`.
-- Ошибки: `404 NOT_FOUND`, `422 CHAT_MESSAGE_TOO_LONG`, `429 TOOL_LIMIT_EXCEEDED`.
+- Ошибки: `404 NOT_FOUND`, `422 CHAT_MESSAGE_TOO_LONG`, `422 VALIDATION_ERROR`, `429 TOOL_LIMIT_EXCEEDED`.
 
 ## Сводная таблица ошибок
 
@@ -119,6 +130,7 @@
 | `CHAT_ARCHIVED_READONLY` | 409 |
 | `MENTOR_DELETE_FORBIDDEN` | 409 |
 | `MENTOR_ARCHIVE_FORBIDDEN` | 409 |
+| `MENTOR_RENAME_FORBIDDEN` | 409 |
 | `LLM_LIMIT_EXCEEDED` | 429 |
 | `SAFETY_COOLDOWN` | 429 |
 | `TOOL_CONFIRMATION_REQUIRED` | 409 |

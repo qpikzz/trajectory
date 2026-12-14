@@ -23,6 +23,121 @@
   "states": {
     "sending": "The mentor is typing…"
   },
+  "list": {
+    "title": "Your chats",
+    "label": "Chat list",
+    "active": "Active",
+    "archivedTitle": "Archive",
+    "archived": "Archived",
+    "messages": "Messages: {count}",
+    "new": "New chat",
+    "rename": "Rename “{name}”",
+    "archive": "Archive “{name}”",
+    "open": "Open the chat list",
+    "openShort": "Chats"
+  },
+  "new": {
+    "title": "New chat",
+    "nameLabel": "Name",
+    "namePlaceholder": "For example, exam preparation",
+    "topicLabel": "Topic",
+    "topicHint": "The topic shapes the mentor’s guidance.",
+    "subjects": "Your subjects",
+    "submit": "Create",
+    "cancel": "Cancel",
+    "errors": {
+      "name": "Enter a name between 1 and 80 characters."
+    }
+  },
+  "rename": {
+    "title": "Rename chat",
+    "nameLabel": "Name",
+    "submit": "Save",
+    "cancel": "Cancel",
+    "errors": {
+      "name": "Enter a name between 1 and 80 characters."
+    }
+  },
+  "template": {
+    "general": "General",
+    "time_management": "Time management",
+    "psychology": "Psychology",
+    "motivation": "Motivation",
+    "communication": "Communication",
+    "career": "Career",
+    "critical_thinking": "Critical thinking",
+    "math": "Mathematics",
+    "programming": "Programming",
+    "science": "Science",
+    "humanities": "Humanities",
+    "exam": "Exam",
+    "planning": "Planning"
+  },
+  "archive": {
+    "title": "Archive this chat?",
+    "body": "“{name}” will become read-only.",
+    "submit": "Archive",
+    "cancel": "Cancel"
+  },
+  "save": {
+    "action": "Save to note",
+    "title": "Save to note",
+    "titleLabel": "Title",
+    "titlePlaceholder": "Note title",
+    "titleHint": "If left empty, the title is taken from the reply.",
+    "folderLabel": "Folder",
+    "root": "Root",
+    "foldersLoading": "Loading folders…",
+    "submit": "Save",
+    "cancel": "Cancel",
+    "success": "The note was saved.",
+    "errors": {
+      "tooLarge": "The reply is too large to save as a note.",
+      "folder": "A note cannot be saved in this folder."
+    }
+  },
+  "confirmation": {
+    "title": "Mentor action: {tool}",
+    "before": "Before",
+    "after": "After",
+    "none": "None",
+    "yes": "Yes",
+    "no": "No",
+    "taskCount": "Tasks: {count}",
+    "charCount": "Characters: {count}",
+    "itemCount": "Items: {count}",
+    "tainted": "The data comes from an untrusted source. Review the changes and confirm the action explicitly.",
+    "accept": "Accept",
+    "reject": "Reject",
+    "rollback": "Roll back",
+    "expired": "The confirmation has expired. Ask the mentor to perform the action again.",
+    "unavailable": "This action cannot be rolled back.",
+    "status": {
+      "proposed": "Awaiting confirmation",
+      "applied": "Applied",
+      "rejected": "Rejected",
+      "rolled_back": "Rolled back"
+    },
+    "tools": {
+      "create_note": "create a note",
+      "update_note": "update a note",
+      "update_user_description": "update the description",
+      "update_personalization": "update personalization",
+      "edit_plan": "edit the plan",
+      "rollback": "roll back an action"
+    },
+    "fields": {
+      "title": "Title",
+      "markdown": "Content",
+      "description": "Description",
+      "preferences": "Preferences",
+      "week_start": "Week",
+      "tasks": "Tasks",
+      "confirmed": "Confirmed",
+      "note_id": "Note",
+      "version": "Version"
+    }
+  },
   "usage": {
     "label": "Remaining tokens",
     "remaining": "{remaining} of {limit} left",
@@ -32,7 +147,13 @@
   "limit": {
     "title": "Limit reached",
     "reset": "The limit resets {time}.",
-    "retry": "Please try again later."
+    "retry": "Please try again later.",
+    "cooldownTitle": "Safety cooldown",
+    "cooldownBody": "A safety cooldown is currently active.",
+    "penaltyTitle": "Reduced capacity",
+    "penaltyBody": "The available response volume is temporarily reduced (factor {factor}).",
+    "rateTitle": "Too many requests",
+    "rateBody": "Wait a moment and try sending again."
   },
   "readonly": "Archived chats are read-only.",
   "errors": {
@@ -43,6 +164,10 @@
     "limit": "The daily token limit is exhausted.",
     "cooldown": "A safety cooldown is active.",
     "rate": "Too many requests. Please try again later.",
-    "provider": "The AI provider is unavailable. Please try again later."
+    "provider": "The AI provider is unavailable. Please try again later.",
+    "chatLimit": "The active chat limit has been reached. Archive one of your chats.",
+    "validation": "Check the entered data.",
+    "toolLimit": "Too many mentor actions this hour. Please try again later.",
+    "mentorRename": "The mentor chat cannot be renamed."
   }
 }

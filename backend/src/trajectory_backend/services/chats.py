@@ -60,6 +60,7 @@ class MentorContext:
     summary: str | None = None
     rag_fragments: tuple[dict, ...] = ()
     topic: str = "general"
+    subject: str | None = None
     personalization: str | None = None
 
 
@@ -83,6 +84,7 @@ def gateway_provider(gateway, user_id: str, max_tokens: int) -> MentorProvider |
             "study_time": context.study_time,
             "study_status": context.study_status,
             "tone": context.tone,
+            "subject": context.subject,
             "locale": context.locale,
             "history": [{"role": message.role, "content": message.content} for message in context.history],
             "summary": context.summary,
@@ -141,6 +143,7 @@ def chat_view(chat: Chat, message_count: int = 0) -> dict:
         "id": chat.id,
         "name": chat.name,
         "template_id": chat.template_id,
+        "subject_id": chat.subject_id,
         "status": chat.status,
         "message_count": message_count,
     }
@@ -173,10 +176,17 @@ async def list_chats(
 
 
 async def create_chat(
-    session: AsyncSession, settings: Settings, user_id: str, name: str, template_id: str,
+    session: AsyncSession, settings: Settings, user_id: str, name: str,
+    template_id: str | None, subject_id: str | None = None,
 ) -> Chat:
-    if template_id not in L2_TEMPLATES:
+    if template_id is not None and template_id not in L2_TEMPLATES:
         raise validation_error("common.error.validation")
+    if subject_id is not None:
+        owned_subject = await session.scalar(
+            select(Subject.id).where(Subject.id == subject_id, Subject.user_id == user_id)
+        )
+        if owned_subject is None:
+            raise validation_error("common.error.validation")
     clean_name = " ".join(name.split())
     if not clean_name or len(clean_name) > settings.chat_name_max:
         raise validation_error("common.error.validation")
@@ -192,9 +202,24 @@ async def create_chat(
     if (active or 0) >= limit:
         raise ApiError(409, "CHAT_LIMIT_EXCEEDED", "chat.limit_exceeded")
     chat = Chat(
-        user_id=user_id, name=clean_name, template_id=template_id, kind="custom", status="active",
+        user_id=user_id, name=clean_name, template_id=template_id or "general",
+        subject_id=subject_id, kind="custom", status="active",
     )
     session.add(chat)
+    await session.flush()
+    return chat
+
+
+async def rename_chat(
+    session: AsyncSession, settings: Settings, user_id: str, chat_id: str, name: str,
+) -> Chat:
+    chat = await require_owned_chat(session, user_id, chat_id)
+    if chat.kind == "mentor":
+        raise ApiError(409, "MENTOR_RENAME_FORBIDDEN", "chat.mentor_rename_forbidden")
+    clean_name = " ".join(name.split())
+    if not clean_name or len(clean_name) > settings.chat_name_max:
+        raise validation_error("common.error.validation")
+    chat.name = clean_name
     await session.flush()
     return chat
 
@@ -313,6 +338,13 @@ async def send_message(
         personalization = "\n".join(
             part for part in (personalization_row.description, personalization_row.preferences) if part
         ) or None
+    subject_name = None
+    if chat.subject_id:
+        subject_name = await session.scalar(
+            select(Subject.name).where(
+                Subject.id == chat.subject_id, Subject.user_id == chat.user_id,
+            )
+        )
     local_responses = {
         local_reply(action, language, settings.chat_crisis_contacts)
         for language in TEXT
@@ -333,7 +365,12 @@ async def send_message(
         locale=locale,
         summary=summary_text,
         rag_fragments=tuple(fragments),
-        topic=select_topic(content),
+        topic=(
+            chat.template_id
+            if chat.template_id in L2_TEMPLATES and chat.template_id != "general"
+            else select_topic(content)
+        ),
+        subject=subject_name,
         personalization=personalization,
     )
     try:

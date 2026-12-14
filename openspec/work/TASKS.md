@@ -122,7 +122,7 @@
 | `FE-12-05-004` | **Гайд нового пользователя: backend + UI + спека** | P0 | 12.12 | FE/PRODUCT | onboarding, chat, `FE-10-05-002` | todo |
 | `BE-12-08-005` | Полный ai-safety: L2, штрафы, кулдауны, модерация, документы | P0 | 12.12 | BE/SEC | `BE-11-08-003` | todo |
 | `BE-12-08-006` | Наставник: первый план через `edit_plan`, вопросы, проверка понимания | P0 | 13.12 | BE/AI | `BE-11-08-003`, `BE-12-11-003` | review |
-| `FE-13-08-007` | Чат UI: вкладки, новые чаты, подтверждения, save-note | P1 | 13.12 | FE | `BE-11-08-004` | todo |
+| `FE-13-08-007` | Чат UI: вкладки, новые чаты, подтверждения, save-note | P1 | 13.12 | FE | `BE-11-08-004` | done |
 | `BE-12-04-002` | Восстановление пароля и смена пароля из настроек | P1 | 12.12 | BE/FE | `BE-10-04-001` | done |
 | `BE-12-10-002` | Storage backend: system-файлы, export, индексация, квоты | P0 | 12.12 | BE | `OPS-10-02-002` | todo |
 | `BE-12-10-002` | Storage backend: system-файлы, export, индексация, квоты | P0 | 12.12 | BE | `OPS-10-02-002` | review |
@@ -446,18 +446,18 @@
 - [ ] Тесты: нет сроков → вопросы; edit_plan → proposal; quality-policy; изоляция чата.
 
 ### FE-13-08-007. Чат UI: вкладки, новые чаты, подтверждения, save-note
-Статус: todo. Приоритет: P1. Срок: 13.12. Область: FE. Оценка: 8 ч. Спека: `work/pages/chat.md`.
+Статус: done. Приоритет: P1. Срок: 13.12. Область: FE. Оценка: 8 ч. Спека: `work/pages/chat.md`.
 
 **Факт.** Есть mentor-чат, история, markdown, индикатор бюджета и fallback. Нет вкладок дополнительных чатов, создания/архива, confirmation cards, save-note и выбора L2-темы.
 
 **DoD**
-- [ ] `ChatTabs`/`ChatList`: mentor + дополнительные, активные/архивные, создание по имени и L2-теме, архив, read-only.
-- [ ] `ChatStream`: SSE-дельты в одном пузыре, JSON-fallback, `aria-live`, ошибки провайдера по i18n-коду.
-- [ ] `AgentConfirmationCard`: accept/reject/rollback, понятные before/after, tainted-предупреждение.
-- [ ] Кнопка «Сохранить в заметку» на ответе; выбор папки; обработка ошибок.
-- [ ] `LLMBudgetIndicator` и `LimitStateBanner` (лимит/penalty/cooldown), скрытие при недоступности usage.
-- [ ] Мобильный drawer вкладок, клавиатура, фокус при открытии диалога, безопасный markdown.
-- [ ] Тесты: создание/архив, SSE, confirmation, save-note, лимит, мобильный режим.
+- [x] `ChatTabs`/`ChatList`: mentor + дополнительные, активные/архивные, создание по имени и L2-теме, архив, read-only.
+- [x] `ChatStream`: SSE-дельты в одном пузыре, JSON-fallback, `aria-live`, ошибки провайдера по i18n-коду.
+- [x] `AgentConfirmationCard`: accept/reject/rollback, понятные before/after, tainted-предупреждение.
+- [x] Кнопка «Сохранить в заметку» на ответе; выбор папки; обработка ошибок.
+- [x] `LLMBudgetIndicator` и `LimitStateBanner` (лимит/penalty/cooldown), скрытие при недоступности usage.
+- [x] Мобильный drawer вкладок, клавиатура, фокус при открытии диалога, безопасный markdown.
+- [x] Тесты: создание/архив, SSE, confirmation, save-note, лимит, мобильный режим.
 
 ## Блок 10. Хранилище, файлы, заметки
 

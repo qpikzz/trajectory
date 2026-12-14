@@ -36,6 +36,8 @@ export type IconName =
   | 'folderPlus'
   | 'fileText'
   | 'upload'
+  | 'archive'
+  | 'edit'
   | 'trash'
   | 'more'
   | 'flask'
@@ -213,6 +215,19 @@ const iconPaths: Record<IconName, ReactNode> = {
       <path d="M12 16V4" />
       <path d="m7 9 5-5 5 5" />
       <path d="M5 20h14" />
+    </>
+  ),
+  archive: (
+    <>
+      <path d="M4 7h16v13H4z" />
+      <path d="M2 3h20v4H2z" />
+      <path d="M9 12h6" />
+    </>
+  ),
+  edit: (
+    <>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
     </>
   ),
   trash: (

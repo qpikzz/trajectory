@@ -26,6 +26,12 @@ L2_TEMPLATES = {
     "humanities": "Ask for the student's interpretation, then compare it with sources and context.",
     "exam": "Use short retrieval practice, spaced repetition and timed self-checks.",
     "planning": "Break work into realistic blocks with breaks; never plan instead of the student.",
+    "time_management": "Turn goals into small, realistic time blocks and protect recovery time.",
+    "psychology": "Normalize the student's experience, name evidence-based options and suggest one next step.",
+    "motivation": "Connect the task to the student's own goal and lower the starting barrier.",
+    "communication": "Clarify the audience, the goal and one concrete phrase the student can try.",
+    "career": "Compare options against the student's strengths and suggest a small exploratory step.",
+    "critical_thinking": "Separate claims, evidence and assumptions, then ask the student to test an alternative.",
 }
 
 TOPIC_KEYWORDS = {
@@ -35,6 +41,12 @@ TOPIC_KEYWORDS = {
     "humanities": ("history", "law", "philosophy", "истори", "прав", "философ", "эссе"),
     "exam": ("exam", "ege", "экзамен", "егэ", "зачёт", "зачет", "контрольн"),
     "planning": ("plan", "schedule", "deadline", "план", "расписан", "дедлайн"),
+    "time_management": ("time management", "procrastinat", "тайм", "прокрастин", "时间管理", "拖延"),
+    "psychology": ("stress", "anxiety", "emotion", "стресс", "тревог", "психолог", "情绪", "焦虑"),
+    "motivation": ("motivat", "мотивац", "动力"),
+    "communication": ("communicat", "конфликт", "общен", "коммуник", "沟通"),
+    "career": ("career", "resume", "interview", "карьер", "резюме", "собесед", "职业"),
+    "critical_thinking": ("critical thinking", "argument", "logic", "критическ", "аргумент", "логик", "批判"),
 }
 
 INSTRUCTION_MARKERS = (
