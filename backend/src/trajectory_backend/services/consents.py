@@ -15,7 +15,7 @@ from ..config import Settings
 from ..models import utcnow
 from ..settings_models import ConsentDecision
 
-REVOCABLE_TYPES = frozenset({"ai_provider_processing", "cross_border_transfer"})
+REVOCABLE_TYPES = frozenset({"ai_provider_processing", "cross_border_transfer", "public_profile_sharing"})
 from .verification import as_utc
 
 DOCUMENT_TYPES = {
@@ -101,6 +101,45 @@ class ConsentPeriod:
             "revocable": self.consent_type in REVOCABLE_TYPES,
             "source": self.source,
         }
+
+
+async def record_public_profile(
+    session: AsyncSession, user_id: str, visible_fields: list[str], audience: str, version: str,
+) -> ConsentDecision:
+    decision = ConsentDecision(
+        user_id=user_id,
+        consent_type="public_profile_sharing",
+        scope=audience,
+        document_version=version,
+        accepted=True,
+        created_at=utcnow(),
+        snapshot={"visible_fields": list(visible_fields), "audience": audience},
+    )
+    session.add(decision)
+    await session.flush()
+    return decision
+
+
+async def revoke_public_profile(session: AsyncSession, user_id: str) -> datetime | None:
+    active = [
+        row for row in await consent_history(session, user_id)
+        if row.consent_type == "public_profile_sharing" and row.withdrawn_at is None
+    ]
+    if not active:
+        return None
+    now = utcnow()
+    session.add_all(
+        ConsentDecision(
+            user_id=user_id,
+            consent_type=row.consent_type,
+            scope=row.scope,
+            document_version=row.document_version,
+            accepted=False,
+            created_at=now,
+        )
+        for row in active
+    )
+    return now
 
 
 async def consent_history(session: AsyncSession, user_id: str) -> list[ConsentPeriod]:

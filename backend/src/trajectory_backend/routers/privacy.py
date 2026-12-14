@@ -126,9 +126,18 @@ async def withdraw_consent(
 ) -> dict:
     _, user = await sessions.active_session(request, session, touch=False)
     await rate_limit(request, "privacy.write", user.id, config.rate_privacy_write, 60)
-    normalized_scope = require_scope(consent_type, scope)
     await lock_consent_owner(session, user.id)
-    active = [row for row in await consents.consent_history(session, user.id)
+    history = await consents.consent_history(session, user.id)
+    if consent_type == "public_profile_sharing":
+        active = [row for row in history
+                  if row.consent_type == consent_type and row.withdrawn_at is None]
+        if not active:
+            raise auth_error(404, "NOT_FOUND")
+        from ..services import profile as profile_service
+        now = await profile_service.revoke_share_link(session, user)
+        return {"consent_type": consent_type, "scope": None, "withdrawn_at": now.isoformat()}
+    normalized_scope = require_scope(consent_type, scope)
+    active = [row for row in history
               if row.consent_type == consent_type and row.scope == normalized_scope and row.withdrawn_at is None]
     if not active:
         raise auth_error(404, "NOT_FOUND")

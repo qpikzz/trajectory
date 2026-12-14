@@ -1,42 +1,109 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request
+import hashlib
+import json
+
+from fastapi import APIRouter, Depends, Header, Request, Response
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..auth_models import User
 from ..config import Settings
-from ..db import insert_with_conflict_handling
 from ..deps import get_session, get_settings, require_csrf
-from ..errors import ApiError
-from ..models import utcnow
-from ..profile_models import UserProfile
-from ..profile_schemas import AVATAR_IDS, DEFAULT_AVATAR, ProfilePatch, ProfileResponse
-from ..services.auth_rate import rate_limit
-from ..services.auth_validation import normalize_display_name
-from ..services.sessions import active_session
+from ..profile_models import ProfileAvatar, ProfileTheme
+from ..profile_schemas import (
+    AchievementsResponse,
+    AvatarsResponse,
+    AvatarCatalogItem,
+    ShareLinkRequest,
+    ShareLinkResponse,
+    ThemesResponse,
+    ThemeCatalogItem,
+    UsernameChange,
+    UsernameChangeResponse,
+    ProfilePatch,
+    ProfileResponse,
+)
+from ..services import profile as profile_service
+from ..services import sessions
+from ..services.auth_rate import rate_limit, subject_ip
 
 router = APIRouter(prefix="/api/v1/profile", tags=["profile"])
+public_router = APIRouter(prefix="/api/v1/public", tags=["public-profile"])
+
+CATALOG_CACHE = "public, max-age=3600"
 
 
-async def read_own_profile(session: AsyncSession, user: User) -> ProfileResponse:
-    profile = await session.get(UserProfile, user.id)
-    return ProfileResponse(
-        username=user.username,
-        display_name=user.display_name,
-        avatar_id=profile.avatar_id if profile else DEFAULT_AVATAR,
-        privacy_mode=profile.privacy_mode if profile else "private",
-        plan=user.plan,
-        plan_badge=None if user.plan == "free" else user.plan,
+def catalog_etag(payload: dict) -> str:
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return f'"{hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:32]}"'
+
+
+@router.get("/themes", response_model=None)
+async def read_themes(
+    request: Request,
+    response: Response,
+    if_none_match: str | None = Header(default=None),
+    session: AsyncSession = Depends(get_session),
+) -> ThemesResponse | Response:
+    rows = await session.scalars(
+        select(ProfileTheme).where(ProfileTheme.is_active.is_(True)).order_by(ProfileTheme.sort_order, ProfileTheme.id)
     )
+    payload = {
+        "themes": [
+            ThemeCatalogItem(
+                id=row.id,
+                name_key=row.name_key,
+                background_token=row.background_token,
+                accent_token=row.accent_token,
+                frame_token=row.frame_token,
+                required_plan=row.required_plan,
+            ).model_dump()
+            for row in rows
+        ],
+    }
+    etag = catalog_etag(payload)
+    if if_none_match == etag:
+        return Response(status_code=304, headers={"ETag": etag, "Cache-Control": CATALOG_CACHE})
+    response.headers["ETag"] = etag
+    response.headers["Cache-Control"] = CATALOG_CACHE
+    return payload
+
+
+@router.get("/avatars", response_model=None)
+async def read_avatars(
+    request: Request,
+    response: Response,
+    if_none_match: str | None = Header(default=None),
+    session: AsyncSession = Depends(get_session),
+) -> AvatarsResponse | Response:
+    rows = await session.scalars(select(ProfileAvatar).where(ProfileAvatar.is_active.is_(True)).order_by(ProfileAvatar.id))
+    payload = {
+        "avatars": [
+            AvatarCatalogItem(
+                id=row.id,
+                asset_path=row.asset_path,
+                alt_text_key=row.alt_text_key,
+            ).model_dump()
+            for row in rows
+        ],
+    }
+    etag = catalog_etag(payload)
+    if if_none_match == etag:
+        return Response(status_code=304, headers={"ETag": etag, "Cache-Control": CATALOG_CACHE})
+    response.headers["ETag"] = etag
+    response.headers["Cache-Control"] = CATALOG_CACHE
+    return payload
 
 
 @router.get("/me")
 async def get_profile(
     request: Request,
     session: AsyncSession = Depends(get_session, scope="function"),
+    settings: Settings = Depends(get_settings),
 ) -> ProfileResponse:
-    _, user = await active_session(request, session)
-    return await read_own_profile(session, user)
+    _, user = await sessions.active_session(request, session, touch=False)
+    await rate_limit(request, "profile.read", user.id, settings.rate_profile_read, 60)
+    return await profile_service.read_profile(session, user, settings)
 
 
 @router.patch("/me", dependencies=[Depends(require_csrf)])
@@ -47,23 +114,76 @@ async def patch_profile(
     settings: Settings = Depends(get_settings),
 ) -> ProfileResponse:
     # The limiter uses its own transaction. Touch the session only after its write.
-    _, user = await active_session(request, session, touch=False)
+    _, user = await sessions.active_session(request, session, touch=False)
     await rate_limit(request, "profile.patch.minute", user.id, settings.rate_profile_patch, 60)
-    _, user = await active_session(request, session)
+    _, user = await sessions.active_session(request, session)
+    return await profile_service.update_profile(session, user, settings, payload)
 
-    if payload.display_name is not None:
-        user.display_name = normalize_display_name(payload.display_name, settings)
-    if payload.avatar_id is not None:
-        if payload.avatar_id not in AVATAR_IDS:
-            raise ApiError(422, "AVATAR_INVALID", "profile.error.avatar_invalid")
-        await session.execute(
-            insert_with_conflict_handling(session, UserProfile)
-            .values(user_id=user.id, avatar_id=payload.avatar_id)
-            .on_conflict_do_update(
-                index_elements=[UserProfile.user_id],
-                set_={"avatar_id": payload.avatar_id, "updated_at": utcnow()},
-            )
-        )
-    profile = await read_own_profile(session, user)
-    await session.commit()
-    return profile
+
+@router.post("/me/username", dependencies=[Depends(require_csrf)])
+async def patch_username(
+    payload: UsernameChange,
+    request: Request,
+    session: AsyncSession = Depends(get_session, scope="function"),
+    settings: Settings = Depends(get_settings),
+) -> UsernameChangeResponse:
+    _, user = await sessions.active_session(request, session, touch=False)
+    await rate_limit(request, "profile.patch.minute", user.id, settings.rate_profile_patch, 60)
+    _, user = await sessions.active_session(request, session)
+    return await profile_service.change_username(session, user, settings, payload.username)
+
+
+@router.post("/me/share-link", dependencies=[Depends(require_csrf)])
+async def create_share_link(
+    payload: ShareLinkRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_session, scope="function"),
+    settings: Settings = Depends(get_settings),
+) -> ShareLinkResponse:
+    _, user = await sessions.active_session(request, session, touch=False)
+    await rate_limit(request, "profile.patch.minute", user.id, settings.rate_profile_patch, 60)
+    _, user = await sessions.active_session(request, session)
+    return await profile_service.create_share_link(
+        session, user, settings, payload.confirm_visible_fields,
+    )
+
+
+@router.delete("/me/share-link", status_code=204, dependencies=[Depends(require_csrf)])
+async def delete_share_link(
+    request: Request,
+    session: AsyncSession = Depends(get_session, scope="function"),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    _, user = await sessions.active_session(request, session, touch=False)
+    await rate_limit(request, "profile.patch.minute", user.id, settings.rate_profile_patch, 60)
+    _, user = await sessions.active_session(request, session)
+    await profile_service.revoke_share_link(session, user)
+    return Response(status_code=204)
+
+
+@router.get("/me/achievements")
+async def read_achievements(
+    request: Request,
+    session: AsyncSession = Depends(get_session, scope="function"),
+    settings: Settings = Depends(get_settings),
+) -> AchievementsResponse:
+    _, user = await sessions.active_session(request, session, touch=False)
+    await rate_limit(request, "profile.read", user.id, settings.rate_profile_read, 60)
+    return AchievementsResponse(
+        achievements=await profile_service.earned_achievements(session, user.id),
+    )
+
+
+@public_router.get("/profiles/{share_token}")
+async def public_profile(
+    share_token: str,
+    request: Request,
+    response: Response,
+    session: AsyncSession = Depends(get_session, scope="function"),
+    settings: Settings = Depends(get_settings),
+):
+    await rate_limit(request, "profile.public", subject_ip(request), settings.rate_public_profile, 60)
+    payload = await profile_service.read_public_profile(session, settings, share_token)
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    response.headers["Cache-Control"] = "private, max-age=60"
+    return payload

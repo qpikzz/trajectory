@@ -37,6 +37,7 @@ from .services.documents import maintain_documents
 from .services.exports import maintain_exports
 from .services.mail import create_mail_sender
 from .services.onboarding_seed import seed_onboarding
+from .services.profile import seed_profile_catalogs
 from .services.verification import maintain_auth
 
 logger = logging.getLogger(__name__)
@@ -56,6 +57,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await init_models(engine)
         async with sessionmaker.begin() as session:
             await seed_onboarding(session)
+            await seed_profile_catalogs(session)
         maintenance = asyncio.create_task(maintain_documents(sessionmaker, settings.storage_document_root))
         auth_maintenance = asyncio.create_task(maintain_auth(sessionmaker, settings))
         export_maintenance = asyncio.create_task(maintain_exports(sessionmaker, settings))
@@ -163,6 +165,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(onboarding_router.router)
     app.include_router(privacy_router.router)
     app.include_router(profile_router.router)
+    app.include_router(profile_router.public_router)
     app.include_router(schedule_router.router)
     app.include_router(weekly_plan_router.router)
     app.include_router(usage_router.router)

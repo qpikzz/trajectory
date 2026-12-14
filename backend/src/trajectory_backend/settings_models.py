@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, String
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -44,3 +44,4 @@ class ConsentDecision(Base):
     document_version: Mapped[str] = mapped_column(String(32))
     accepted: Mapped[bool]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    snapshot: Mapped[dict | None] = mapped_column(JSON, nullable=True)
