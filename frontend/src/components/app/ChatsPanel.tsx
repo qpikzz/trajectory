@@ -1,6 +1,7 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import { useI18n } from '../../i18n/useI18n'
 import { cn } from '../../lib/cn'
+import { useRouter } from '../../router/useRouter'
 import { listChats, type ChatList } from '../../pages/chat/chat-api'
 import { Icon } from '../ui/Icon'
 
@@ -32,6 +33,7 @@ function handleLink(
 
 export function ChatsPanel({ activePath, onNavigate, onAfterNavigate }: ChatsPanelProps) {
   const { t } = useI18n()
+  const { location } = useRouter()
   const [data, setData] = useState<ChatList | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -78,16 +80,19 @@ export function ChatsPanel({ activePath, onNavigate, onAfterNavigate }: ChatsPan
   }
 
   const chats = data?.chats ?? []
+  const requested = new URLSearchParams(location.search).get('chat')
+  const activeChat = chats.find(chat => chat.id === requested)
+  const mentorActive = activePath === '/chat' && !activeChat
   return (
     <div className="flex flex-col gap-1">
       {data ? (
         <a
           href="/chat"
           onClick={(event) => handleLink(event, '/chat', onNavigate, onAfterNavigate)}
-          aria-current={activePath === '/chat' ? 'page' : undefined}
+          aria-current={mentorActive ? 'page' : undefined}
           className={cn(
             'focus-ring motion-standard flex min-h-11 items-center gap-3 rounded-sm px-3 type-button',
-            activePath === '/chat'
+            mentorActive
               ? 'bg-teal-100 text-teal-500'
               : 'text-ink-2 hover:bg-teal-100 hover:text-teal-500',
           )}
@@ -98,16 +103,17 @@ export function ChatsPanel({ activePath, onNavigate, onAfterNavigate }: ChatsPan
       ) : null}
       {chats.map((chat) => {
         const path = `/chat?chat=${encodeURIComponent(chat.id)}`
-        const active = activePath === '/chat'
+        const active = activePath === '/chat' && chat.id === activeChat?.id
         return (
           <a
             key={chat.id}
             href={path}
             onClick={(event) => handleLink(event, path, onNavigate, onAfterNavigate)}
+            aria-current={active ? 'page' : undefined}
             title={chat.name ?? t('chat.untitled')}
             className={cn(
               'focus-ring motion-standard flex min-h-11 items-center gap-3 rounded-sm px-3 type-body-sm',
-              active && !data
+              active
                 ? 'bg-teal-100 text-teal-500'
                 : 'text-ink-2 hover:bg-teal-100 hover:text-teal-500',
             )}

@@ -76,8 +76,8 @@ function ProfileEditor({ initialProfile, userId }: { initialProfile: Profile; us
   }
 
   return (
-    <Card className="space-y-6 border border-border">
-      <div className="flex flex-wrap items-center gap-4">
+    <Card className="study-panel study-identity space-y-6 border border-border">
+      <div className="study-profile-band flex flex-wrap items-center gap-4">
         <img src={'/avatars/' + avatarId + '.svg'} alt="" width={64} height={64} className="size-16 rounded-full" />
         <p className="type-body font-medium text-ink">{'@' + profile.username}</p>
         <span className="rounded-full bg-teal-100 px-3 py-1 type-caption font-medium text-ink">
@@ -98,7 +98,7 @@ function ProfileEditor({ initialProfile, userId }: { initialProfile: Profile; us
         />
         <fieldset disabled={saving} className="min-w-0">
           <legend className="mb-3 type-body-sm font-medium text-ink">{t('profile.avatar.title')}</legend>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="study-avatars grid grid-cols-2 gap-3 sm:grid-cols-4">
             {avatarIds.map((id) => (
               <label key={id} className="cursor-pointer">
                 <input
@@ -137,12 +137,12 @@ function AchievementsSection() {
   const { t } = useI18n()
 
   return (
-    <Card className="space-y-4 border border-border">
+    <Card className="study-panel study-achievements space-y-4 border border-border">
       <div>
         <h2 className="type-h3 text-ink">{t('profile.achievements.title')}</h2>
         <p className="mt-1 type-body-sm text-ink-muted">{t('profile.achievements.description')}</p>
       </div>
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="study-achievement-list grid gap-3 sm:grid-cols-2">
         {achievementKeys.map((key) => (
           <li
             key={key}
@@ -188,12 +188,12 @@ function ProfileContent({ userId }: { userId: string }) {
   }, [attempt, updateDisplayName, userId])
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-6 sm:px-6">
-      <h1 className="type-h2 text-ink">{t('app.sections.profile')}</h1>
+    <div className="study-page study-profile">
+      <header className="study-heading"><h1 className="type-h2 text-ink">{t('app.sections.profile')}</h1></header>
       {state === null ? (
         <AppLoading />
       ) : 'error' in state ? (
-        <Card className="space-y-3">
+        <Card className="study-panel space-y-3">
           <p role="alert" className="type-body-sm text-error">{t('profile.error.load_failed')}</p>
           <Button variant="secondary" onClick={() => { setState(null); setAttempt(attempt + 1) }}>
             {t('profile.retry')}

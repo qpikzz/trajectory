@@ -49,6 +49,12 @@ export type IconName =
   | 'rocket'
   | 'gem'
   | 'flame'
+  | 'graph'
+  | 'list'
+  | 'send'
+  | 'heart'
+  | 'game'
+  | 'tool'
   | 'lock'
   | 'unlock'
   | 'clock'
@@ -56,6 +62,12 @@ export type IconName =
   | 'undo'
 
 const iconPaths: Record<IconName, ReactNode> = {
+  graph: <><path d="m6 6 6 6m6-6-6 6m0 0v7" /><circle cx="5" cy="5" r="2" /><circle cx="19" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="20" r="2" /></>,
+  list: <><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></>,
+  send: <path d="M12 19V5m-6 6 6-6 6 6" />,
+  heart: <path d="M20.8 4.7a5.5 5.5 0 0 0-7.8 0L12 5.8l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l8.9 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z" />,
+  game: <><path d="M7 7h10a4 4 0 0 1 4 3l1 5a2.5 2.5 0 0 1-4 2l-3-2H9l-3 2a2.5 2.5 0 0 1-4-2l1-5a4 4 0 0 1 4-3Z" /><path d="M8 9v4m-2-2h4m6-1h.01m3 2h.01" /></>,
+  tool: <path d="M14 7 9 12l2 2 5-5a6 6 0 0 1-7 7l-4 4-3-3 4-4a6 6 0 0 1 8-6Z" />,
   home: (
     <>
       <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
@@ -230,6 +242,7 @@ const iconPaths: Record<IconName, ReactNode> = {
       <circle cx="19" cy="12" r="1" />
     </>
   ),
+  code: <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />,
   flask: (
     <>
       <path d="M9 3h6" />
@@ -243,7 +256,6 @@ const iconPaths: Record<IconName, ReactNode> = {
       <path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01" />
     </>
   ),
-  code: <path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />,
   palette: (
     <>
       <path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 2-2v-1a2 2 0 0 1 2-2h1a3 3 0 0 0 3-3 9 9 0 0 0-9-7Z" />

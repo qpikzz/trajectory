@@ -451,9 +451,9 @@ export function OnboardingPage() {
   }
 
   return (
-    <AuthPageLayout title={t('onboarding.title')} wide>
-      <div className="grid gap-5">
-        <p className="type-body text-ink-2">{t('onboarding.intro')}</p>
+    <AuthPageLayout title={t('onboarding.title')} wide journey>
+      <div className="public-onboarding-content grid gap-5">
+        {mode !== 'form' || step === 1 ? <p className="type-body text-ink-2">{t('onboarding.intro')}</p> : null}
         {renderContent()}
       </div>
     </AuthPageLayout>

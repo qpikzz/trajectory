@@ -47,6 +47,37 @@ describe('Sidebar', () => {
     expect(screen.queryByRole('link', { name: 'Профиль' })).toBeNull()
   })
 
+  it('changes modes with one tab stop and wraps keyboard focus within this sidebar', () => {
+    const onNavigate = vi.fn(() => true)
+    renderWithProviders(<Sidebar activePath="/" onNavigate={onNavigate} />)
+    const [study, storage, chats] = screen.getAllByRole('tab')
+    expect(study.tabIndex).toBe(0)
+    expect(storage.tabIndex).toBe(-1)
+    expect(chats.tabIndex).toBe(-1)
+    study.focus()
+    fireEvent.keyDown(study, { key: 'ArrowRight' })
+    expect(storage).toHaveFocus()
+    expect(storage).toHaveAttribute('aria-selected', 'true')
+    expect(storage.getAttribute('aria-controls')).toBe(screen.getByRole('tabpanel').id)
+    fireEvent.keyDown(storage, { key: 'End' })
+    expect(chats).toHaveFocus()
+    fireEvent.keyDown(chats, { key: 'ArrowRight' })
+    expect(study).toHaveFocus()
+    fireEvent.keyDown(study, { key: 'ArrowLeft' })
+    expect(chats).toHaveFocus()
+    fireEvent.keyDown(chats, { key: 'Home' })
+    expect(study).toHaveFocus()
+    expect(onNavigate).not.toHaveBeenCalled()
+  })
+
+  it('keeps schedule selected on the weekly plan and distinguishes study from results', () => {
+    renderWithProviders(<Sidebar activePath="/plan" onNavigate={() => true} />)
+    expect(screen.getByText('Учёба')).toBeVisible()
+    expect(screen.getByText('Результаты')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Расписание' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Главная' })).not.toHaveAttribute('aria-current')
+  })
+
   it('renders the four mode buttons in a single row at full width', () => {
     const { container } = renderWithProviders(
       <Sidebar activePath="/" onNavigate={vi.fn(() => true)} width={264} />,

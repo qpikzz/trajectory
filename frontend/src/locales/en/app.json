@@ -44,6 +44,8 @@
     "newChat": "New chat"
   },
   "sidebar": {
+    "study": "Study",
+    "results": "Results",
     "tabs": {
       "label": "Navigation modes",
       "elements": "Elements",
@@ -115,5 +117,10 @@
   },
   "onboarding": {
     "description": "The onboarding form will be added in the onboarding block."
+  },
+  "studio": {
+    "workspace": "Learning studio",
+    "dock": "Quick navigation",
+    "open": "Go to {name}"
   }
 }

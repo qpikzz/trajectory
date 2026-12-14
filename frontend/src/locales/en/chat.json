@@ -44,5 +44,16 @@
     "cooldown": "A safety cooldown is active.",
     "rate": "Too many requests. Please try again later.",
     "provider": "The AI provider is unavailable. Please try again later."
+  },
+  "studio": {
+    "name": "Study desk",
+    "topic": "Break down a topic",
+    "topicPrompt": "Help me understand a difficult topic step by step.",
+    "plan": "Plan a study session",
+    "planPrompt": "Help me plan my next study session.",
+    "quiz": "Quiz me",
+    "quizPrompt": "Ask me a few questions to check what I understand.",
+    "suggestions": "Suggested prompts",
+    "latest": "Jump to latest"
   }
 }

@@ -8,9 +8,11 @@ export function TrajectoryArrow({ className }: TrajectoryArrowProps) {
       viewBox="0 0 220 96"
       fill="none"
       aria-hidden="true"
+      data-trajectory-arrow
       className={className}
     >
       <path
+        pathLength={1}
         d="M8 76c34 0 40-56 84-56s60 56 112 4"
         stroke="currentColor"
         strokeWidth="3"
@@ -23,7 +25,7 @@ export function TrajectoryArrow({ className }: TrajectoryArrowProps) {
         strokeWidth="3"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="text-coral-500"
+        className="text-slate-500"
       />
       <circle
         cx="104"
@@ -31,7 +33,7 @@ export function TrajectoryArrow({ className }: TrajectoryArrowProps) {
         r="6"
         stroke="currentColor"
         strokeWidth="3"
-        className="text-coral-500"
+        className="text-slate-500"
       />
     </svg>
   )

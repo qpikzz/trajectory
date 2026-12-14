@@ -1,12 +1,14 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
   type KeyboardEvent,
 } from 'react'
-import { Button, EmptyState, Icon, ProgressBar } from '../../components/ui'
+import { useDisclosure } from '../../components/ui/useDisclosure'
+import { BrandLogo, Button, Icon, ProgressBar } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
 import { cn } from '../../lib/cn'
 import { useRouter } from '../../router/useRouter'
@@ -87,7 +89,7 @@ function ChatBubble({
         isUser ? 'chat-bubble-user' : 'chat-bubble-assistant',
       )}
     >
-      <span className="sr-only">
+      <span className="mentor-role">
         {t(isUser ? 'chat.role.user' : 'chat.role.assistant')}
       </span>
       {isUser ? (
@@ -109,7 +111,8 @@ function ChatBubble({
 
 export function ChatPage() {
   const { locale, t } = useI18n()
-  const { location } = useRouter()
+  const { location, navigate } = useRouter()
+  const history = useDisclosure()
   const inputId = useId()
   const [chatList, setChatList] = useState<ChatList | null>(null)
   const [activeChatId, setActiveChatId] = useState<string | null>(null)
@@ -125,6 +128,9 @@ export function ChatPage() {
   const [sending, setSending] = useState(false)
   const [streaming, setStreaming] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const [atEnd, setAtEnd] = useState(true)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const followRef = useRef(true)
   const [historyAttempt, setHistoryAttempt] = useState(0)
   const logRef = useRef<HTMLDivElement>(null)
 
@@ -135,10 +141,8 @@ export function ChatPage() {
         if (controller.signal.aborted) return
         setChatList(result)
         setHistoryLoading(true)
-        setActiveChatId((current) => {
-          const ids = [result.mentor_chat.id, ...result.chats.map((chat) => chat.id)]
-          return current && ids.includes(current) ? current : result.mentor_chat.id
-        })
+        setActiveChatId((current) => current && [result.mentor_chat, ...result.chats]
+          .some((chat) => chat.id === current) ? current : result.mentor_chat.id)
       })
       .catch((failure: unknown) => {
         if (!controller.signal.aborted) setError(chatErrorKey(failure))
@@ -149,13 +153,22 @@ export function ChatPage() {
     return () => controller.abort()
   }, [attempt])
 
+  const lastHandledQuery = useRef<{ list: ChatList; search: string } | null>(null)
   useEffect(() => {
-    if (!chatList) return
-    const requested = new URLSearchParams(location.search).get('chat')
-    if (!requested) return
-    const ids = [chatList.mentor_chat.id, ...chatList.chats.map((chat) => chat.id)]
-    if (ids.includes(requested)) setActiveChatId(requested)
-  }, [chatList, location.search])
+    if (!chatList || sending) return
+    const search = location.search
+    if (lastHandledQuery.current?.list === chatList && lastHandledQuery.current.search === search) return
+    lastHandledQuery.current = { list: chatList, search }
+    const id = new URLSearchParams(search).get('chat')
+    const requested = chatList.chats.find(chat => chat.id === id)?.id ?? chatList.mentor_chat.id
+    if (requested === activeChatId) return
+    setMessages([])
+    setHistoryError('')
+    setSendError('')
+    setLimit(null)
+    setHistoryLoading(true)
+    setActiveChatId(requested)
+  }, [activeChatId, chatList, location.search, sending])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -171,6 +184,10 @@ export function ChatPage() {
 
   useEffect(() => {
     if (!activeChatId) return
+    followRef.current = true
+    setAtEnd(true)
+    setHistoryLoading(true)
+    setHistoryError('')
     const controller = new AbortController()
     getMessages(activeChatId, controller.signal)
       .then((result) => {
@@ -185,14 +202,26 @@ export function ChatPage() {
     return () => controller.abort()
   }, [activeChatId, historyAttempt, attempt])
 
+  useLayoutEffect(() => {
+    const node = logRef.current
+    if (node && followRef.current) node.scrollTop = node.scrollHeight
+  }, [messages, streaming, sending, historyLoading, sendError])
+
   useEffect(() => {
     const node = logRef.current
-    if (node) node.scrollTop = node.scrollHeight
-  }, [messages, streaming, sending])
+    if (!node || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      if (followRef.current) node.scrollTop = node.scrollHeight
+    })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [loading, chatList])
 
   async function submit() {
     const content = draft.trim()
-    if (!content || !activeChatId || sending) return
+    if (!content || !activeChatId || sending || historyLoading || historyError) return
+    followRef.current = true
+    setAtEnd(true)
 
     const optimistic: ChatMessage = {
       id: `local-${Date.now()}`,
@@ -250,17 +279,6 @@ export function ChatPage() {
     }
   }
 
-  function selectChat(id: string) {
-    if (id === activeChatId || sending) return
-    setActiveChatId(id)
-    setHistoryLoading(true)
-    setHistoryError('')
-    setSendError('')
-    setLimit(null)
-    setMessages([])
-    setStreaming('')
-  }
-
   function retryChats() {
     setLoading(true)
     setError('')
@@ -309,77 +327,82 @@ export function ChatPage() {
     })),
   ]
   const activeChat = chatList.chats.find((chat) => chat.id === activeChatId)
-  const activeLabel = activeChat?.name ?? t(mentor.name_key)
+  const activeLabel = activeChat ? activeChat.name ?? t('chat.untitled') : t(mentor.name_key)
   const readOnly = activeChat?.status === 'archived'
+  const starting = messages.length === 0 || (
+    activeChatId === mentor.id && messages.length === 1 && messages[0]?.role === 'assistant'
+  )
   const reset = limit ? formatDateTime(locale, limit.resetAt) : ''
 
   return (
-    <section className="flex flex-col gap-4">
-      <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div>
-          <h1 className="type-title text-ink">{t('chat.title')}</h1>
-          <p className="type-caption text-ink-muted">{activeLabel}</p>
-        </div>
-        <BudgetIndicator usage={usage} />
-      </header>
-
-      <nav aria-label={t('chat.tabs')} className="flex flex-wrap gap-2">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            disabled={sending}
-            aria-current={tab.id === activeChatId ? 'page' : undefined}
-            onClick={() => selectChat(tab.id)}
-            className={cn(
-              'focus-ring min-h-9 rounded-sm px-3 type-button disabled:cursor-not-allowed disabled:opacity-45',
-              tab.id === activeChatId
-                ? 'bg-teal-100 text-teal-500'
-                : 'text-ink-2 hover:bg-bg-raised',
-            )}
-          >
-            {tab.label}
+    <section className="mentor-desk">
+      <h1 className="sr-only">{t('chat.title')}</h1>
+      <header className="mentor-thread-header">
+        <div className="mentor-picker" ref={history.root}>
+          <button type="button" className="mentor-trigger focus-ring" {...history.toggle}
+            aria-label={t('chat.log') + ': ' + activeLabel} title={t('chat.log')}>
+            <Icon name="chat" size={20} />
+            <span>{activeLabel}</span>
+            <Icon name="chevronDown" size={16} />
           </button>
-        ))}
-      </nav>
-
-      {limit ? (
-        <div role="alert" className="space-y-1 rounded-sm bg-warning-100 p-3 text-ink">
-          <p className="type-title">{t('chat.limit.title')}</p>
-          <p className="type-body-sm">{t(limit.key)}</p>
-          <p className="type-caption">
-            {reset
-              ? t('chat.limit.reset', { time: reset })
-              : t('chat.limit.retry')}
-          </p>
+          <nav id={history.id} aria-label={t('chat.tabs')} className="mentor-tabs" hidden={!history.open}>
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                disabled={sending}
+                aria-current={tab.id === activeChatId ? 'page' : undefined}
+                onClick={() => {
+                  history.close()
+                  if (tab.id === activeChatId || sending) return
+                  navigate(tab.id === mentor.id ? '/chat' : '/chat?chat=' + encodeURIComponent(tab.id))
+                }}
+                className="mentor-tab focus-ring"
+              >
+                <Icon name={tab.id === mentor.id ? 'star' : 'chat'} size={16} />
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </nav>
         </div>
-      ) : sendError ? (
-        <p role="alert" className="type-body-sm text-error">{t(sendError)}</p>
-      ) : historyError ? (
-        <div role="alert" className="space-y-2">
-          <p className="type-body-sm text-error">{t(historyError)}</p>
-          <Button variant="ghost" onClick={retryHistory}>
-            {t('common.actions.retry')}
-          </Button>
-        </div>
-      ) : null}
+        {usage ? <div className="mentor-budget"><BudgetIndicator usage={usage} /></div> : null}
+      </header>
 
       <div
         ref={logRef}
+        onScroll={(event) => {
+          const node = event.currentTarget
+          const nearBottom = node.scrollHeight - node.scrollTop - node.clientHeight < 48
+          followRef.current = nearBottom
+          setAtEnd(nearBottom)
+        }}
         role="log"
-        aria-live="polite"
-        aria-relevant="additions text"
+        aria-live={sending ? 'off' : 'polite'}
+        aria-relevant="additions"
         aria-label={t('chat.log')}
-        className="chat-log flex min-h-64 flex-col gap-3 overflow-y-auto rounded-md border border-border-subtle bg-bg-base p-3"
+        tabIndex={0}
+        className="mentor-log focus-ring"
+        data-starting={starting && !sending && !historyError && !historyLoading}
       >
         {historyLoading ? (
           <p role="status">{t('common.states.loading')}</p>
-        ) : !messages.length && !streaming && !sending ? (
-          <EmptyState
-            illustration={<Icon name="chat" size={24} />}
-            title={t('chat.empty.title')}
-            description={t('chat.empty.body')}
-          />
+        ) : starting && !sending && !historyError ? (
+          <div className="mentor-welcome">
+            <div className="mentor-emblem" aria-hidden="true">
+              <svg className="mentor-orbit" viewBox="0 0 240 120" fill="none">
+                <g transform="rotate(-18 120 60)">
+                  <ellipse cx="120" cy="60" rx="112" ry="46" />
+                  <ellipse cx="120" cy="60" rx="96" ry="38" strokeDasharray="2 5" />
+                  <ellipse cx="120" cy="60" rx="78" ry="31" />
+                  <circle cx="8" cy="60" r="3" />
+                  <circle className="mentor-satellite" cx="232" cy="60" r="4" />
+                </g>
+              </svg>
+              <BrandLogo showName={false} size="lg" />
+            </div>
+            <h2>{t('chat.empty.title')}</h2>
+            {!messages.length && <p>{t('chat.empty.body')}</p>}
+          </div>
         ) : null}
 
         {messages.map((message) => (
@@ -399,40 +422,97 @@ export function ChatPage() {
         ) : null}
 
         {sending && !streaming ? (
-          <p role="status" className="type-caption text-ink-muted">
+          <p className="mentor-thinking type-caption text-ink-muted">
             {t('chat.states.sending')}
           </p>
         ) : null}
       </div>
 
-      {readOnly ? (
-        <p role="status" className="type-body-sm text-ink-muted">{t('chat.readonly')}</p>
-      ) : (
-        <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-          <label htmlFor={inputId} className="type-body-sm font-medium text-ink">
-            {t('chat.input.label')}
-          </label>
-          <textarea
-            id={inputId}
-            value={draft}
-            rows={3}
-            placeholder={t('chat.input.placeholder')}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={handleKeyDown}
-            className="min-h-20 w-full resize-y rounded-sm border border-border bg-surface px-3 py-2 type-body text-ink placeholder:text-ink-muted focus-ring"
-          />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="type-caption text-ink-muted">{t('chat.input.hint')}</span>
-            <Button
-              type="submit"
-              loading={sending}
-              disabled={!draft.trim() || historyLoading}
-            >
-              {t('chat.input.send')}
+      <div className="mentor-notices">
+        {limit ? (
+          <div role="alert" className="space-y-1 rounded-sm bg-warning-100 p-3 text-ink">
+            <p className="type-title">{t('chat.limit.title')}</p>
+            <p className="type-body-sm">{t(limit.key)}</p>
+            <p className="type-caption">
+              {reset
+                ? t('chat.limit.reset', { time: reset })
+                : t('chat.limit.retry')}
+            </p>
+          </div>
+        ) : sendError ? (
+          <p role="alert" className="type-body-sm text-error">{t(sendError)}</p>
+        ) : historyError ? (
+          <div role="alert" className="space-y-2">
+            <p className="type-body-sm text-error">{t(historyError)}</p>
+            <Button variant="ghost" onClick={retryHistory}>
+              {t('common.actions.retry')}
             </Button>
           </div>
-        </form>
-      )}
+        ) : null}
+      </div>
+      <div className="mentor-compose-zone">
+        <span className="sr-only" role="status">{sending ? t('chat.states.sending') : ''}</span>
+        {!atEnd ? (
+          <button type="button" className="mentor-latest focus-ring" onClick={() => {
+            const node = logRef.current
+            followRef.current = true
+            setAtEnd(true)
+            if (node) node.scrollTop = node.scrollHeight
+          }}>{t('chat.studio.latest')} ↓</button>
+        ) : null}
+        {readOnly ? (
+          <p role="status" className="type-body-sm text-ink-muted">{t('chat.readonly')}</p>
+        ) : (
+          <>
+            {starting && !historyLoading && !historyError && !sending && !draft.trim() ? (
+              <div className="mentor-suggestions" role="group" aria-label={t('chat.studio.suggestions')}>
+                {([
+                  ['topic', 'notes'],
+                  ['plan', 'plan'],
+                  ['quiz', 'knowledgeCheck'],
+                ] as const).map(([key, icon]) => (
+                  <button type="button" key={key} className="mentor-suggestion focus-ring" onClick={() => {
+                    setDraft(t(`chat.studio.${key}Prompt`))
+                    inputRef.current?.focus()
+                  }}>
+                    <Icon name={icon} size={16} />
+                    {t(`chat.studio.${key}`)}
+                    <span aria-hidden="true">↗</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <form onSubmit={handleSubmit} className="mentor-composer">
+              <label htmlFor={inputId} className="sr-only">
+                {t('chat.input.label')}
+              </label>
+              <textarea
+                id={inputId}
+                ref={inputRef}
+                value={draft}
+                rows={1}
+                placeholder={t('chat.input.placeholder')}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={handleKeyDown}
+                readOnly={sending}
+                aria-describedby={`${inputId}-hint`}
+                className="mentor-input"
+              />
+              <div className="mentor-composer-footer">
+                <span className="type-caption text-ink-muted" id={`${inputId}-hint`}>{t('chat.input.hint')}</span>
+                <Button
+                  type="submit"
+                  loading={sending}
+                  disabled={!draft.trim() || historyLoading || !!historyError}
+                >
+                  <span className="mentor-send-label">{t('chat.input.send')}</span>
+                  <Icon name="send" size={20} />
+                </Button>
+              </div>
+            </form>
+          </>
+        )}
+      </div>
     </section>
   )
 }

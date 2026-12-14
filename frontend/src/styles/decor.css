@@ -80,3 +80,74 @@
     display: none;
   }
 }
+
+/* The grid is painted over the full page, not masked or limited to its first
+   viewport. The route ends remain visible even on tall forms and long pages. */
+.route-field {
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
+  background-image:radial-gradient(circle, color-mix(in srgb, var(--plot-line) 55%, transparent) 1px, transparent 1.4px);
+  background-size:24px 24px;
+}
+.route-plot {
+  position:fixed;
+  width:clamp(28rem, 55vw, 70rem);
+  max-width:none;
+  color:var(--plot-line);
+  overflow:visible;
+}
+.route-start { left:-16vw; top:50%; transform:translateY(-28%); }
+.route-end { right:-16vw; top:50%; transform:translateY(-72%) rotate(180deg); }
+.route-track { stroke:var(--ink); opacity:.58; }
+.route-contours { transform-origin:0 0; }
+.studio-shell .route-field { opacity:.4; }
+.studio-shell .route-plot { mask-image:linear-gradient(to right,black 55%,transparent 99%); }
+.studio-shell[data-chat] .route-field { display:none; }
+.studio-shell .route-start { left:-22vw; }
+.studio-shell .route-end { right:-22vw; }
+
+@media (max-width:51rem) {
+  .route-plot { width:32rem; }
+  .route-start { left:-12rem; }
+  .route-end { right:-12rem; }
+}
+@media (max-width:35rem) {
+  .route-plot { width:26rem; opacity:.72; }
+  .route-start { left:-13rem; top:auto; bottom:-12rem; transform:none; }
+  .route-end { right:auto; left:-6rem; top:-10rem; transform:rotate(180deg); }
+  .public-auth-header { padding-block:1rem; }
+  .route-plot { mask-image:linear-gradient(to right, black 62%, transparent 98%); }
+  .public-auth-footer { gap:0 1.5rem; }
+  .public-auth-footer a {
+    padding-inline:.5rem;
+    border-radius:.6rem;
+    background:var(--public-frost);
+  }
+  .route-field { background-size:18px 18px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .route-track {
+    stroke-dasharray:1;
+    animation:route-trace 1.35s .05s cubic-bezier(.4,.1,.2,1) backwards;
+  }
+  .route-end .route-track { animation-name:route-trace-reverse; animation-delay:.38s; }
+  .route-stop > circle {
+    transform-box:fill-box;
+    transform-origin:center;
+    animation:route-dot .6s .6s var(--studio-enter) backwards;
+  }
+  .route-stop:last-child > circle { animation-delay:.88s; }
+  .route-end .route-stop > circle { animation-delay:.98s; }
+  .route-contours ellipse { animation:route-expand 1.1s var(--studio-enter) backwards; }
+  .route-contours ellipse:nth-child(even) { animation-delay:90ms; }
+  @keyframes route-trace { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+  @keyframes route-trace-reverse { from { stroke-dashoffset:-1; } to { stroke-dashoffset:0; } }
+  @keyframes route-dot { from { transform:scale(.05); opacity:0; } 70% { transform:scale(1.13); } }
+  @keyframes route-expand { from { transform:scale(.76) rotate(9deg); } }
+  @supports (animation-timeline:scroll()) {
+    .route-contours { animation:route-drift linear both; animation-timeline:scroll(root); }
+    @keyframes route-drift { to { transform:rotate(13deg); } }
+  }
+}

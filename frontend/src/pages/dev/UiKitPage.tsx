@@ -123,7 +123,7 @@ export function UiKitPage() {
           <div className="grid gap-6 rounded-md bg-surface p-6 shadow-1 md:grid-cols-3">
             <figure className="flex flex-col gap-3">
               <img
-                src="/brand/logo-full.svg"
+                src="/brand/v4/wordmark.svg"
                 alt={t('common.brand.name')}
                 className="h-10 w-auto self-start"
               />
@@ -133,7 +133,7 @@ export function UiKitPage() {
             </figure>
             <figure className="flex flex-col gap-3">
               <img
-                src="/brand/logo-icon.svg"
+                src="/brand/v4/mark.svg"
                 alt=""
                 aria-hidden="true"
                 className="h-12 w-12 self-start"
@@ -144,7 +144,7 @@ export function UiKitPage() {
             </figure>
             <figure className="flex flex-col gap-3">
               <img
-                src="/brand/logo-mono-light.svg"
+                src="/brand/v4/mark-reverse.svg"
                 alt=""
                 aria-hidden="true"
                 className="h-12 w-12 self-start rounded-sm bg-teal-700 p-1"
