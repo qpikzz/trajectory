@@ -1,0 +1,8 @@
+{
+  "source_required": "请将已编入索引的学习文件关联到该科目。",
+  "session_unavailable": "目前没有足够的合适题目来完成此次检查。",
+  "question_unavailable": "题目的来源已更改，请开始新的检查。",
+  "eval_limit": "今天的开放式答案评分次数已用完。",
+  "version_conflict": "此次检查已更新，请重新打开。",
+  "eval_unavailable": "暂时无法评分，请稍后重试。"
+}

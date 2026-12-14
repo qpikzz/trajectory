@@ -131,7 +131,7 @@
 | `FE-13-11-002` | UI импорта программ, предметов и карточки мотивации | P0 | 13.12 | FE | `BE-12-11-001` | todo |
 | `BE-12-11-003` | Study plan: месяц/неделя, статусы, pin, отдых, перепланирование | P0 | 13.12 | BE | `BE-12-11-001` | in-progress |
 | `FE-13-11-004` | UI плана: закрепление, done/confirmed, факт, отдых, конфликты | P1 | 13.12 | FE | `BE-12-11-003` | done |
-| `BE-13-11-005` | Knowledge-check и mastery | P0 | 13.12 | BE | storage, plan | todo |
+| `BE-13-11-005` | Knowledge-check и mastery | P0 | 13.12 | BE | storage, plan | review |
 | `FE-14-11-006` | UI проверки знаний и mastery | P0 | 14.12 | FE | `BE-13-11-005` | todo |
 | `BE-13-12-001` | Progress-stats: активность, heatmap, граф | P0 | 13.12 | BE | knowledge, plan, notes | todo |
 | `BE-13-12-002` | Achievements + XP + кошелёк + магазин | P0 | 14.12 | BE | knowledge, plan | todo |
@@ -573,24 +573,24 @@
 - [x] Мобильный режим, клавиатура, i18n, пустые/ошибочные состояния; тесты действий.
 
 ### BE-13-11-005. Knowledge-check и mastery
-Статус: todo. Приоритет: P0. Срок: 13.12. Область: BE. Оценка: 12 ч. Спека: `work/modules/knowledge-check.md`, `work/api/knowledge-check.md`.
+Статус: review. Приоритет: P0. Срок: 13.12. Область: BE. Оценка: 12 ч. Спека: `work/modules/knowledge-check.md`, `work/api/knowledge-check.md`.
 
-**Факт.** Модуля нет: ни сессий, ни вопросов, ни mastery, ни попыток. MVP-07/08/11 без него не закрываются.
+**Факт.** Сессии, попытки и mastery реализованы. До появления импорта тем проверка использует проиндексированные файлы, привязанные к предметам. Мини-проверка доступна из плана. [Отчёт](../reports/sprint-2/BE-13-11-005.md).
 
 **DoD**
-- [ ] `check_session`/`check_question`/`check_attempt`/`question_attempt`/`topic_mastery`; append-only попытки, RLS.
-- [ ] Выбор темы по низкому mastery/повторению/задаче плана; без source chunk → `KNOWLEDGE_SOURCE_REQUIRED`.
-- [ ] 5–10 вопросов: single/multiple choice, short answer (код), free explanation (1 structured LLM, schema, cap, cache).
-- [ ] Обязательные `chunk_id` и точная `source_quote`; цитата проверяется в chunk до публикации.
-- [ ] Mastery-формула, порог, `MASTERY_MIN_CHECKS`/spacing, лестница повторения 1/3/7/14/30.
-- [ ] `get_mastery(user_id, topic_ids)` owner-scoped; subject mastery с coverage, не нулём.
-- [ ] Мини-проверка для плана без LLM; `KNOWLEDGE_SESSION_UNAVAILABLE` при недостатке вопросов.
-- [ ] Тесты: вопрос без цитаты не публикуется, чужая тема → 404, формула mastery, spacing, повтор не дублирует evidence.
+- [x] `check_session`/`check_question`/`check_attempt`/`question_attempt`/`topic_mastery`; append-only попытки, RLS.
+- [x] Выбор темы по низкому mastery/повторению/задаче плана; без source chunk → `KNOWLEDGE_SOURCE_REQUIRED`.
+- [x] 5–10 вопросов: single/multiple choice, short answer (код), free explanation (1 structured LLM, schema, cap, cache).
+- [x] Обязательные `chunk_id` и точная `source_quote`; цитата проверяется в chunk до публикации.
+- [x] Mastery-формула, порог, `MASTERY_MIN_CHECKS`/spacing, лестница повторения 1/3/7/14/30.
+- [x] `get_mastery(user_id, topic_ids)` owner-scoped; subject mastery с coverage, не нулём.
+- [x] Мини-проверка для плана без LLM; `KNOWLEDGE_SESSION_UNAVAILABLE` при недостатке вопросов.
+- [x] Тесты: вопрос без цитаты не публикуется, чужая тема → 404, формула mastery, spacing, повтор не дублирует evidence.
 
 ### FE-14-11-006. UI проверки знаний и mastery
 Статус: todo. Приоритет: P0. Срок: 14.12. Область: FE. Оценка: 8 ч. Спека: `work/pages/knowledge-check.md`.
 
-**Факт.** `/knowledge-check` — `SectionPlaceholderPage`; пользователь не может пройти проверку и увидеть mastery.
+**Факт.** `/knowledge-check` — `SectionPlaceholderPage`. Мини-проверка доступна из плана, для самостоятельной проверки и просмотра mastery нужен отдельный интерфейс.
 
 **DoD**
 - [ ] Экран выбора темы/сессии: причина (низкий mastery, повторение, задача плана), предупреждение об отсутствии материала.

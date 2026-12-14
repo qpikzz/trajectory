@@ -5,6 +5,7 @@ import catalogEn from '../locales/en/catalog.json'
 import chatEn from '../locales/en/chat.json'
 import commonEn from '../locales/en/common.json'
 import guideEn from '../locales/en/guide.json'
+import knowledgeEn from '../locales/en/knowledge.json'
 import dashboardEn from '../locales/en/dashboard.json'
 import onboardingEn from '../locales/en/onboarding.json'
 import planEn from '../locales/en/plan.json'
@@ -18,6 +19,7 @@ import catalogRu from '../locales/ru/catalog.json'
 import chatRu from '../locales/ru/chat.json'
 import commonRu from '../locales/ru/common.json'
 import guideRu from '../locales/ru/guide.json'
+import knowledgeRu from '../locales/ru/knowledge.json'
 import dashboardRu from '../locales/ru/dashboard.json'
 import onboardingRu from '../locales/ru/onboarding.json'
 import planRu from '../locales/ru/plan.json'
@@ -31,6 +33,7 @@ import catalogZh from '../locales/zh/catalog.json'
 import chatZh from '../locales/zh/chat.json'
 import commonZh from '../locales/zh/common.json'
 import guideZh from '../locales/zh/guide.json'
+import knowledgeZh from '../locales/zh/knowledge.json'
 import dashboardZh from '../locales/zh/dashboard.json'
 import onboardingZh from '../locales/zh/onboarding.json'
 import planZh from '../locales/zh/plan.json'
@@ -48,6 +51,7 @@ export const catalogs = {
   ru: {
     common: commonRu,
     guide: guideRu,
+    knowledge: knowledgeRu,
     app: appRu,
     dashboard: dashboardRu,
     auth: authRu,
@@ -64,6 +68,7 @@ export const catalogs = {
   en: {
     common: commonEn,
     guide: guideEn,
+    knowledge: knowledgeEn,
     app: appEn,
     dashboard: dashboardEn,
     auth: authEn,
@@ -80,6 +85,7 @@ export const catalogs = {
   zh: {
     common: commonZh,
     guide: guideZh,
+    knowledge: knowledgeZh,
     app: appZh,
     dashboard: dashboardZh,
     auth: authZh,

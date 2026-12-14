@@ -296,6 +296,10 @@ export function planError(error: unknown): { key: string; rule?: string } {
       case 'PLAN_GENERATION_FAILED': return { key: 'plan.error.generationFailed' }
       case 'KNOWLEDGE_SOURCE_REQUIRED': return { key: 'plan.error.knowledgeSource' }
       case 'KNOWLEDGE_SESSION_UNAVAILABLE': return { key: 'plan.error.miniCheckUnavailable' }
+      case 'KNOWLEDGE_QUESTION_INVALID': return { key: 'knowledge.question_unavailable' }
+      case 'KNOWLEDGE_VERSION_CONFLICT': return { key: 'knowledge.version_conflict' }
+      case 'KNOWLEDGE_EVAL_LIMIT': return { key: 'knowledge.eval_limit' }
+      case 'LLM_UNAVAILABLE': return { key: 'knowledge.eval_unavailable' }
       case 'RATE_LIMITED': return { key: 'plan.error.rateLimited' }
       case 'NOT_FOUND': return { key: 'common.error.not_found' }
       case 'VALIDATION_ERROR': return { key: 'common.error.validation' }

@@ -804,10 +804,10 @@ function MiniCheckDialog({
                         ? t('plan.miniCheck.explanationPlaceholder')
                         : t('plan.miniCheck.answerPlaceholder')}
                       value={typeof value === 'string' ? value : ''}
-                      onChange={(event) => setAnswers((current) => ({
-                        ...current,
-                        [question.question_id]: event.currentTarget.value,
-                      }))}
+                      onChange={(event) => {
+                        const answer = event.currentTarget.value
+                        setAnswers((current) => ({ ...current, [question.question_id]: answer }))
+                      }}
                       className="focus-ring min-h-24 w-full rounded-sm border border-border bg-surface p-3 type-body text-ink placeholder:text-ink-muted"
                     />
                   )}
