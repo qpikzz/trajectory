@@ -11,11 +11,11 @@ export function GoalDialogue({ options, busy, onChoose, onEdit, onSkip }: {
   onSkip: () => void
 }) {
   const { t } = useI18n()
-  return <section className="space-y-4" aria-labelledby="goal-dialogue">
+  return <section className="public-followup space-y-4" aria-labelledby="goal-dialogue">
     <h2 id="goal-dialogue" className="type-h2 text-ink">{t('onboarding.followUp.goals')}</h2>
     <ul className="space-y-2">
       {options.map((option) => <li key={option.id}>
-        <Button className="h-auto w-full justify-start whitespace-normal break-words py-3 text-left" variant="secondary" disabled={busy} onClick={() => onChoose(option.text)}>
+        <Button className="public-wizard-choice h-auto w-full justify-start whitespace-normal break-words py-3 text-left" variant="secondary" disabled={busy} onClick={() => onChoose(option.text)}>
           {option.text}
         </Button>
       </li>)}
@@ -34,7 +34,7 @@ export function ClarificationDialogue({ question, busy, onAnswer }: {
 }) {
   const { t } = useI18n()
   const [answer, setAnswer] = useState('')
-  return <form className="space-y-4" onSubmit={(event) => {
+  return <form className="public-followup space-y-4" onSubmit={(event) => {
     event.preventDefault()
     if (!busy && answer.trim()) onAnswer(answer.trim())
   }}>

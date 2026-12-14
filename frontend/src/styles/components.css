@@ -344,3 +344,23 @@
   padding-inline-start: 12px;
   color: var(--ink-2);
 }
+
+/* Do not wash burgundy buttons out into pink at reduced opacity. */
+button[data-variant="primary"]:disabled {
+  background: var(--bg-raised);
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  button[data-variant]:enabled:active { transform:scale(.975); }
+  .studio-sidebar [aria-current=page] > svg,
+  .studio-sidebar [role=tab][aria-selected=true] > svg,
+  .studio-dock-link[aria-current=page] svg { animation:studio-land .36s var(--studio-enter) backwards; }
+  @keyframes studio-land { from { transform:translateY(3px) scale(.82); } 65% { transform:translateY(-1px) scale(1.08); } }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  button[data-variant]:enabled:hover:not(:active) { transform:translateY(-2px); }
+  .studio-sidebar [data-sidebar-item] svg { transition:transform .22s var(--studio-enter); }
+  .studio-sidebar [data-sidebar-item]:hover svg { transform:translateX(2px); }
+}

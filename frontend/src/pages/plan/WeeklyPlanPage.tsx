@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, Card, Skeleton } from '../../components/ui'
+import { Button, Card, Icon, Skeleton } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
 import { Link } from '../../router/Link'
 import { monday, shiftDay, todayInBrowser } from '../schedule/dates'
@@ -18,38 +18,38 @@ function WeekBoard({ start, snapshot }: { start: string; snapshot: Plan | Propos
         {t('weeklyPlan.capacity', { limit: snapshot.daily_max_minutes, pause: snapshot.break_minutes ?? 0 })}
       </p>
     )}
-    <ol className="space-y-3">
+    <ol className="week-rail study-week" key={start}>
       {days.map((day) => {
         const tasks = snapshot.tasks.filter((task) => task.date === day)
         const rest = snapshot.rest_windows.find((item) => item.date === day)
-        return <li key={day}>
-          <Card className="space-y-2 border border-border">
+        return <li key={day} className="week-day" data-has-tasks={tasks.length > 0} data-light-day={day === snapshot.light_day || undefined}>
+          <Card className="study-panel study-plan-day space-y-2 border border-border-subtle">
             <header className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="type-h3 text-ink">{showDate.format(new Date(day + 'T00:00:00Z'))}</h3>
+              <h3 className="type-title text-ink">{showDate.format(new Date(day + 'T00:00:00Z'))}</h3>
               <span className="type-caption text-ink-2">
                 {day === snapshot.light_day
                   ? t('weeklyPlan.lightDay', { limit: snapshot.light_day_max_minutes ?? 0 })
                   : t('weeklyPlan.minutes', { count: tasks.reduce((sum, task) => sum + task.estimated_minutes, 0) })}
               </span>
             </header>
-            {tasks.length ? <ul className="divide-y divide-border">
-              {tasks.map((task) => <li key={task.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-                <div className="min-w-0">
+            {tasks.length ? <ul className="divide-y divide-border-subtle">
+              {tasks.map((task) => <li key={task.id} className="week-task">
+                <p className="week-task-time type-body-sm">{time(task.starts_at)}–{time(task.ends_at)}</p>
+                <div className="min-w-0 flex-1">
                   <p className="break-words type-body text-ink">{task.title}</p>
                   {task.subject_name !== task.title && <p className="type-caption text-ink-2">{task.subject_name}</p>}
                 </div>
-                <p className="type-body-sm text-ink-2">{time(task.starts_at)}–{time(task.ends_at)}</p>
               </li>)}
             </ul> : <p className="type-body-sm text-ink-2">{t('weeklyPlan.noTasks')}</p>}
-            {rest && <p className="type-caption text-ink-2">
-              {t('weeklyPlan.rest', { start: time(rest.start), end: time(rest.end) })}
+            {rest && <p className="flex items-center gap-2 type-caption text-ink-2">
+              <Icon name="moon" size={16} />{t('weeklyPlan.rest', { start: time(rest.start), end: time(rest.end) })}
             </p>}
           </Card>
         </li>
       })}
     </ol>
-    {!!snapshot.unscheduled_tasks.length && <Card className="space-y-2 border border-border">
-      <h3 className="type-h3 text-ink">{t('weeklyPlan.backlog')}</h3>
+    {!!snapshot.unscheduled_tasks.length && <Card className="study-panel space-y-2 border border-border">
+      <h3 className="flex items-center gap-2 type-title text-ink"><Icon name="list" size={20} />{t('weeklyPlan.backlog')}</h3>
       <p className="type-body-sm text-ink-2">{t('weeklyPlan.backlogHint')}</p>
       <ul className="divide-y divide-border">
         {snapshot.unscheduled_tasks.map((item) => <li key={item.id} className="break-words py-2 type-body-sm text-ink">
@@ -120,15 +120,15 @@ export function WeeklyPlanPage() {
   }
 
   const snapshot = data?.draft ?? data?.plan
-  return <div className="mx-auto w-full max-w-reading space-y-5 px-4 py-6 sm:px-6">
-    <header className="flex flex-wrap items-center justify-between gap-3">
+  return <div className="study-page study-plan space-y-5">
+    <header className="study-heading flex flex-wrap items-center justify-between gap-3">
       <h1 className="type-h2 text-ink">{t('schedule.planTitle')}</h1>
-      <div className="flex flex-wrap gap-3">
+      <div className="study-links flex flex-wrap gap-3">
         <Link to="/schedule" className="focus-ring type-button text-teal-500">{t('weeklyPlan.openSchedule')}</Link>
         <Link to="/subjects" className="focus-ring type-button text-teal-500">{t('app.sections.subjects')}</Link>
       </div>
     </header>
-    <Card className="space-y-3 border border-border">
+    <Card className="study-panel space-y-3 border border-border">
       <h2 className="type-h3 text-ink">{t('weeklyPlan.title')}</h2>
       <p className="type-body text-ink">{dateLabel(start)} – {dateLabel(end)} {start.slice(0, 4)}</p>
       {snapshot && <p className="type-caption text-ink-2">{snapshot.timezone}</p>}
@@ -153,7 +153,7 @@ export function WeeklyPlanPage() {
       </div>}
     </Card>
     {!data && !error && <Skeleton className="h-20 w-full" />}
-    {data?.draft && <Card className="space-y-3 border border-border">
+    {data?.draft && <Card className="study-panel study-preview surface-enter space-y-3 border border-teal-500">
       <h2 className="type-h3 text-ink">{t('weeklyPlan.preview')}</h2>
       <p className="type-body-sm text-ink-2">{t('weeklyPlan.changes', {
         added: data.draft.diff.add.length, changed: data.draft.diff.update.length, removed: data.draft.diff.remove.length,
@@ -163,7 +163,7 @@ export function WeeklyPlanPage() {
         <Button size="sm" variant="ghost" disabled={busy} onClick={() => void act('reject')}>{t('weeklyPlan.reject')}</Button>
       </div>
     </Card>}
-    {data && !data.draft && !data.plan.plan_id && <p className="type-body-sm text-ink-2">{t('weeklyPlan.empty')}</p>}
+    {data && !data.draft && !data.plan.plan_id && <p className="study-empty type-body-sm text-ink-2">{t('weeklyPlan.empty')}</p>}
     {data && snapshot && (data.draft || data.plan.plan_id) && <WeekBoard start={start} snapshot={snapshot} />}
   </div>
 }

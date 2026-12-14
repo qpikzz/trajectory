@@ -138,7 +138,7 @@ function tokenColor(tokens, name) {
 }
 
 const light = parseTokens(extractBlock(':root'))
-const dark = parseTokens(extractBlock(':root[data-theme="dark"]'))
+const dark = new Map([...light, ...parseTokens(extractBlock(':root[data-theme="dark"]'))])
 
 const text = 4.5
 const graphics = 3
@@ -150,6 +150,9 @@ const pairs = [
   ['light', 'ink-muted', 'bg-base', text],
   ['light', 'ink-muted', 'surface', text],
   ['light', 'ink-2', 'bg-raised', text],
+  ['light', 'ink-muted', 'bg-raised', text],
+  ['light', 'ink-on-teal', 'teal-500', text],
+  ['light', 'on-navy', 'brand-navy', text],
   ['light', 'teal-500', 'bg-base', text],
   ['light', 'teal-500', 'surface', text],
   ['light', 'coral-700', 'bg-base', text],
@@ -163,7 +166,8 @@ const pairs = [
   ['light', 'error', 'bg-base', text],
   ['light', 'error', 'error-100', text],
   ['light', 'ink', 'coin', text],
-  ['light', 'ink', 'coral-500', text],
+  ['light', 'ink-on-accent', 'coral-500', text],
+  ['light', 'ink-on-accent', 'accent-hover', text],
   ['light', 'ink-on-teal', 'primary-hover', text],
   ['light', 'ink-on-teal', 'primary-active', text],
   ['light', 'border', 'surface', graphics],
@@ -174,6 +178,10 @@ const pairs = [
   ['light', 'amber-500', 'bg-base', graphics],
   ['light', 'purple-500', 'bg-base', graphics],
   ['dark', 'ink', 'bg-base', text],
+  ['dark', 'ink-muted', 'bg-raised', text],
+  ['dark', 'ink-on-teal', 'teal-500', text],
+  ['dark', 'teal-500', 'teal-100', text],
+  ['dark', 'on-navy', 'brand-navy', text],
   ['dark', 'ink', 'surface', text],
   ['dark', 'ink-2', 'bg-base', text],
   ['dark', 'ink-muted', 'bg-base', text],
@@ -183,7 +191,8 @@ const pairs = [
   ['dark', 'bg-base', 'teal-500', text],
   ['dark', 'coral-500', 'bg-base', text],
   ['dark', 'coral-500', 'surface', text],
-  ['dark', 'bg-base', 'coral-500', text],
+  ['dark', 'ink-on-accent', 'coral-500', text],
+  ['dark', 'ink-on-accent', 'accent-hover', text],
   ['dark', 'success', 'surface', text],
   ['dark', 'warning', 'surface', text],
   ['dark', 'error', 'surface', text],
@@ -248,7 +257,6 @@ for (const [theme, background, minimum] of whitePairs) {
 const forbidden = [
   ['light', 'coral-500', 'bg-base', text],
   ['light', 'slate-300', 'bg-base', text],
-  ['light', 'ink-muted', 'bg-raised', text],
   ['light', 'success', 'success-100', text],
 ]
 for (const [theme, foreground, background, maximum] of forbidden) {

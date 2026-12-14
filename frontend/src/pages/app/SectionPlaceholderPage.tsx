@@ -11,7 +11,7 @@ export function SectionPlaceholderPage({
   const { t } = useI18n()
 
   return (
-    <Card>
+    <Card className="study-page study-panel study-placeholder">
       <EmptyState
         title={t(titleKey)}
         description={t('app.placeholder.description')}

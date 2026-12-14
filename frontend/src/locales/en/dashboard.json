@@ -114,6 +114,7 @@
     "tokensReset": "of {limit} · reset at {time}",
     "tokensUnlimited": "No limit",
     "topicsCovered": "Topics checked: {assessed} of {total}",
+    "unavailable": "Study statistics are currently unavailable.",
     "ghostAction": "Mark your first plan task to see progress",
     "ghostActionLink": "Open plan",
     "daySummary": "{day}: {done} of {planned} min",
@@ -161,5 +162,23 @@
   },
   "a11y": {
     "retrySuccess": "Data refreshed."
-  }
+  },
+  "coins": "Coins",
+  "tokens": "Token balance",
+  "tokensHint": "Token tracking will be added in upcoming blocks.",
+  "plan": "Plan",
+  "balance": "Balance",
+  "skills": "Skills",
+  "planDescription": "The weekly chart and upcoming tasks will appear once the study plan is connected.",
+  "balanceDescription": "The balance of study and rest will appear once progress tracking is connected.",
+  "skillsDescription": "Subject mastery tiles will appear once knowledge checks are connected.",
+  "openPlan": "Open plan",
+  "openProgress": "Open progress",
+  "openSubjects": "Open subjects",
+  "skeletonTitle": "Loading card",
+  "workspace": "Study workspace",
+  "heroDescription": "Check your schedule, ask a question in chat, or pick up where you left off with your materials.",
+  "quickLinks": "Quick access",
+  "resources": "Resources",
+  "studyOverview": "Study overview"
 }

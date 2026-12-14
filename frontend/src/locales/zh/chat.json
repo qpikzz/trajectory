@@ -44,5 +44,16 @@
     "cooldown": "当前处于安全冷却期。",
     "rate": "请求过多，请稍后再试。",
     "provider": "AI 服务商不可用，请稍后再试。"
+  },
+  "studio": {
+    "name": "学习工作台",
+    "topic": "拆解知识点",
+    "topicPrompt": "帮我一步一步理解一个难懂的主题。",
+    "plan": "制定学习计划",
+    "planPrompt": "帮我安排下一次的学习计划。",
+    "quiz": "测验一下",
+    "quizPrompt": "问我几个问题，看看我理解了多少。",
+    "suggestions": "建议提问",
+    "latest": "跳到最新消息"
   }
 }
