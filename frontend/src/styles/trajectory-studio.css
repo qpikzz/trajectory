@@ -211,9 +211,15 @@
   .studio-header .studio-open-tab > button:last-child { min-width:2rem; }
 }
 
-.guide-target {
+.guide-target:not(h1) {
   outline: 2px solid var(--teal-500);
   outline-offset: -2px;
+}
+
+h1.guide-target {
+  text-decoration: underline;
+  text-decoration-color: var(--teal-500);
+  text-underline-offset: .26em;
 }
 
 .guide-coach {

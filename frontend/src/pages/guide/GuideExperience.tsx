@@ -233,7 +233,7 @@ export function GuideExperience({
     ? '[data-guide-target="message"], [data-guide-target="chat-picker"]'
     : step?.step_id === 'mentor_chat'
       ? '[data-guide-target="mentor"], [data-guide-target="chat-picker"]'
-      : `[data-guide-section="${destination}"]`
+      : `[data-guide-section="${destination}"] h1`
   const CoachHeading = pathname === '/guide' ? 'h1' : 'h2'
 
   const next = () => {
@@ -252,11 +252,10 @@ export function GuideExperience({
       onNavigate('/chat')
       return
     }
-    const focusTarget = target?.querySelector<HTMLElement>('h1') ?? target
-    if (focusTarget && !focusTarget.matches('button, input, textarea, a[href]')) {
-      focusTarget.tabIndex = -1
+    if (target && !target.matches('button, input, textarea, a[href]')) {
+      target.tabIndex = -1
     }
-    const destinationFocus = focusTarget ?? document.getElementById('main-content')
+    const destinationFocus = target ?? document.getElementById('main-content')
     destinationFocus?.focus()
   }
 
