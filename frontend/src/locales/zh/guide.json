@@ -10,6 +10,8 @@
   "openTarget": "打开页面",
   "back": "上一步",
   "next": "下一步",
+  "resumePending": "前往未完成的步骤",
+  "finishReplay": "结束重温",
   "confirmed": "已确认",
   "pending": "待完成",
   "unavailable": "暂不可用",

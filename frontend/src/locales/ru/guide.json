@@ -10,6 +10,8 @@
   "openTarget": "Открыть раздел",
   "back": "Назад",
   "next": "Далее",
+  "resumePending": "К незавершённому шагу",
+  "finishReplay": "Завершить повтор",
   "confirmed": "Выполнено",
   "pending": "Ожидает действия",
   "unavailable": "Пока недоступно",

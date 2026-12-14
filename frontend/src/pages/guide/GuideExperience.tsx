@@ -142,8 +142,9 @@ export function GuideExperience({
     if (!engaged || !hasPendingRoute || busy) return
     const controller = new AbortController()
     const issuedRevision = revision.current
-    const frame = window.requestAnimationFrame(() => {
-      if (!visibleTarget(`[data-guide-section="${pathname}"]`)) return
+    const confirmVisibleSection = () => {
+      if (!visibleTarget(`[data-guide-section="${pathname}"] h1`)) return
+      observer.disconnect()
       void writeGuide('route-open', { path: pathname }, controller.signal).then((result) => {
         if (!controller.signal.aborted && !operation.current && revision.current === issuedRevision) {
           setState((previous) => mergeEvidence(previous, result))
@@ -152,9 +153,17 @@ export function GuideExperience({
       }).catch((failure) => {
         if (!controller.signal.aborted && !operation.current) setError(guideError(failure))
       })
+    }
+    const observer = new MutationObserver(confirmVisibleSection)
+    observer.observe(document.querySelector('[data-guide-shell]') ?? document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['hidden', 'inert', 'aria-hidden', 'class'],
     })
+    confirmVisibleSection()
     return () => {
-      window.cancelAnimationFrame(frame)
+      observer.disconnect()
       controller.abort()
     }
   }, [engaged, hasPendingRoute, pathname, busy, attempt])
@@ -225,6 +234,8 @@ export function GuideExperience({
   const pendingIndex = steps.findIndex((step) => step.status === 'pending')
   const shownIndex = index ?? (pendingIndex < 0 ? 0 : pendingIndex)
   const step = steps[shownIndex]
+  const lastStep = shownIndex === steps.length - 1
+  const returnToPending = lastStep && pendingIndex >= 0 && pendingIndex < shownIndex
   const destination = step && destinations[step.step_id]
   const confirmCount = steps.filter((entry) => entry.status === 'confirmed').length
   const onDestination = pathname === destination
@@ -237,7 +248,8 @@ export function GuideExperience({
   const CoachHeading = pathname === '/guide' ? 'h1' : 'h2'
 
   const next = () => {
-    if (shownIndex < steps.length - 1) setIndex(shownIndex + 1)
+    if (returnToPending) setIndex(pendingIndex)
+    else if (!lastStep) setIndex(shownIndex + 1)
     else setReplaying(false)
   }
 
@@ -257,6 +269,7 @@ export function GuideExperience({
     }
     const destinationFocus = target ?? document.getElementById('main-content')
     destinationFocus?.focus()
+    if (hasPendingRoute) setAttempt((value) => value + 1)
   }
 
   return (
@@ -338,8 +351,11 @@ export function GuideExperience({
                 {destination ? <Button disabled={busy} onClick={action}>{t('guide.openTarget')}</Button> : null}
                 <Button variant="ghost" disabled={busy || shownIndex === 0}
                   onClick={() => setIndex(shownIndex - 1)}>{t('guide.back')}</Button>
-                <Button variant="ghost" disabled={busy || (shownIndex === steps.length - 1 && !replaying)}
-                  onClick={next}>{t('guide.next')}</Button>
+                {!lastStep || returnToPending || replaying ? (
+                  <Button variant="ghost" disabled={busy} onClick={next}>
+                    {t(returnToPending ? 'guide.resumePending' : lastStep ? 'guide.finishReplay' : 'guide.next')}
+                  </Button>
+                ) : null}
                 <Button variant="ghost" disabled={busy} onClick={() => void run('skip')}>{t('guide.skip')}</Button>
               </div>
             </>

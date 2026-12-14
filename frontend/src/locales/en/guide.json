@@ -10,6 +10,8 @@
   "openTarget": "Open section",
   "back": "Back",
   "next": "Next",
+  "resumePending": "Go to unfinished step",
+  "finishReplay": "Finish replay",
   "confirmed": "Confirmed",
   "pending": "Pending",
   "unavailable": "Currently unavailable",
