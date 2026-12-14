@@ -36,10 +36,9 @@ router = APIRouter(prefix="/api/v1/guide", tags=["guide"], dependencies=[Depends
 async def read_access(
     request: Request,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> str:
-    await session.commit()
     await rate_limit(request, "guide.read", user_id, settings.rate_guide_read, 60)
     if not await is_completed(session, user_id):
         raise ApiError(403, "GUIDE_ONBOARDING_REQUIRED", "guide.errors.onboarding")
@@ -49,10 +48,9 @@ async def read_access(
 async def write_access(
     request: Request,
     user_id: str = Depends(get_current_user_id),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> str:
-    await session.commit()
     await rate_limit(request, "guide.write", user_id, settings.rate_guide_write, 60)
     if not await is_completed(session, user_id):
         raise ApiError(403, "GUIDE_ONBOARDING_REQUIRED", "guide.errors.onboarding")
@@ -71,7 +69,7 @@ async def snapshot(session: AsyncSession, user_id: str, row) -> dict:
 @router.get("/me")
 async def me(
     user_id: str = Depends(read_access),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> dict:
     row = await guide.progress(session, user_id)
     if row and not (row.skipped_at or row.dismissed_at):
@@ -83,7 +81,7 @@ async def me(
 @router.post("/start", dependencies=[Depends(require_csrf)])
 async def start(
     user_id: str = Depends(write_access),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> dict:
     return await snapshot(session, user_id, await guide.start(session, user_id))
 
@@ -93,7 +91,7 @@ async def skip(
     payload: GuideVersion,
     request: Request,
     user_id: str = Depends(write_access),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> dict:
     if payload.guide_version != guide.VERSION:
         raise ApiError(409, "GUIDE_VERSION_OUTDATED", "guide.errors.version")
@@ -108,7 +106,7 @@ async def skip(
 @router.post("/dismiss", dependencies=[Depends(require_csrf)])
 async def dismiss(
     user_id: str = Depends(write_access),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> dict:
     row = await guide.start(session, user_id)
     row.dismissed_at = row.dismissed_at or utcnow()
@@ -118,7 +116,7 @@ async def dismiss(
 @router.post("/restart", dependencies=[Depends(require_csrf)])
 async def restart(
     user_id: str = Depends(write_access),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> dict:
     row = await guide.start(session, user_id)
     row.dismissed_at = None
@@ -131,7 +129,7 @@ async def route_open(
     payload: RouteOpen,
     request: Request,
     user_id: str = Depends(write_access),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> dict:
     try:
         rendered = urlsplit(request.headers.get("referer", ""))

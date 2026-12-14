@@ -1,5 +1,8 @@
-from sqlalchemy import func, select
+from datetime import timedelta
 
+from sqlalchemy import func, select, update
+
+from trajectory_backend.auth_models import ServerSession
 from trajectory_backend.chat_models import Chat
 from trajectory_backend.chat_schemas import MentorReply
 from trajectory_backend.guide_models import GuideStepEvent
@@ -27,6 +30,24 @@ def complete_onboarding(client, *users):
 def confirmed(response):
     assert response.status_code == 200, response.text
     return {entry["step_id"] for entry in response.json()["steps"] if entry["status"] == "confirmed"}
+
+
+def test_guide_releases_the_session_refresh_before_rate_limiting(client, auth_a, csrf_headers):
+    complete_onboarding(client, USER_A)
+
+    async def age_session():
+        async with client.app.state.sessionmaker.begin() as session:
+            await session.execute(update(ServerSession).where(ServerSession.user_id == USER_A).values(
+                last_seen_at=utcnow() - timedelta(minutes=2),
+            ))
+
+    client.portal.call(age_session)
+    assert not confirmed(client.get(GUIDE + "/me", cookies=auth_a))
+
+    client.portal.call(age_session)
+    result = client.post(GUIDE + "/start", cookies=auth_a, headers=csrf_headers)
+    assert result.status_code == 200, result.text
+    assert result.json()["status"] == "in_progress"
 
 
 def test_guide_replays_only_owned_persisted_evidence(client, auth_a, auth_b, csrf_headers):
