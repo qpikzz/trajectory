@@ -110,7 +110,6 @@ class ProfileShowcase(Base):
 class UsernameHistory(Base):
     __tablename__ = "username_history"
     __table_args__ = (
-        UniqueConstraint("username", name="uq_username_history_username"),
         Index("ix_username_history_owner_reserved", "user_id", "reserved_until"),
     )
 

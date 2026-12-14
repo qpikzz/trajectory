@@ -143,7 +143,6 @@ def upgrade() -> None:
         ),
         sa.Column("released_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("reserved_until", sa.DateTime(timezone=True), nullable=False),
-        sa.UniqueConstraint("username", name="uq_username_history_username"),
     )
     op.create_index(
         "ix_username_history_owner_reserved", "username_history", ["user_id", "reserved_until"],
