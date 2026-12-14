@@ -17,7 +17,7 @@ from ..errors import ApiError, not_found
 from ..mentor_prompts import validate_personalization
 from ..models import Note, utcnow
 from ..weekly_plan_model import WeeklyPlan
-from . import notes, plan_tasks, rag, storage, weekly_plan
+from . import knowledge_topics, notes, plan_tasks, rag, storage, weekly_plan
 
 ToolName = Literal[
     "search_storage",
@@ -292,7 +292,7 @@ async def _apply(
         await plan_tasks.replace_week_tasks(session, owner, start, snapshot)
         return {"week_start": start.isoformat(), "version": row.version, "tasks": snapshot["tasks"]}
     if tool == "get_mastery":
-        return {"topics": []}
+        return await knowledge_topics.get_mastery(session, owner, settings, arguments.get("topic_ids", []))
     raise ApiError(403, "TOOL_NOT_ALLOWED", "chat.tool_not_allowed")
 
 

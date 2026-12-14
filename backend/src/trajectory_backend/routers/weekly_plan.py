@@ -12,9 +12,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..config import Settings
 from ..deps import get_current_user_id, get_session, get_settings, require_csrf
 from ..errors import not_found
+from ..knowledge_schemas import SessionInput
 from ..models import new_id
 from ..plan_models import PlanTask
 from ..schemas import StrictModel
+from ..services import knowledge
 from ..services import plan_tasks as tasks_service
 from ..services import weekly_plan as service
 from ..services.auth_rate import rate_limit
@@ -217,13 +219,11 @@ async def mini_check(
     request: Request, task_id: UUID, session: Session, settings: Config,
     owner: str = Depends(get_current_user_id),
 ) -> dict:
-    await prepare(request, session, owner, "write", settings.rate_plan_write)
-    task = await session.scalar(
-        select(PlanTask).where(PlanTask.id == str(task_id), PlanTask.user_id == owner)
+    await rate_limit(request, "knowledge.write", owner, settings.rate_knowledge_write, 60)
+    result = await knowledge.create_session(
+        session, request, owner, SessionInput(source="plan_mini_check", plan_task_id=str(task_id)),
     )
-    if task is None:
-        raise not_found()
-    raise service.plan_error(409, "PLAN_MASTERY_CHECK_REQUIRED")
+    return {"check_session_id": result["session_id"]}
 
 
 @router.post("/tasks/{task_id}/rollback", dependencies=[Depends(require_csrf)])

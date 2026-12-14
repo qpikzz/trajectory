@@ -217,6 +217,31 @@ class Settings(BaseSettings):
     rate_plan_generate: PositiveInt = 12
     rate_plan_write: PositiveInt = 30
 
+    rate_knowledge_read: PositiveInt = 120
+    rate_knowledge_write: PositiveInt = 30
+    knowledge_page_size: int = Field(default=30, ge=1, le=100)
+    knowledge_session_questions_min: int = Field(default=5, ge=2, le=10)
+    knowledge_session_questions_max: int = Field(default=10, ge=2, le=10)
+    knowledge_topics_per_session_max: int = Field(default=3, ge=1, le=5)
+    knowledge_topic_ids_max: int = Field(default=20, ge=1, le=50)
+    knowledge_answer_max_chars: int = Field(default=2000, ge=1, le=4000)
+    knowledge_question_generation_max_tokens: PositiveInt = 2400
+    knowledge_explanation_max_tokens: PositiveInt = 500
+    knowledge_explanation_evals_daily_limit: PositiveInt = 12
+    knowledge_cache_ttl: PositiveInt = 86400
+    knowledge_session_ttl_hours: PositiveInt = 24
+    mastery_initial: float = Field(default=0.0, ge=0, le=1)
+    mastery_threshold: float = Field(default=0.8, ge=0, le=1)
+    mastery_min_checks: PositiveInt = 2
+    mastery_min_spacing_days: PositiveInt = 2
+    knowledge_review_pass_score: float = Field(default=0.8, ge=0, le=1)
+    knowledge_alpha_choice: float = Field(default=0.25, ge=0, le=1)
+    knowledge_alpha_short_answer: float = Field(default=0.35, ge=0, le=1)
+    knowledge_alpha_explanation: float = Field(default=0.45, ge=0, le=1)
+    knowledge_repeat_weight_second: float = Field(default=0.5, ge=0, le=1)
+    knowledge_repeat_weight_decay: float = Field(default=0.5, ge=0, le=1)
+    knowledge_review_intervals_days: tuple[PositiveInt, PositiveInt, PositiveInt, PositiveInt, PositiveInt] = (1, 3, 7, 14, 30)
+
     storage_document_root: Path = Path("storage-documents")
     storage_max_file_bytes: PositiveInt = 25 * 1024 * 1024
     storage_quota_free: PositiveInt = 100 * 1024 * 1024
