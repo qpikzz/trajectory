@@ -23,6 +23,121 @@
   "states": {
     "sending": "导师正在输入…"
   },
+  "list": {
+    "title": "你的聊天",
+    "label": "聊天列表",
+    "active": "进行中",
+    "archivedTitle": "归档",
+    "archived": "已归档",
+    "messages": "消息数：{count}",
+    "new": "新建聊天",
+    "rename": "重命名“{name}”",
+    "archive": "归档“{name}”",
+    "open": "打开聊天列表",
+    "openShort": "聊天"
+  },
+  "new": {
+    "title": "新建聊天",
+    "nameLabel": "名称",
+    "namePlaceholder": "例如：考试准备",
+    "topicLabel": "主题",
+    "topicHint": "主题会影响导师的指导方式。",
+    "subjects": "你的科目",
+    "submit": "创建",
+    "cancel": "取消",
+    "errors": {
+      "name": "请输入 1 到 80 个字符的名称。"
+    }
+  },
+  "rename": {
+    "title": "重命名聊天",
+    "nameLabel": "名称",
+    "submit": "保存",
+    "cancel": "取消",
+    "errors": {
+      "name": "请输入 1 到 80 个字符的名称。"
+    }
+  },
+  "template": {
+    "general": "通用",
+    "time_management": "时间管理",
+    "psychology": "心理学",
+    "motivation": "动力",
+    "communication": "沟通",
+    "career": "职业发展",
+    "critical_thinking": "批判性思维",
+    "math": "数学",
+    "programming": "编程",
+    "science": "自然科学",
+    "humanities": "人文学科",
+    "exam": "考试",
+    "planning": "计划"
+  },
+  "archive": {
+    "title": "归档此聊天？",
+    "body": "“{name}”将变为只读。",
+    "submit": "归档",
+    "cancel": "取消"
+  },
+  "save": {
+    "action": "保存为笔记",
+    "title": "保存为笔记",
+    "titleLabel": "标题",
+    "titlePlaceholder": "笔记标题",
+    "titleHint": "留空时将使用回复内容作为标题。",
+    "folderLabel": "文件夹",
+    "root": "根目录",
+    "foldersLoading": "正在加载文件夹…",
+    "submit": "保存",
+    "cancel": "取消",
+    "success": "笔记已保存。",
+    "errors": {
+      "tooLarge": "回复内容过大，无法保存为笔记。",
+      "folder": "无法将笔记保存到此文件夹。"
+    }
+  },
+  "confirmation": {
+    "title": "导师操作：{tool}",
+    "before": "之前",
+    "after": "之后",
+    "none": "无",
+    "yes": "是",
+    "no": "否",
+    "taskCount": "任务数：{count}",
+    "charCount": "字符数：{count}",
+    "itemCount": "项目数：{count}",
+    "tainted": "数据来自不受信任的来源。请检查更改并明确确认操作。",
+    "accept": "接受",
+    "reject": "拒绝",
+    "rollback": "撤销操作",
+    "expired": "确认已过期，请让导师重新执行操作。",
+    "unavailable": "此操作无法撤销。",
+    "status": {
+      "proposed": "等待确认",
+      "applied": "已应用",
+      "rejected": "已拒绝",
+      "rolled_back": "已撤销"
+    },
+    "tools": {
+      "create_note": "创建笔记",
+      "update_note": "更新笔记",
+      "update_user_description": "更新描述",
+      "update_personalization": "更新个性化设置",
+      "edit_plan": "修改计划",
+      "rollback": "撤销操作"
+    },
+    "fields": {
+      "title": "标题",
+      "markdown": "内容",
+      "description": "描述",
+      "preferences": "偏好",
+      "week_start": "周",
+      "tasks": "任务",
+      "confirmed": "已确认",
+      "note_id": "笔记",
+      "version": "版本"
+    }
+  },
   "usage": {
     "label": "剩余令牌",
     "remaining": "剩余 {remaining}，共 {limit}",
@@ -32,7 +147,13 @@
   "limit": {
     "title": "已达到限额",
     "reset": "限额将于 {time} 重置。",
-    "retry": "请稍后再试。"
+    "retry": "请稍后再试。",
+    "cooldownTitle": "安全冷却",
+    "cooldownBody": "当前处于安全冷却期。",
+    "penaltyTitle": "容量受限",
+    "penaltyBody": "可用回复量暂时降低（系数 {factor}）。",
+    "rateTitle": "请求过多",
+    "rateBody": "请稍等片刻再发送。"
   },
   "readonly": "归档聊天仅供只读查看。",
   "errors": {
@@ -43,7 +164,11 @@
     "limit": "每日令牌限额已用完。",
     "cooldown": "当前处于安全冷却期。",
     "rate": "请求过多，请稍后再试。",
-    "provider": "AI 服务商不可用，请稍后再试。"
+    "provider": "AI 服务商不可用，请稍后再试。",
+    "chatLimit": "已达到进行中聊天上限，请归档一个聊天。",
+    "validation": "请检查输入内容。",
+    "toolLimit": "本小时的导师操作过多，请稍后再试。",
+    "mentorRename": "导师聊天无法重命名。"
   },
   "studio": {
     "name": "学习工作台",

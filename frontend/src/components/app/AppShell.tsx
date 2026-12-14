@@ -6,6 +6,7 @@ import { useRouter } from '../../router/useRouter'
 import { normalizePath } from '../../router/location'
 import { noteIdFromPath } from '../../pages/app/note-path'
 import { NotePage } from '../../pages/app/NotePage'
+import { ChatsProvider } from '../../pages/chat/ChatsProvider'
 import { RouteField } from '../decor/RouteField'
 import { useReducedMotion } from '../motion/useReducedMotion'
 import { useToast } from '../ui/useToast'
@@ -180,7 +181,8 @@ export function AppShell({ children }: AppShellProps) {
   }, [openSearch])
 
   return (
-    <div ref={shell} data-chat={pathname === '/chat' || undefined} className="studio-shell safe-viewport relative min-h-dvh bg-bg-base text-ink">
+    <ChatsProvider>
+      <div ref={shell} data-chat={pathname === '/chat' || undefined} className="studio-shell safe-viewport relative min-h-dvh bg-bg-base text-ink">
       <a
         href="#main-content"
         className="focus-ring sr-only rounded-sm bg-surface px-4 py-2 type-button focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10"
@@ -260,6 +262,7 @@ export function AppShell({ children }: AppShellProps) {
         onClose={closeSearch}
         onNavigate={handleNavigate}
       />
-    </div>
+      </div>
+    </ChatsProvider>
   )
 }

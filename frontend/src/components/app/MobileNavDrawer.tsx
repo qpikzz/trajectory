@@ -10,12 +10,14 @@ export interface MobileNavDrawerProps {
   open: boolean
   onClose: () => void
   children: ReactNode
+  label?: string
 }
 
 export function MobileNavDrawer({
   open,
   onClose,
   children,
+  label,
 }: MobileNavDrawerProps) {
   const { t } = useI18n()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -98,7 +100,7 @@ export function MobileNavDrawer({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={t('app.shell.navigation')}
+        aria-label={label ?? t('app.shell.navigation')}
         tabIndex={-1}
         className="relative h-full w-66 max-w-full bg-bg-raised shadow-2"
       >

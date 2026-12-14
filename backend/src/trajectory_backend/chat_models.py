@@ -27,6 +27,7 @@ class Chat(Base):
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"))
     name: Mapped[str | None] = mapped_column(String(80))
     template_id: Mapped[str] = mapped_column(String(24), default="general", server_default="general")
+    subject_id: Mapped[str | None] = mapped_column(String(36))
     kind: Mapped[str] = mapped_column(String(16), default="mentor", server_default="mentor")
     status: Mapped[str] = mapped_column(String(16), default="active", server_default="active")
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

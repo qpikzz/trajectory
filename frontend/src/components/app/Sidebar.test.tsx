@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { ChatsProvider } from '../../pages/chat/ChatsProvider'
 import { renderWithProviders } from '../../test/render'
 import { Sidebar } from './Sidebar'
 
@@ -49,7 +50,15 @@ describe('Sidebar', () => {
 
   it('changes modes with one tab stop and wraps keyboard focus within this sidebar', () => {
     const onNavigate = vi.fn(() => true)
-    renderWithProviders(<Sidebar activePath="/" onNavigate={onNavigate} />)
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+      mentor_chat: { id: 'mentor', name_key: 'chat.mentor.name' },
+      chats: [],
+    })))
+    renderWithProviders(
+      <ChatsProvider>
+        <Sidebar activePath="/" onNavigate={onNavigate} />
+      </ChatsProvider>,
+    )
     const [study, storage, chats] = screen.getAllByRole('tab')
     expect(study.tabIndex).toBe(0)
     expect(storage.tabIndex).toBe(-1)
