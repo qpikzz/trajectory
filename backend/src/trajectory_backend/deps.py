@@ -31,6 +31,8 @@ async def get_current_user_id(
     request: Request, session: AsyncSession = Depends(get_session, scope="function"),
 ) -> str:
     _, user = await active_session(request, session)
+    # Release the session refresh before handlers open separate rate-limit transactions.
+    await session.commit()
     return user.id
 
 

@@ -1,0 +1,74 @@
+{
+  "title": "Getting started",
+  "welcome": "Meet your mentor and explore the key areas of Trajectory.",
+  "start": "Start tour",
+  "skip": "Skip",
+  "close": "Close tour",
+  "restart": "Restart tour",
+  "progress": "{current} of {total} confirmed",
+  "complete": "Tour complete",
+  "openTarget": "Open section",
+  "back": "Back",
+  "next": "Next",
+  "resumePending": "Go to unfinished step",
+  "finishReplay": "Finish replay",
+  "confirmed": "Confirmed",
+  "pending": "Pending",
+  "unavailable": "Currently unavailable",
+  "targetUnavailable": "This element is hidden or still loading. Use the button below to open its section.",
+  "errors": {
+    "request": "Could not load the guide. Try again.",
+    "limit": "Too many requests. Try again later.",
+    "offline": "Connect to the internet to continue."
+  },
+  "tour": {
+    "example": "Try asking: “Can you help me plan my study week?”",
+    "groups": "Study covers your plan and schedule. Materials are your files and notes. Progress tracks your learning. Account contains your profile and settings."
+  },
+  "steps": {
+    "mentor_chat": {
+      "title": "Open the mentor chat",
+      "description": "Ask questions and discuss your study plan here."
+    },
+    "first_message": {
+      "title": "Send your first message",
+      "description": "Write and send a question. The step is confirmed when your message is saved."
+    },
+    "plan": {
+      "title": "Study · Plan",
+      "description": "Find your study tasks and weekly plan here."
+    },
+    "schedule": {
+      "title": "Study · Schedule",
+      "description": "Open your timetable and deadlines."
+    },
+    "storage": {
+      "title": "Materials · Storage",
+      "description": "Keep your study files here."
+    },
+    "notes": {
+      "title": "Materials · Notes",
+      "description": "Open your notes to record what matters."
+    },
+    "progress": {
+      "title": "Progress",
+      "description": "Track your learning outcomes in this section."
+    },
+    "settings": {
+      "title": "Account · Settings",
+      "description": "You can restart this tour from Settings."
+    },
+    "create_note": {
+      "title": "Create a note"
+    },
+    "open_profile": {
+      "title": "Open your profile"
+    },
+    "open_settings": {
+      "title": "Open Settings"
+    },
+    "shop_purchase": {
+      "title": "Make a shop purchase"
+    }
+  }
+}
