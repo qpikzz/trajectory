@@ -49,6 +49,11 @@ export type IconName =
   | 'rocket'
   | 'gem'
   | 'flame'
+  | 'lock'
+  | 'unlock'
+  | 'clock'
+  | 'move'
+  | 'undo'
 
 const iconPaths: Record<IconName, ReactNode> = {
   home: (
@@ -286,6 +291,36 @@ const iconPaths: Record<IconName, ReactNode> = {
   ),
   flame: (
     <path d="M12 22c4 0 7-2.5 7-6 0-4-3-6-4-9-1 2-2 3-3 4 0-3-1-6-3-8 0 5-4 7-4 13 0 3.5 3 6 7 6z" />
+  ),
+  lock: (
+    <>
+      <rect x="3" y="11" width="18" height="11" rx="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </>
+  ),
+  unlock: (
+    <>
+      <rect x="3" y="11" width="18" height="11" rx="2" />
+      <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  move: (
+    <>
+      <path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3" />
+      <path d="M2 12h20M12 2v20" />
+    </>
+  ),
+  undo: (
+    <>
+      <path d="M3 7v6h6" />
+      <path d="M21 17a9 9 0 0 0-15-6.7L3 13" />
+    </>
   ),
 }
 
