@@ -22,6 +22,7 @@ from trajectory_backend.config import Settings
 from trajectory_backend.db import Base, create_engine, normalize_database_url
 from trajectory_backend.document_models import DocumentReservation, StoredDocument
 from trajectory_backend.guide_models import GuideProgress, GuideStepEvent
+from trajectory_backend.knowledge_models import KNOWLEDGE_TABLES
 from trajectory_backend.mail_models import EmailDeliveryLog
 from trajectory_backend.models import Note, NoteLink, NoteVersion, StorageNode
 from trajectory_backend.profile_models import (
@@ -63,7 +64,7 @@ ONBOARDING_TABLES = {
         UserGoal, StudentProfile, OnboardingClarification, OnboardingLLMBudget, LLMCache,
     )
 }
-MIGRATED_TABLES = AUTH_TABLES | ONBOARDING_TABLES | {
+MIGRATED_TABLES = AUTH_TABLES | ONBOARDING_TABLES | {model.__tablename__ for model in KNOWLEDGE_TABLES} | {
     Chat.__tablename__, Message.__tablename__, UserProfile.__tablename__,
     StoredDocument.__tablename__, DocumentReservation.__tablename__, StorageNode.__tablename__,
     Note.__tablename__, NoteLink.__tablename__, NoteVersion.__tablename__,
