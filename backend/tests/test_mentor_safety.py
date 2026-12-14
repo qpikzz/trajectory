@@ -8,7 +8,7 @@ import pytest
 
 from trajectory_backend.chat_schemas import MentorReply
 from trajectory_backend.mentor_locale import TEXT
-from trajectory_backend.mentor_prompts import L0, SYSTEM_PROMPT
+from trajectory_backend.mentor_prompts import L0, build_system_prompt
 from trajectory_backend.onboarding_models import OnboardingAnswers, OnboardingProgress
 from trajectory_backend.services.chats import get_mentor_provider
 
@@ -84,7 +84,7 @@ def test_legal_study_question_passes_and_payload_is_delimited(client, auth_a, cs
     response = client.post(url, json={"content": content}, cookies=auth_a, headers=csrf_headers)
     assert response.status_code == 200
     task, payload, purpose, max_tokens, user_id = calls[0]
-    assert task == SYSTEM_PROMPT
+    assert task == build_system_prompt("humanities")
     assert content not in task
     assert payload.count("</mentor_data>") == 1
     assert json.loads(payload.splitlines()[1])["message"] == content

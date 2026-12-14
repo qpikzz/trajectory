@@ -23,7 +23,7 @@
 
 ## POST /api/v1/chats
 
-Планируемый маршрут.
+Реализован в BE-11-08-004.
 
 - Доступ: auth.
 - CSRF обязателен.
@@ -34,7 +34,7 @@
 
 ## POST /api/v1/chats/{chat_id}/archive
 
-Планируемый маршрут.
+Реализован в BE-11-08-004.
 
 - Доступ: auth.
 - CSRF обязателен.
@@ -53,6 +53,12 @@
 - Доступ: auth.
 - CSRF обязателен.
 - В BE-07-09-001 ответ `200` содержит JSON `{user_message, assistant_message}`. У каждого сообщения есть `id`, `role`, `content`, `created_at`. Этап сохраняет пару только после успешного ответа провайдера.
+- С BE-11-08-004 при `Accept: text/event-stream` маршрут отвечает SSE (`delta`/`done`);
+  без этого заголовка возвращается прежний JSON. Стриминг сейчас отдаёт готовый ответ
+  одним `delta`, а не токены провайдера.
+- С BE-11-08-003 при вызове инструмента добавляется необязательное поле `agent_action`
+  (`id`, `tool`, `status`, `tainted`, `before`, `after`, `confirmation_required`,
+  `rollback_available`). При отсутствии действия поле не сериализуется.
 - Целевой контракт после подключения потокового вывода: SSE поток по `text/event-stream`; поддерживает chunks и terminal event.
 - Запрос:
 
@@ -74,7 +80,7 @@
 
 ## POST /api/v1/chats/{chat_id}/agent-actions/{action_id}/confirm
 
-Планируемый маршрут.
+Реализован в BE-11-08-003.
 
 - Доступ: auth.
 - CSRF обязателен.
@@ -85,7 +91,7 @@
 
 ## POST /api/v1/chats/{chat_id}/agent-actions/{action_id}/rollback
 
-Планируемый маршрут.
+Реализован в BE-11-08-003.
 
 - Доступ: auth.
 - CSRF обязателен.
@@ -94,7 +100,7 @@
 
 ## POST /api/v1/chats/{chat_id}/messages/{message_id}/save-note
 
-Планируемый маршрут.
+Реализован в BE-11-08-004.
 
 - Доступ: auth.
 - CSRF обязателен.
@@ -116,6 +122,9 @@
 | `LLM_LIMIT_EXCEEDED` | 429 |
 | `SAFETY_COOLDOWN` | 429 |
 | `TOOL_CONFIRMATION_REQUIRED` | 409 |
+| `TOOL_CONFIRMATION_EXPIRED` | 409 |
+| `TOOL_ROLLBACK_UNAVAILABLE` | 409 |
+| `TOOL_LIMIT_EXCEEDED` | 429 |
 
 ## Трассировка
 

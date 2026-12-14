@@ -24,8 +24,10 @@ from .routers import exports as exports_router
 from .routers import guide as guide_router
 from .routers import notes as notes_router
 from .routers import onboarding as onboarding_router
+from .routers import privacy as privacy_router
 from .routers import profile as profile_router
 from .routers import schedule as schedule_router
+from .routers import settings as settings_router
 from .routers import storage as storage_router
 from .routers import system_files as system_files_router
 from .routers import usage as usage_router
@@ -35,6 +37,7 @@ from .services.documents import maintain_documents
 from .services.exports import maintain_exports
 from .services.mail import create_mail_sender
 from .services.onboarding_seed import seed_onboarding
+from .services.profile import seed_profile_catalogs
 from .services.verification import maintain_auth
 
 logger = logging.getLogger(__name__)
@@ -54,6 +57,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await init_models(engine)
         async with sessionmaker.begin() as session:
             await seed_onboarding(session)
+            await seed_profile_catalogs(session)
         maintenance = asyncio.create_task(maintain_documents(sessionmaker, settings.storage_document_root))
         auth_maintenance = asyncio.create_task(maintain_auth(sessionmaker, settings))
         export_maintenance = asyncio.create_task(maintain_exports(sessionmaker, settings))
@@ -150,6 +154,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(auth_router.router)
+    app.include_router(settings_router.router)
     app.include_router(storage_router.router)
     app.include_router(system_files_router.router)
     app.include_router(documents_router.router)
@@ -158,7 +163,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(notes_router.router)
     app.include_router(chats_router.router)
     app.include_router(onboarding_router.router)
+    app.include_router(privacy_router.router)
     app.include_router(profile_router.router)
+    app.include_router(profile_router.public_router)
     app.include_router(schedule_router.router)
     app.include_router(weekly_plan_router.router)
     app.include_router(usage_router.router)

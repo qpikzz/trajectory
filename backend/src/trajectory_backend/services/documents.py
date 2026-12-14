@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth_models import User
 from ..config import Settings
-from ..db import insert_with_conflict_handling, set_database_owner
+from ..db import set_database_owner
 from ..document_files import FORMATS, TEXT_LIMIT, document_path, publish_job, read_result
 from ..document_models import DocumentReservation, StoredDocument
 from ..errors import ApiError, not_found
@@ -20,6 +20,7 @@ from ..security import normalize_display_name
 from ..storage_models import DocumentChunk
 from .storage import _assert_node_count, _validate_parent, lock_owner as lock_owner
 from .storage_quota import current_quota, quota as quota, require_writable
+from . import rag
 
 logger = logging.getLogger(__name__)
 PENDING = {"uploaded", "scanning", "parsing"}
@@ -97,29 +98,24 @@ async def owned_document(session: AsyncSession, user_id: str, document_id: str):
     return row
 
 
-async def set_indexing(session: AsyncSession, settings: Settings, owner: str, document_id: str, enabled: bool) -> dict:
+async def set_indexing(
+    session: AsyncSession, settings: Settings, owner: str, document_id: str, enabled: bool,
+    gateway=None,
+) -> dict:
     await lock_owner(session, owner)
     document, _ = await owned_document(session, owner, document_id)
     await require_writable(session, settings, owner)
     if enabled and document.status != "ready":
         raise ApiError(409, "DOCUMENT_NOT_READY", "storage.document_not_ready")
     if document.indexed != enabled:
-        await session.execute(delete(DocumentChunk).where(
-            DocumentChunk.document_id == document.id, DocumentChunk.user_id == owner,
-        ))
-        if enabled and document.extracted_text:
-            length = settings.storage_chunk_target_tokens * 4
-            stride = length - min(settings.storage_chunk_overlap_tokens * 4, length // 2)
-            chunks = []
-            for ordinal, start in enumerate(range(0, len(document.extracted_text), stride)):
-                section = document.extracted_text[start:start + length]
-                chunks.append({"id": new_id(), "document_id": document.id, "user_id": owner,
-                               "ordinal": ordinal, "content": section, "tainted": True})
-                if start + length >= len(document.extracted_text):
-                    break
-            await session.execute(insert_with_conflict_handling(session, DocumentChunk), chunks)
-        document.indexed = enabled
-    return {"indexed": enabled, "indexing_state": "lexical_ready" if enabled else "disabled"}
+        if not enabled:
+            await session.execute(delete(DocumentChunk).where(
+                DocumentChunk.document_id == document.id, DocumentChunk.user_id == owner,
+            ))
+            document.indexed = False
+        else:
+            return await rag.index_document(session, settings, owner, document, gateway)
+    return {"indexed": enabled, "indexing_state": "semantic_ready" if enabled else "disabled"}
 
 
 async def chunk_source(session: AsyncSession, owner: str, document_id: str, after: int, limit: int) -> dict:

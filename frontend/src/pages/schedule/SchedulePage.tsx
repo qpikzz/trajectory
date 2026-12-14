@@ -267,8 +267,8 @@ export function SchedulePage() {
     }))
     data?.plan?.tasks.forEach((task) => add(task.date, {
       id: `plan-${task.id}-${task.date}`,
-      label: task.title,
-      meta: `${task.subject_name} · ${task.starts_at.slice(11, 16)}–${task.ends_at.slice(11, 16)}`,
+      label: task.title ?? task.subject_name ?? t('plan.untitled'),
+      meta: `${task.subject_name ?? ''} · ${task.starts_at.slice(11, 16)}–${task.ends_at.slice(11, 16)}`,
       tone: 'plan',
       order: task.starts_at.slice(11, 16),
     }))
@@ -360,7 +360,7 @@ export function SchedulePage() {
               {planTasks.map((task) => (
                 <li key={task.id + task.date} className="flex flex-wrap justify-between gap-2 py-2">
                   <div className="min-w-0">
-                    <p className="break-words type-body text-ink">{task.title}</p>
+                    <p className="break-words type-body text-ink">{task.title ?? task.subject_name ?? t('plan.untitled')}</p>
                     <p className="break-words type-caption text-ink-2">
                       {formatDay(task.date)} · {task.starts_at.slice(11, 16)}–{task.ends_at.slice(11, 16)} · {task.subject_name}
                     </p>
