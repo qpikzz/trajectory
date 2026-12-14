@@ -42,6 +42,15 @@ class Settings(BaseSettings):
     privacy_cross_border_versions: dict[Literal["openrouter", "claude"], str] = Field(default_factory=dict)
     rate_privacy_read: PositiveInt = 60
     rate_privacy_write: PositiveInt = 10
+    rate_account_delete: PositiveInt = 3
+    rate_deletion_cancel: PositiveInt = 5
+    rate_deletion_cancel_token: PositiveInt = 3
+    privacy_deletion_delay_hours: PositiveInt = 1
+    privacy_cancel_token_ttl_hours: PositiveInt = 24
+    privacy_deletion_max_attempts: PositiveInt = 5
+    privacy_backup_retention_days: int = 0
+    privacy_log_retention_days: int = 0
+    privacy_audit_retention_days: int = 0
     rate_email_change: PositiveInt = 3
     rate_settings_read: PositiveInt = 60
     rate_settings_write: PositiveInt = 30
@@ -72,6 +81,7 @@ class Settings(BaseSettings):
     argon2_salt_len: int = 16
 
     app_default_locale: Literal["ru", "en", "zh"] = "ru"
+    app_public_url: str = "http://localhost:8080"
     mail_provider: Literal["mailpit", "smtp"] = "mailpit"
     mail_smtp_host: str = "localhost"
     mail_smtp_port: int = 587
@@ -248,6 +258,22 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env.lower() in {"prod", "production"}
+
+    @property
+    def privacy_retention_configured(self) -> bool:
+        return min(
+            self.privacy_backup_retention_days,
+            self.privacy_log_retention_days,
+            self.privacy_audit_retention_days,
+        ) > 0
+
+    @property
+    def retention_policy_version(self) -> str:
+        return (
+            f"backup:{self.privacy_backup_retention_days};"
+            f"log:{self.privacy_log_retention_days};"
+            f"audit:{self.privacy_audit_retention_days}"
+        )
 
     def allows_test_registration(self, _client_ip: str) -> bool:
         return self.auth_enable_test_registration and self.app_env.lower() == "dev"

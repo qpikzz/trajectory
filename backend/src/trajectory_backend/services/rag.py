@@ -67,7 +67,7 @@ async def _read_cache(session: AsyncSession, key: str) -> dict | None:
 
 
 async def _write_cache(
-    session: AsyncSession, settings: Settings, key: str, kind: str, value: dict,
+    session: AsyncSession, settings: Settings, key: str, kind: str, value: dict, owner: str | None = None,
 ) -> None:
     now = utcnow()
     entry = insert_with_conflict_handling(session, LLMCache).values(
@@ -76,6 +76,7 @@ async def _write_cache(
         value=value,
         created_at=now,
         expires_at=now + timedelta(days=settings.llm_cache_ttl_days),
+        user_id=owner,
     )
     await session.execute(entry.on_conflict_do_update(
         index_elements=[LLMCache.key_hash],
@@ -83,6 +84,7 @@ async def _write_cache(
             "value": value,
             "created_at": now,
             "expires_at": now + timedelta(days=settings.llm_cache_ttl_days),
+            "user_id": owner,
         },
     ))
 
@@ -102,7 +104,7 @@ async def _embed(
         return None, None
     if not vector:
         return None, None
-    await _write_cache(session, settings, key, "embedding", {"vector": vector})
+    await _write_cache(session, settings, key, "embedding", {"vector": vector}, owner)
     return vector, key
 
 
@@ -265,7 +267,7 @@ async def summarize_history(
     except Exception:
         return None
     summary = result.content[: settings.chat_summary_max_chars]
-    await _write_cache(session, settings, key, "chat_summary", {"summary": summary})
+    await _write_cache(session, settings, key, "chat_summary", {"summary": summary}, owner)
     return summary
 
 

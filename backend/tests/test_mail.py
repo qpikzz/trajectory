@@ -73,7 +73,10 @@ def test_catalogs_have_the_same_complete_template_set():
         assert set(catalog) == set(MAIL_TEMPLATES)
     assert catalogs["ru"].keys() == catalogs["en"].keys() == catalogs["zh"].keys()
 
-    payload = {"code": "000123", "ttl_minutes": 10}
+    payload = {
+        "code": "000123", "ttl_minutes": 10, "link": "trajectory.local/cancel?token=abc",
+        "delay_hours": 1,
+    }
     for locale, catalog in catalogs.items():
         for template in MAIL_TEMPLATES:
             rendered = render_email(template, locale, payload)

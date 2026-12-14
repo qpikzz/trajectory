@@ -33,5 +33,15 @@
     "subject": "邮箱已更改 — trajectory",
     "text": "你的 trajectory 账户邮箱已更改。如果不是你本人操作，请联系支持。",
     "html": "<p>你的 trajectory 账户邮箱已更改。如果不是你本人操作，请联系支持。</p>"
+  },
+  "deletion_code": {
+    "subject": "删除账户验证码 — trajectory",
+    "text": "您好！\n\n删除账户确认码：$code\n\n验证码 $ttl_minutes 分钟内有效。如果不是您本人操作，请忽略此邮件并修改密码。\n\ntrajectory",
+    "html": "<p>删除账户确认码：<b>$code</b>。验证码 $ttl_minutes 分钟内有效。</p>"
+  },
+  "deletion_scheduled": {
+    "subject": "账户删除已计划 — trajectory",
+    "text": "您好！\n\n您的 trajectory 账户将在请求后 $delay_hours 小时删除。在此之前账户为只读状态，可取消删除。\n\n取消删除：$link\n\n如果不是您本人操作，请立即取消并修改密码。\n\ntrajectory",
+    "html": "<p>您的 trajectory 账户将在请求后 $delay_hours 小时删除。</p><p>取消删除：<a href=\"$link\">$link</a></p><p>如果不是您本人操作，请立即取消并修改密码。</p>"
   }
 }

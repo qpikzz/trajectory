@@ -79,6 +79,7 @@ async def init_models(engine: AsyncEngine) -> None:
     from . import auth_models  # noqa: F401
     from . import agent_models  # noqa: F401
     from . import chat_models  # noqa: F401
+    from . import deletion_models  # noqa: F401
     from . import document_models  # noqa: F401
     from . import guide_models  # noqa: F401
     from . import mail_models  # noqa: F401

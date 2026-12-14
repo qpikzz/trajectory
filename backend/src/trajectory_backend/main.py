@@ -38,6 +38,7 @@ from .services.exports import maintain_exports
 from .services.mail import create_mail_sender
 from .services.onboarding_seed import seed_onboarding
 from .services.profile import seed_profile_catalogs
+from .services.privacy_deletion import maintain_deletions
 from .services.verification import maintain_auth
 
 logger = logging.getLogger(__name__)
@@ -61,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         maintenance = asyncio.create_task(maintain_documents(sessionmaker, settings.storage_document_root))
         auth_maintenance = asyncio.create_task(maintain_auth(sessionmaker, settings))
         export_maintenance = asyncio.create_task(maintain_exports(sessionmaker, settings))
+        deletion_maintenance = asyncio.create_task(maintain_deletions(sessionmaker, settings))
         provider = None
         try:
             if settings.gigachat_credentials.get_secret_value():
@@ -73,7 +75,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             maintenance.cancel()
             auth_maintenance.cancel()
             export_maintenance.cancel()
-            for task in (maintenance, auth_maintenance, export_maintenance):
+            deletion_maintenance.cancel()
+            for task in (maintenance, auth_maintenance, export_maintenance, deletion_maintenance):
                 with suppress(asyncio.CancelledError):
                     await task
             if onboarding_provider is not None:

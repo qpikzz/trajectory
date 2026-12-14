@@ -46,13 +46,23 @@
 - Доступ: auth; лимит `RATE_PRIVACY_READ`.
 - Ответ `200`: `{status:"none|scheduled|cancelled|running",requested_at,execute_after,cancelable}`. Completed account is deleted and has no subsequent status endpoint.
 
+## POST /api/v1/privacy/deletion/step-up
+
+- Доступ: auth + CSRF; лимит `RATE_ACCOUNT_DELETE`.
+- Body: `current_password`.
+- Назначение: подтвердить пароль и отправить одноразовый 6-значный код (`deletion_code`) для второго фактора удаления.
+- Ответ `202`: `{challenge_id,expires_in}`. Полный код не возвращается API.
+- Ошибки: `403 DELETION_REAUTH_REQUIRED`, `429 RATE_LIMITED`, `503 DELETION_CONFIGURATION_REQUIRED`.
+
 ## POST /api/v1/privacy/deletion
 
 - Доступ: auth + CSRF; step-up current password + 2FA; лимит `RATE_ACCOUNT_DELETE`.
-- Body: `current_password`, `second_factor_code`, `confirm=true`.
+- Body: `current_password`, `second_factor_code` (обязателен при включённой 2FA и для admin), `challenge_id` (id из шага `/deletion/step-up`, обязателен вместе с кодом), `confirm=true`.
 - Ответ `202`: `{deletion_id,status:"scheduled",execute_after,cancel_token_delivery:"email"}`; срок исполнения — один час после принятия. Письмо отправляется на проверенный адрес и содержит одноразовый cancellation link; полный token не возвращается API.
 - Идемпотентен: повтор существующей активной задачи возвращает её без дублирующей рассылки.
-- Ошибки: `403 DELETION_REAUTH_REQUIRED`, `409 DELETION_ALREADY_SCHEDULED`, `429 RATE_LIMITED`.
+- Пока задача в `scheduled`, аккаунт read-only: изменяющие запросы получают `409 DELETION_ALREADY_SCHEDULED` (`privacy.deletion.read_only`); разрешены чтение статуса/согласий и отмена.
+- В production без заданных `PRIVACY_BACKUP_RETENTION_DAYS`, `PRIVACY_LOG_RETENTION_DAYS`, `PRIVACY_AUDIT_RETENTION_DAYS` запрос и worker блокируются `503 DELETION_CONFIGURATION_REQUIRED`.
+- Ошибки: `403 DELETION_REAUTH_REQUIRED`, `409 DELETION_ALREADY_SCHEDULED`, `409 DELETION_ALREADY_RUNNING`, `503 DELETION_CONFIGURATION_REQUIRED`, `429 RATE_LIMITED`.
 
 ## DELETE /api/v1/privacy/deletion
 
@@ -70,6 +80,16 @@
 ## Лимиты и ошибки
 
 `RATE_PRIVACY_READ`, `RATE_PRIVACY_WRITE`, `RATE_ACCOUNT_DELETE`, `RATE_DELETION_CANCEL`; TTL cancel token и точные delivery limits задаются конфигом. Ошибка всегда локализуется по `error.code`/i18n, не содержит правового текста или внутренних деталей.
+
+## Реализация BE-13-13-004
+
+- `deletion_job`, `deletion_cancel_token`, `deletion_receipt` (миграция `0025_account_deletion`); cancel token хранится только как SHA-256.
+- `GET/POST/DELETE /privacy/deletion`, `POST /privacy/deletion/cancel`, `POST /privacy/deletion/step-up`.
+- Read-only во время `scheduled` реализован в `sessions.active_session`; разрешены статус, отмена и чтение.
+- Worker `maintain_deletions` удаляет файлы документов/экспортов, строки всех таблиц с `user_id`, `users`, затем проверяет schema walk = 0 и пишет `deletion_receipt` без `user_id`.
+- Ошибка шага оставляет задачу `running` с `failure_code`; повтор идемпотентен, после `PRIVACY_DELETION_MAX_ATTEMPTS` попытки прекращаются.
+- В production удаление блокируется без утверждённых retention-сроков (`DELETION_CONFIGURATION_REQUIRED`).
+- Экспорт данных использует существующий `/api/v1/storage/export`: ZIP, повторный пароль, one-time link.
 
 ## Трассировка
 

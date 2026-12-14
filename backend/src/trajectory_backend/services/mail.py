@@ -35,6 +35,8 @@ MAIL_TEMPLATES = (
     "registration_attempt",
     "email_change_code",
     "email_changed",
+    "deletion_code",
+    "deletion_scheduled",
 )
 DeliveryPriority = Literal["transactional", "security"]
 DeliveryStatus = Literal["sent", "deferred", "failed"]
