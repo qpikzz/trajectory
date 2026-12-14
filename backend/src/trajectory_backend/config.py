@@ -133,6 +133,13 @@ class Settings(BaseSettings):
     )
     rate_onboarding_save: PositiveInt = 60
     rate_profile_patch: PositiveInt = 30
+    rate_profile_read: PositiveInt = 60
+    rate_public_profile: PositiveInt = 60
+    profile_showcase_max: PositiveInt = 6
+    profile_username_change_days: PositiveInt = 30
+    profile_username_reserve_days: PositiveInt = 90
+    profile_background_default_id: str | None = None
+    profile_frame_default_id: str | None = None
     rate_llm_onboarding: PositiveInt = 20
     llm_cache_ttl_days: PositiveInt = 30
 

@@ -650,18 +650,18 @@
 ## Блок 13. Профиль, настройки, согласия, приватность
 
 ### BE-13-13-001. Профиль: темы, витрина, публичная ссылка, приватность
-Статус: todo. Приоритет: P1. Срок: 13.12. Область: BE. Оценка: 10 ч. Спека: `work/modules/profile.md`, `work/api/profile.md`.
+Статус: done. Приоритет: P1. Срок: 13.12. Область: BE. Оценка: 10 ч. Спека: `work/modules/profile.md`, `work/api/profile.md`.
 
 **Факт.** Реализованы только `display_name` и `avatar_id`. Нет тем, фонов, рамок, витрины достижений, публичной ссылки, consent, username-правил, интересов и plan badge в полном объёме.
 
 **DoD**
-- [ ] Каталоги тем/фонов/рамок, entitlement по plan и owned items; при downgrade сброс только не-owned premium.
-- [ ] `showcase` до `PROFILE_SHOWCASE_MAX`, только полученные достижения; `ACHIEVEMENT_NOT_EARNED`.
-- [ ] `share_token` 128 бит hash-only, `/p/{token}`, включается только с `confirm_visible_fields`, отзыв/перевыпуск, `404` для отозванного.
-- [ ] Публичный DTO allowlist: avatar/display_name/username/interests/theme/background/frame/showcase/plan_badge; без email, целей, типа, статистики.
-- [ ] `username` смена 1/30 дней, резерв 90; интересы read-only из онбординга.
-- [ ] `noindex`/`X-Robots-Tag`, no-store для приватного, rate limit публичного.
-- [ ] Тесты: приватность по умолчанию, confirm required, публичные поля, premium/owned, username cooldown, IDOR.
+- [x] Каталоги тем/фонов/рамок, entitlement по plan и owned items; при downgrade сброс только не-owned premium.
+- [x] `showcase` до `PROFILE_SHOWCASE_MAX`, только полученные достижения; `ACHIEVEMENT_NOT_EARNED`.
+- [x] `share_token` 128 бит hash-only, `/p/{token}`, включается только с `confirm_visible_fields`, отзыв/перевыпуск, `404` для отозванного.
+- [x] Публичный DTO allowlist: avatar/display_name/username/interests/theme/background/frame/showcase/plan_badge; без email, целей, типа, статистики.
+- [x] `username` смена 1/30 дней, резерв 90; интересы read-only из онбординга.
+- [x] `noindex`/`X-Robots-Tag`, no-store для приватного, rate limit публичного.
+- [x] Тесты: приватность по умолчанию, confirm required, публичные поля, premium/owned, username cooldown, IDOR.
 
 ### FE-14-13-002. UI профиля и публичной страницы
 Статус: todo. Приоритет: P1. Срок: 14.12. Область: FE. Оценка: 6 ч. Спека: `work/pages/profile-own.md`, `work/pages/profile-public.md`.
