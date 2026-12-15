@@ -19,6 +19,7 @@ from .llm_gateway import GigaChatProvider, LLMGateway, ModelRegistry
 from .llm_gateway.usage import TokenUsage
 from .routers import auth as auth_router
 from .routers import chats as chats_router
+from .routers import curriculum as curriculum_router
 from .routers import documents as documents_router
 from .routers import exports as exports_router
 from .routers import guide as guide_router
@@ -160,6 +161,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(guide_router.router)
     app.include_router(notes_router.router)
     app.include_router(chats_router.router)
+    app.include_router(curriculum_router.router)
     app.include_router(onboarding_router.router)
     app.include_router(privacy_router.router)
     app.include_router(profile_router.router)

@@ -107,3 +107,13 @@
 - `CRITERIA.md`: MVP-02, MVP-09, MVP-11.
 - `QUALITY-RUBRIC.md`: QR-01, QR-03, QR-T06, QR-T07.
 - `LEGAL.md`: §§3.1, 3.3, 3.4, 8.
+
+## Реализация (BE-12-11-001)
+
+- `POST /api/v1/curriculum/imports` создаёт `curriculum_import` и `curriculum_proposal`; до `confirm` записи `subject`/`topic` не создаются.
+- Детерминированный parser извлекает предметы/темы по заголовкам (`subject:`/`предмет:`/`дисциплина:`/нумерованные строки, `тема:`/`topic:`/`раздел:`) и игнорирует остальной текст. При отсутствии извлечённых меток и настроенном gateway выполняется не более одного `structured_complete(validation_retries=0)`; документ с признаками prompt injection не отправляется в LLM.
+- Per-user кэш (`curriculum_cache`) по content hash + версиям parser/prompt; повторный импорт того же документа возвращает `from_cache=true` без LLM.
+- `confirm` идемпотентен, применяет `priority_weights` и сохраняет `source_fragment` тем; повторный confirm не создаёт дубликатов.
+- `schedule_image` возвращает `422 SCHEDULE_IMAGE_PARSER_UNAVAILABLE`; ручной CRUD предметов/тем доступен.
+- CRUD предметов — существующий owner-scoped `/api/v1/curriculum/subjects` из schedule; темы — `/curriculum/subjects/{id}/topics`, `/curriculum/topics/{id}` с иерархией и проверкой циклов.
+- RLS/FORCE RLS включены на `topic`, `curriculum_import`, `curriculum_proposal`, `curriculum_cache`, `subject_motivation_card` (миграция `0023_curriculum_subject_motivation`).

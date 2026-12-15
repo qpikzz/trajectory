@@ -10,8 +10,10 @@
 - Ответ `200`: `{subject_id, subject_version, goal_version|null, facts, match_result, content, source, status, cached_until}`.
 - `facts`: `planned_hours_per_week|null`, `load_share|null`, `nearest_deadline|null`, `assessment_form|null`, `mastery_average|null`, `days_to_assessment|null`; unknown fields remain null with i18n state.
 - `content`: `{why_for_goal, skills_gained[], minimal_level, target_level, micro_win, message_i18n_key, message_params}`; `source=template|cache|llm`; `status=ready|template_fallback|overloaded|goal_undefined`.
+- LLM вызывается только при определённой цели и cache miss; ответ проходит Pydantic-схему и проверку чисел (числа должны присутствовать в фактах/цели) и denylist обещаний; иначе возвращается шаблон (`source=template`, `status=template_fallback`).
+- Кэш per-user по ключу `(subject_id, subject_version, goal_version, prompt_version, language)`; повторный GET возвращает `source=cache` без вызова gateway.
 - Never includes `student_type`, rationale, full onboarding profile or source document content.
-- Errors: `404 NOT_FOUND`, `429 MOTIVATION_RATE_LIMITED`.
+- Errors: `404 NOT_FOUND`, `429 RATE_LIMITED`.
 
 ## POST /api/v1/motivation/subjects/{subject_id}/refresh
 

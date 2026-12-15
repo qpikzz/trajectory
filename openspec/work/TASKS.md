@@ -127,7 +127,7 @@
 | `BE-12-10-002` | Storage backend: system-файлы, export, индексация, квоты | P0 | 12.12 | BE | `OPS-10-02-002` | todo |
 | `BE-12-10-002` | Storage backend: system-файлы, export, индексация, квоты | P0 | 12.12 | BE | `OPS-10-02-002` | review |
 | `FE-12-10-003` | **Переделать хранилище: создание файлов, drag-drop, детали, системные данные, меню sidebar, иконки** | P0 | 13.12 | FE/UX | `BE-12-10-002` | done |
-| `BE-12-11-001` | Curriculum import, предметы/темы, мотивация предмета | P0 | 12.12 | BE | storage, LLM | todo |
+| `BE-12-11-001` | Curriculum import, предметы/темы, мотивация предмета | P0 | 12.12 | BE | storage, LLM | done |
 | `FE-13-11-002` | UI импорта программ, предметов и карточки мотивации | P0 | 13.12 | FE | `BE-12-11-001` | todo |
 | `BE-12-11-003` | Study plan: месяц/неделя, статусы, pin, отдых, перепланирование | P0 | 13.12 | BE | `BE-12-11-001` | in-progress |
 | `FE-13-11-004` | UI плана: закрепление, done/confirmed, факт, отдых, конфликты | P1 | 13.12 | FE | `BE-12-11-003` | todo |
@@ -517,18 +517,18 @@
 ## Блок 11. Учебное ядро: программы, предметы, план, проверка знаний
 
 ### BE-12-11-001. Curriculum import, предметы/темы, мотивация предмета
-Статус: todo. Приоритет: P0. Срок: 12.12. Область: BE. Оценка: 10 ч. Спека: `work/modules/curriculum-upload.md`, `work/modules/subject-motivation.md`.
+Статус: done. Приоритет: P0. Срок: 12.12. Область: BE. Оценка: 10 ч. Спека: `work/modules/curriculum-upload.md`, `work/modules/subject-motivation.md`.
 
-**Факт.** Есть только ручные предметы. Импорта программ, предложений, подтверждения, тем, приоритетов и карточек мотивации нет. `/curriculum/import` — заглушка.
+**Факт.** Реализованы импорт (`POST /api/v1/curriculum/imports`, GET/PATCH/confirm/DELETE), детерминированный parser с максимум одним structured LLM-вызовом при неоднозначности и per-user кэшем, предложения до confirm, confirm с идемпотентностью, темы с иерархией, мотивация с фактами/шаблоном/кэшем/валидатором чисел и обещаний. CRUD предметов остаётся в `schedule` (owner-scoped, запрет удаления используемого предмета). Миграция `0023_curriculum_subject_motivation` добавляет `topic`, `curriculum_import`, `curriculum_proposal`, `curriculum_cache`, `subject_motivation_card` с RLS/FORCE RLS. Отчёт: `reports/sprint-2/BE-12-11-001.md`.
 
 **DoD**
-- [ ] `curriculum_import`/`curriculum_proposal`: загрузка `plan|rpd|textbook|schedule_image|other`, детерминированный parser, максимум 1 structured LLM при неоднозначности, кэш per-user, manual fallback.
-- [ ] UI-подтверждение: предложения subject/topic не сохраняются без confirm; поддержка ≥3 предметов; priority weight; source fragment.
-- [ ] CRUD subject/topic, иерархия, запрет удаления subject со ссылками расписания/дедлайна без предварительного изменения.
-- [ ] `schedule_image`: интерфейс parser, при отсутствии утверждённого OCR — `SCHEDULE_IMAGE_PARSER_UNAVAILABLE` и ручной ввод.
-- [ ] `subject-motivation`: детерминированные факты и карточка, LLM только при цели, 1 structured вызов, валидатор чисел/обещаний, шаблонный fallback, кэш.
-- [ ] RLS на import/proposal/subject/topic/card; чужой import/subject → 404.
-- [ ] Тесты: 3 дисциплины, без confirm нет записей, инъекция в PDF, cache hit без LLM, fallback.
+- [x] `curriculum_import`/`curriculum_proposal`: загрузка `plan|rpd|textbook|schedule_image|other`, детерминированный parser, максимум 1 structured LLM при неоднозначности, кэш per-user, manual fallback.
+- [x] UI-подтверждение: предложения subject/topic не сохраняются без confirm; поддержка ≥3 предметов; priority weight; source fragment.
+- [x] CRUD subject/topic, иерархия, запрет удаления subject со ссылками расписания/дедлайна без предварительного изменения.
+- [x] `schedule_image`: интерфейс parser, при отсутствии утверждённого OCR — `SCHEDULE_IMAGE_PARSER_UNAVAILABLE` и ручной ввод.
+- [x] `subject-motivation`: детерминированные факты и карточка, LLM только при цели, 1 structured вызов, валидатор чисел/обещаний, шаблонный fallback, кэш.
+- [x] RLS на import/proposal/subject/topic/card; чужой import/subject → 404.
+- [x] Тесты: 3 дисциплины, без confirm нет записей, инъекция в PDF, cache hit без LLM, fallback.
 
 ### FE-13-11-002. UI импорта программ, предметов и карточки мотивации
 Статус: todo. Приоритет: P0. Срок: 13.12. Область: FE. Оценка: 8 ч. Спека: `work/pages/curriculum-import.md`, `work/pages/subjects.md`.
