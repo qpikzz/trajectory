@@ -127,7 +127,7 @@
 | `BE-12-10-002` | Storage backend: system-файлы, export, индексация, квоты | P0 | 12.12 | BE | `OPS-10-02-002` | todo |
 | `BE-12-10-002` | Storage backend: system-файлы, export, индексация, квоты | P0 | 12.12 | BE | `OPS-10-02-002` | review |
 | `FE-12-10-003` | **Переделать хранилище: создание файлов, drag-drop, детали, системные данные, меню sidebar, иконки** | P0 | 13.12 | FE/UX | `BE-12-10-002` | done |
-| `BE-12-11-001` | Curriculum import, предметы/темы, мотивация предмета | P0 | 12.12 | BE | storage, LLM | done |
+| `BE-12-11-001` | Curriculum import, предметы/темы, мотивация предмета | P0 | 12.12 | BE | storage, LLM | review |
 | `FE-13-11-002` | UI импорта программ, предметов и карточки мотивации | P0 | 13.12 | FE | `BE-12-11-001` | todo |
 | `BE-12-11-003` | Study plan: месяц/неделя, статусы, pin, отдых, перепланирование | P0 | 13.12 | BE | `BE-12-11-001` | in-progress |
 | `FE-13-11-004` | UI плана: закрепление, done/confirmed, факт, отдых, конфликты | P1 | 13.12 | FE | `BE-12-11-003` | done |
@@ -523,7 +523,7 @@
 ## Блок 11. Учебное ядро: программы, предметы, план, проверка знаний
 
 ### BE-12-11-001. Curriculum import, предметы/темы, мотивация предмета
-Статус: done. Приоритет: P0. Срок: 12.12. Область: BE. Оценка: 10 ч. Спека: `work/modules/curriculum-upload.md`, `work/modules/subject-motivation.md`.
+Статус: review. Приоритет: P0. Срок: 12.12. Область: BE. Оценка: 10 ч. Спека: `work/modules/curriculum-upload.md`, `work/modules/subject-motivation.md`.
 
 **Факт.** Реализованы импорт (`POST /api/v1/curriculum/imports`, GET/PATCH/confirm/DELETE), детерминированный parser с максимум одним structured LLM-вызовом при неоднозначности и per-user кэшем, предложения до confirm, confirm с идемпотентностью, темы с иерархией, мотивация с фактами/шаблоном/кэшем/валидатором чисел и обещаний. CRUD предметов остаётся в `schedule` (owner-scoped, запрет удаления используемого предмета). Миграция `0023_curriculum_subject_motivation` добавляет `topic`, `curriculum_import`, `curriculum_proposal`, `curriculum_cache`, `subject_motivation_card` с RLS/FORCE RLS. Отчёт: `reports/sprint-2/BE-12-11-001.md`.
 
