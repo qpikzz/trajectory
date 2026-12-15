@@ -4,12 +4,19 @@ from pathlib import Path
 from datetime import time
 from typing import Literal
 
-from pydantic import Field, PositiveFloat, PositiveInt, SecretStr
+from pydantic import Field, PositiveFloat, PositiveInt, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @field_validator("gigachat_ca_bundle", mode="before")
+    @classmethod
+    def blank_ca_bundle(cls, value):
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     app_env: str = "dev"
     database_url: str = "sqlite+aiosqlite:///./trajectory.db"
