@@ -221,8 +221,8 @@ export const routeDefinitions: RouteDefinition[] = [
     id: 'plans',
     path: '/plans',
     labelKey: 'app.sections.plans',
-    access: 'auth',
-    onboardingRequired: true,
+    access: 'public',
+    onboardingRequired: false,
     nav: false,
   },
   {
@@ -288,6 +288,10 @@ export function resolveRoute(
   const route = matchRoute(pathname)
   if (!route) {
     return { kind: 'not-found' }
+  }
+
+  if (route.id === 'plans' && auth.status === 'authenticated') {
+    return { kind: 'render', route: { ...route, access: 'auth' } }
   }
 
   if (route.access === 'public') {

@@ -17,6 +17,7 @@ from trajectory_backend.auth_models import (
     TrustedDevice,
     User,
 )
+from trajectory_backend.billing_models import AdminReauth, PlanChangeAudit
 from trajectory_backend.chat_models import Chat, Message
 from trajectory_backend.config import Settings
 from trajectory_backend.db import Base, create_engine, normalize_database_url
@@ -65,6 +66,7 @@ ONBOARDING_TABLES = {
     )
 }
 MIGRATED_TABLES = AUTH_TABLES | ONBOARDING_TABLES | {model.__tablename__ for model in KNOWLEDGE_TABLES} | {
+    AdminReauth.__tablename__, PlanChangeAudit.__tablename__,
     Chat.__tablename__, Message.__tablename__, UserProfile.__tablename__,
     StoredDocument.__tablename__, DocumentReservation.__tablename__, StorageNode.__tablename__,
     Note.__tablename__, NoteLink.__tablename__, NoteVersion.__tablename__,

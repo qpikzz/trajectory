@@ -143,6 +143,17 @@ class Settings(BaseSettings):
     rate_llm_onboarding: PositiveInt = 20
     llm_cache_ttl_days: PositiveInt = 30
 
+    plan_config_version: str = Field(default="v0.1", min_length=1, max_length=32)
+    plan_free_model_class: str = "basic"
+    plan_plus_model_class: str = "standard"
+    plan_pro_model_class: str = "advanced"
+    plan_free_max_file_bytes: PositiveInt | None = None
+    plan_plus_max_file_bytes: PositiveInt | None = None
+    plan_pro_max_file_bytes: PositiveInt | None = None
+    rate_billing_read: PositiveInt = 60
+    rate_admin_reauth: PositiveInt = 10
+    rate_admin_mutation: PositiveInt = 30
+
     llm_model_free: str = ""
     llm_model_plus: str = ""
     llm_model_pro: str = ""

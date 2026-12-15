@@ -44,6 +44,7 @@ def client(tmp_path):
         database_url=f"sqlite+aiosqlite:///{tmp_path / 'test.db'}",
         argon2_memory_kib=1024,
         note_max_bytes=4096,
+        storage_document_root=tmp_path / "objects-root",
     )
     app = create_app(settings)
     app.state.mail_sender = RecordingMail()

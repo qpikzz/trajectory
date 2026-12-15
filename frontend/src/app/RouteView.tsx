@@ -4,6 +4,7 @@ import { AppShell } from '../components/app/AppShell'
 import { AppLoading } from '../components/app/AppLoading'
 import { useI18n } from '../i18n/useI18n'
 import { AdminPlaceholderPage } from '../pages/app/AdminPlaceholderPage'
+import { PlansPage } from '../pages/billing/PlansPage'
 import { HomePage } from '../pages/app/HomePage'
 import { ChatPage } from '../pages/chat/ChatPage'
 import { noteIdFromPath } from '../pages/app/note-path'
@@ -50,6 +51,8 @@ function RouteContent({ route }: { route: RouteDefinition }) {
           <ProfilePage />
         ) : route.id === 'subjects' ? (
           <SubjectsPage />
+        ) : route.id === 'plans' ? (
+          <PlansPage />
         ) : route.id === 'plan' ? (
           <PlanPage />
         ) : route.id === 'schedule' ? (
@@ -65,6 +68,7 @@ function RouteContent({ route }: { route: RouteDefinition }) {
     )
   }
 
+  if (route.id === 'plans') return <PlansPage />
   if (route.id === 'login') return <LoginPage />
   if (route.id === 'login-2fa') return <TwoFactorPage />
   if (route.id === 'register') return <RegisterPage />

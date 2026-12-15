@@ -25,6 +25,7 @@ class User(Base):
     password_algo: Mapped[str] = mapped_column(String(16), default="argon2id")
     role: Mapped[str] = mapped_column(String(8), default="user")
     plan: Mapped[str] = mapped_column(String(8), default="free")
+    plan_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(8), default="pending")
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

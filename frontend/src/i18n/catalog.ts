@@ -1,6 +1,7 @@
 import { authEntryCatalogs } from './auth-entry-catalogs'
 import appEn from '../locales/en/app.json'
 import authEn from '../locales/en/auth.json'
+import billingEn from '../locales/en/billing.json'
 import catalogEn from '../locales/en/catalog.json'
 import chatEn from '../locales/en/chat.json'
 import commonEn from '../locales/en/common.json'
@@ -17,6 +18,7 @@ import storageEn from '../locales/en/storage.json'
 import weeklyPlanEn from '../locales/en/weekly-plan.json'
 import appRu from '../locales/ru/app.json'
 import authRu from '../locales/ru/auth.json'
+import billingRu from '../locales/ru/billing.json'
 import catalogRu from '../locales/ru/catalog.json'
 import chatRu from '../locales/ru/chat.json'
 import commonRu from '../locales/ru/common.json'
@@ -33,6 +35,7 @@ import storageRu from '../locales/ru/storage.json'
 import weeklyPlanRu from '../locales/ru/weekly-plan.json'
 import appZh from '../locales/zh/app.json'
 import authZh from '../locales/zh/auth.json'
+import billingZh from '../locales/zh/billing.json'
 import catalogZh from '../locales/zh/catalog.json'
 import chatZh from '../locales/zh/chat.json'
 import commonZh from '../locales/zh/common.json'
@@ -61,6 +64,7 @@ export const catalogs = {
     app: appRu,
     dashboard: dashboardRu,
     auth: authRu,
+    billing: billingRu,
     catalog: catalogRu,
     onboarding: onboardingRu,
     plan: planRu,
@@ -80,6 +84,7 @@ export const catalogs = {
     app: appEn,
     dashboard: dashboardEn,
     auth: authEn,
+    billing: billingEn,
     catalog: catalogEn,
     onboarding: onboardingEn,
     plan: planEn,
@@ -99,6 +104,7 @@ export const catalogs = {
     app: appZh,
     dashboard: dashboardZh,
     auth: authZh,
+    billing: billingZh,
     catalog: catalogZh,
     onboarding: onboardingZh,
     plan: planZh,
