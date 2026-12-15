@@ -228,6 +228,20 @@ class Settings(BaseSettings):
     schedule_pattern_limit: PositiveInt = 250
     schedule_deadline_limit: PositiveInt = 500
     curriculum_subject_limit: PositiveInt = 50
+    curriculum_subject_name_max: PositiveInt = 120
+    curriculum_topic_name_max: PositiveInt = 200
+    curriculum_priority_min: int = Field(default=1, ge=1, le=100)
+    curriculum_priority_max: int = Field(default=5, ge=1, le=100)
+    curriculum_priority_default: int = Field(default=3, ge=1, le=100)
+    curriculum_page_size: PositiveInt = 50
+    curriculum_max_nodes: PositiveInt = 500
+    curriculum_import_cache_ttl: PositiveInt = 86400
+    subject_motivation_cache_ttl: PositiveInt = 86400
+    subject_motivation_max_tokens: PositiveInt = 600
+    subject_motivation_skills_max: PositiveInt = 5
+    subject_motivation_text_max_chars: PositiveInt = 600
+    rate_curriculum_import: PositiveInt = 20
+    rate_subject_motivation: PositiveInt = 30
     rate_schedule_read: PositiveInt = 120
     rate_schedule_write: PositiveInt = 60
 

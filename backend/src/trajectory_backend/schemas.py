@@ -29,7 +29,7 @@ class StrictModel(BaseModel):
 
 
 class DocumentUpload(StrictModel):
-    document_type: Literal["plan", "rpd", "textbook", "other"] = "other"
+    document_type: Literal["plan", "rpd", "textbook", "schedule_image", "other"] = "other"
     parent_id: UUID | None = None
     indexed: Literal["false"] = "false"
 

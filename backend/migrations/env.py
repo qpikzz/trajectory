@@ -20,6 +20,13 @@ from trajectory_backend.auth_models import (
 from trajectory_backend.billing_models import AdminReauth, PlanChangeAudit
 from trajectory_backend.chat_models import Chat, Message
 from trajectory_backend.config import Settings
+from trajectory_backend.curriculum_models import (
+    CurriculumCache,
+    CurriculumImport,
+    CurriculumProposal,
+    SubjectMotivationCard,
+    Topic,
+)
 from trajectory_backend.db import Base, create_engine, normalize_database_url
 from trajectory_backend.document_models import DocumentReservation, StoredDocument
 from trajectory_backend.guide_models import GuideProgress, GuideStepEvent
@@ -76,6 +83,8 @@ MIGRATED_TABLES = AUTH_TABLES | ONBOARDING_TABLES | {model.__tablename__ for mod
     DocumentChunk.__tablename__, StorageExport.__tablename__, StorageExportLink.__tablename__, SystemFile.__tablename__,
     GuideProgress.__tablename__, GuideStepEvent.__tablename__, UserSettings.__tablename__,
     EmailChangeChallenge.__tablename__, ConsentDecision.__tablename__,
+    CurriculumImport.__tablename__, CurriculumProposal.__tablename__, CurriculumCache.__tablename__,
+    SubjectMotivationCard.__tablename__, Topic.__tablename__,
     ProfileTheme.__tablename__, ProfileBackground.__tablename__, ProfileFrame.__tablename__,
     ProfileAvatar.__tablename__, ProfileShowcase.__tablename__, UsernameHistory.__tablename__,
 }

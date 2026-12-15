@@ -101,3 +101,12 @@
 - `CRITERIA.md`: MVP-04, MVP-05, MVP-11.
 - `QUALITY-RUBRIC.md`: QR-01—QR-03, QR-05—QR-06, QR-T01, QR-T02.
 - `LEGAL.md`: §§3.1, 3.3, 5.
+
+## Реализация (BE-12-11-001)
+
+- `GET /api/v1/motivation/subjects/{subject_id}` и `POST .../refresh` (owner-scoped, `404` для чужого).
+- Факты вычисляются кодом; при отсутствии данных остаются `null` (честный `unknown`), LLM их не восполняет.
+- Без определённой цели LLM не вызывается: возвращается детерминированный шаблон (`status=goal_undefined`).
+- При цели — не более одного `structured_complete(validation_retries=0)`; ответ проверяется Pydantic-схемой, числами фактов/цели и denylist обещаний; при отказе — шаблон.
+- Карточка кэшируется per-user в `subject_motivation_card` по `(subject_id, subject_version, goal_version, prompt_version, language)`; повторный GET — `source=cache` без gateway.
+- В LLM не передаются заметки, документы, тип студента и чужие данные.
