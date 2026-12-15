@@ -53,6 +53,9 @@ export async function getMyPlan(signal: AbortSignal): Promise<MyPlan> {
     getUsage(signal).catch(() => null),
   ])
   const { usage } = result
+  // Older PostgreSQL deployments returned SUM(bigint) as a decimal string.
+  const bytes: unknown = usage.storage_used_bytes
+  if (typeof bytes === 'string' && /^\d+$/.test(bytes)) usage.storage_used_bytes = Number(bytes)
   const quantities = [usage.extra_chats_used, usage.storage_used_bytes]
   if (usage.tokens_used !== null) quantities.push(usage.tokens_used)
   if (!plans.includes(result.plan) || !positive(usage.extra_chats_limit) || !positive(usage.storage_limit_bytes)

@@ -56,6 +56,22 @@ describe('plans', () => {
     expect(screen.getByText(/Обновится/)).toBeInTheDocument()
   })
 
+  it('reads legacy PostgreSQL byte totals and offers an admin request without changing the plan', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.endsWith('/billing/plans')) return Response.json(matrix)
+      return Response.json({ plan: 'free', usage: { ...usage, storage_used_bytes: '1024' } })
+    }))
+    renderWithProviders(<PlansPage />)
+    const meter = await screen.findByRole('progressbar', { name: 'Хранилище' })
+    expect(meter).toHaveAttribute('aria-valuenow', '1024')
+    fireEvent.click(await screen.findByRole('button', { name: 'Выбрать Plus' }))
+    expect(screen.getByText(/Хочу подключить тариф Plus/)).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Выбрать Pro' }))
+    expect(screen.getByText(/Хочу подключить тариф Pro/)).toBeVisible()
+    expect(screen.queryByText(/Хочу подключить тариф Plus/)).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Ваш тариф — Бесплатный' })).toBeVisible()
+  })
+
   it('retries only the failed personal summary and leaves a valid comparison on screen', async () => {
     let count = 0
     const fetch = vi.fn(async (url: string) => {

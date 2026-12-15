@@ -250,6 +250,25 @@ describe('public authentication routes', () => {
     expect(Object.values(window.sessionStorage)).not.toContain('age-fixture')
   })
 
+  it.each([
+    ['/terms', 'Как начать'],
+    ['/privacy', 'Кто получает доступ'],
+    ['/privacy?document=pd_processing', 'Персонализация учебного пространства'],
+    ['/privacy?document=ai_provider_processing', 'Ответы учебного наставника'],
+  ])('shows the original as a read-only draft on %s when unpublished', async (path, title) => {
+    await import('./LegalDocumentPage')
+    setup(path)
+    expect(await screen.findByRole('heading', { name: title })).toBeVisible()
+    expect(screen.getByText(/Проект для ознакомления/)).toBeVisible()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
+  it('never substitutes a draft for a requested publication', async () => {
+    setup('/terms?version=v2')
+    expect(await screen.findByText(/Опубликованный документ пока недоступен/)).toBeVisible()
+    expect(screen.queryByRole('article')).toBeNull()
+  })
+
   it('renders only the selected legal Markdown version and strips unsafe elements', async () => {
     // Load the lazy module before starting the DOM query timeout.
     await import('./LegalDocumentPage')

@@ -1,5 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from decimal import Decimal
+from unittest.mock import AsyncMock
 import secrets
 
 import pytest
@@ -9,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from trajectory_backend.auth_models import User
 from trajectory_backend.billing_models import AdminReauth, PlanChangeAudit
 from trajectory_backend.models import utcnow
-from trajectory_backend.services import documents
+from trajectory_backend.services import documents, storage_quota
 from trajectory_backend.errors import ApiError
 
 from .conftest import USER_A
@@ -71,6 +73,15 @@ def history(client):
         async with client.app.state.sessionmaker() as session:
             return (await session.scalars(select(PlanChangeAudit))).all()
     return client.portal.call(read)
+
+
+@pytest.mark.asyncio
+async def test_postgres_storage_totals_are_json_integers(client):
+    session = AsyncMock()
+    session.scalar.side_effect = [Decimal("0"), Decimal("123")]
+    quota = await storage_quota.quota(session, client.app.state.settings, USER_A, "free")
+    assert type(quota["used_bytes"]) is int and quota["used_bytes"] == 0
+    assert type(quota["reserved_bytes"]) is int and quota["reserved_bytes"] == 123
 
 
 def test_matrix_and_summary_use_deployment_limits(client, auth_a, csrf_headers):

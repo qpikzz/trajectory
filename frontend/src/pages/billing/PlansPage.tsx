@@ -7,6 +7,8 @@ import { cn } from '../../lib/cn'
 import { Link } from '../../router/Link'
 import { formatBytes, formatDate } from '../storage/format'
 import { getMatrix, getMyPlan, numericLimits, type Limit, type MyPlan, type Plan } from './api'
+import { PlanOffers } from './PlanOffers'
+import './plans.css'
 
 function Comparison({ plans, active }: { plans: Plan[]; active?: UserPlan }) {
   const { t, locale } = useI18n()
@@ -19,7 +21,7 @@ function Comparison({ plans, active }: { plans: Plan[]; active?: UserPlan }) {
   }
 
   return <>
-    <table className="hidden w-full table-fixed border-collapse text-left tabular-nums @5xl:table">
+    <table className="w-full table-fixed border-collapse text-left tabular-nums">
       <caption className="sr-only">{t('billing.compare')}</caption>
       <thead>
         <tr>
@@ -39,26 +41,6 @@ function Comparison({ plans, active }: { plans: Plan[]; active?: UserPlan }) {
         </tr>)}
       </tbody>
     </table>
-    <div className="grid gap-4 @xl:grid-cols-2 @3xl:grid-cols-3 @5xl:hidden">
-      {plans.map((plan) => <section key={plan.id} className={cn(
-        'min-w-0 overflow-hidden rounded-lg border bg-surface shadow-1',
-        active === plan.id ? 'border-teal-500' : 'border-border-subtle',
-      )}>
-        <h3 className={cn('flex min-h-14 flex-wrap items-center gap-3 border-b border-border-subtle px-4 py-3 type-h3',
-          active === plan.id && 'bg-teal-100')}>
-          {t('profile.plan.' + plan.id)}
-          {active === plan.id && <span className="rounded-sm bg-teal-100 px-2 py-1 type-caption text-teal-500">
-            {t('billing.current')}
-          </span>}
-        </h3>
-        <dl className="divide-y divide-border-subtle px-4">
-          {rows.map((key) => <div key={key} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2.5">
-            <dt className="type-body-sm text-ink-2">{t('billing.' + key)}</dt>
-            <dd className="type-body-sm font-medium tabular-nums">{value(plan, key)}</dd>
-          </div>)}
-        </dl>
-      </section>)}
-    </div>
   </>
 }
 
@@ -83,10 +65,10 @@ function Usage({ data }: { data: MyPlan }) {
           {t('billing.' + key)}
         </p>
         {used === null || limit === null ? <p>{t('chat.usage.ownKey')}</p> : <>
-          <p className="type-button tabular-nums">
+          <p className="plan-figure type-button tabular-nums">
             {t('billing.used', { used: format(key, used), limit: format(key, limit) })}
           </p>
-          <ProgressBar value={used} max={limit} label={t('billing.' + key)} showValue={false} />
+          <ProgressBar className="plan-meter" value={used} max={limit} label={t('billing.' + key)} showValue={false} />
           {used > limit && <p className="type-caption text-error">{t('billing.overLimit')}</p>}
           {key === 'daily_tokens' && reset && <p className="type-caption text-ink-muted">
             {t('billing.reset', { time: formatDate(reset, locale) })}
@@ -99,7 +81,7 @@ function Usage({ data }: { data: MyPlan }) {
 
 function Content({ userId }: { userId?: string }) {
   const { t } = useI18n()
-  const { updatePlan } = useAuth()
+  const { user, updatePlan } = useAuth()
   const comparisonId = useId()
   const [matrix, setMatrix] = useState<Awaited<ReturnType<typeof getMatrix>> | null>()
   const [summary, setSummary] = useState<MyPlan | null>()
@@ -131,7 +113,7 @@ function Content({ userId }: { userId?: string }) {
   return <div className="mx-auto @container min-w-0 max-w-dashboard space-y-5 wrap-anywhere pb-6 text-ink">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0 space-y-1">
-        <h1 className="type-h1">{t('app.sections.plans')}</h1>
+        <h1 className="plan-title type-h1">{t('app.sections.plans')}</h1>
         <p className="type-body-sm text-ink-2">{t('billing.subtitle')}</p>
       </div>
       {matrix && <p className="flex max-w-full items-center gap-2 rounded-pill border border-border-subtle bg-surface px-3 py-2 type-caption text-ink-2">
@@ -140,6 +122,7 @@ function Content({ userId }: { userId?: string }) {
     </header>
     {matrix === undefined || (userId && summary === undefined)
       ? <p role="status">{t('common.states.loading')}</p> : null}
+    {matrix && <PlanOffers plans={matrix.plans} active={summary?.plan ?? user?.plan} />}
     {summary && <Usage data={summary} />}
     {matrix === null || summary === null ? <div className="space-y-3 rounded-md border border-border-subtle bg-surface p-4">
       <div role="alert" className="space-y-1 type-body-sm text-error">
@@ -159,7 +142,7 @@ function Content({ userId }: { userId?: string }) {
     </div> : null}
     {matrix && <section aria-labelledby={comparisonId} className="space-y-3">
       <h2 id={comparisonId} className="type-h3">{t('billing.compare')}</h2>
-      <div className="@5xl:overflow-hidden @5xl:rounded-lg @5xl:border @5xl:border-border-subtle @5xl:bg-surface @5xl:p-2 @5xl:shadow-1">
+      <div className="plan-table overflow-x-auto rounded-lg border border-border-subtle bg-surface">
         <Comparison plans={matrix.plans} active={summary?.plan} />
       </div>
     </section>}

@@ -58,25 +58,25 @@ export default defineConfig({
         theme_color: '#FFFFFF',
         icons: [
           {
-            src: '/brand/logo-icon.svg',
+            src: '/brand/v4/favicon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
             purpose: 'any',
           },
           {
-            src: '/brand/pwa-192.png',
+            src: '/brand/v4/app-192.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/brand/pwa-512.png',
+            src: '/brand/v4/app-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/brand/pwa-maskable-512.png',
+            src: '/brand/v4/app-maskable-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
