@@ -204,10 +204,31 @@
 
 .note-editor .ProseMirror {
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-family: var(--type-body);
+  font-size: 16px;
+  line-height: 26px;
 }
 
 .note-editor .ProseMirror :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--type-heading);
   font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.note-editor .ProseMirror h1 {
+  font-size: 28px;
+  line-height: 36px;
+}
+
+.note-editor .ProseMirror h2 {
+  font-size: 22px;
+  line-height: 30px;
+}
+
+.note-editor .ProseMirror h3 {
+  font-size: 20px;
+  line-height: 28px;
 }
 
 .note-editor .ProseMirror ul {
@@ -221,7 +242,64 @@
 }
 
 .note-editor .ProseMirror a {
+  color: var(--teal-500);
   text-decoration: underline;
+}
+
+.note-editor .ProseMirror code {
+  padding: 2px 4px;
+  border-radius: var(--r-xs);
+  background-color: var(--track);
+  font-family: var(--type-mono);
+  font-size: 0.9em;
+}
+
+.note-editor .ProseMirror pre {
+  overflow-x: auto;
+  padding: 12px;
+  border-radius: var(--r-sm);
+  background-color: var(--bg-raised);
+}
+
+.note-editor .ProseMirror pre code {
+  padding: 0;
+  background-color: transparent;
+}
+
+.note-editor .ProseMirror blockquote {
+  border-inline-start: 3px solid var(--border-subtle);
+  padding-inline-start: 12px;
+  color: var(--ink-2);
+}
+
+.note-editor .ProseMirror .wiki-link {
+  color: var(--teal-500);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.note-editor .ProseMirror .wiki-link-broken {
+  color: var(--coral-700);
+  text-decoration: underline dashed;
+  cursor: text;
+}
+
+.note-editor .ProseMirror .wiki-link-broken-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-inline-start: 4px;
+  border: 1px solid currentColor;
+  border-radius: var(--r-pill);
+  color: var(--coral-700);
+  font-family: var(--type-body);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
 }
 
 .chat-bubble {

@@ -9,15 +9,15 @@ const FOCUSABLE_SELECTOR =
 export interface MobileNavDrawerProps {
   open: boolean
   onClose: () => void
-  children: ReactNode
   label?: string
+  children: ReactNode
 }
 
 export function MobileNavDrawer({
   open,
   onClose,
-  children,
   label,
+  children,
 }: MobileNavDrawerProps) {
   const { t } = useI18n()
   const panelRef = useRef<HTMLDivElement>(null)

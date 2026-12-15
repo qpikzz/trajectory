@@ -100,6 +100,9 @@ export function AppShell({ children }: AppShellProps) {
     setNotesRevision((value) => value + 1)
     setStorageRevision((value) => value + 1)
   }
+  const refreshTree = useCallback(() => {
+    setStorageRevision((value) => value + 1)
+  }, [])
   const onDirty = useCallback((id: string, dirty: boolean) => {
     setDirtyNotes((previous) => {
       if (previous.has(id) === dirty) return previous
@@ -239,7 +242,9 @@ export function AppShell({ children }: AppShellProps) {
                 const noteId = noteIdFromPath(tab.path)
                 return noteId ? (
                   <div key={tab.path} hidden={tab.path !== pathname}>
-                    <NotePage noteId={noteId} onDirty={onDirty} onTitle={reportTitle} revision={notesRevision} />
+                    <NotePage noteId={noteId} onDirty={onDirty} onTitle={reportTitle}
+                      revision={notesRevision} active={tab.path === pathname}
+                      openTab={tabs.openTab} onNotesChanged={refreshNotes} onTreeChanged={refreshTree} />
                   </div>
                 ) : null
               })}
