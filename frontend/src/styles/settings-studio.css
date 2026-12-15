@@ -1,0 +1,176 @@
+/* Use the available workspace, not the viewport: the sidebar can be resized. */
+.settings-studio {
+  container: settings / inline-size;
+  min-inline-size: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.settings-title, .settings-body {
+  max-inline-size: 68rem;
+  margin-inline: auto;
+}
+.settings-title {
+  min-height: 2.75rem;
+  margin-block-end: 1rem;
+}
+.settings-title h1 {
+  font: 700 clamp(1.75rem, 3vw, 2.5rem)/1.15 var(--type-heading);
+  letter-spacing: -.025em;
+}
+.settings-body {
+  display: grid;
+  align-items: start;
+  gap: var(--studio-gap);
+}
+.settings-rail, .settings-form {
+  min-inline-size: 0;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--studio-rule);
+  background: var(--studio-glaze);
+  box-shadow: var(--studio-shadow);
+}
+.settings-rail { padding: .5rem; }
+.settings-identity {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+  padding: 1rem;
+  border-radius: var(--r-md);
+  background: linear-gradient(110deg, var(--brand-navy) 45%, color-mix(in srgb, var(--brand-burgundy) 62%, var(--brand-navy)));
+  color: var(--on-navy);
+}
+.settings-identity::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -60% -30% -60% 48%;
+  transform: rotate(-33deg) scaleY(.65);
+  background: repeating-radial-gradient(ellipse, transparent 0 8%, currentColor 8% 8.6%, transparent 8.6% 10%);
+  opacity: .16;
+}
+.settings-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.75rem;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, currentColor 36%, transparent);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 50%;
+  font-weight: 650;
+}
+.settings-links { padding-block: .25rem; }
+.settings-links + .settings-links { border-block-start: 1px solid var(--studio-rule); }
+.settings-links > p { padding: .65rem .75rem .3rem; }
+.settings-links a, .settings-back {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 2.875rem;
+  padding: .5rem .75rem;
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  font-size: .9rem;
+  line-height: 1.4;
+  font-weight: 550;
+}
+.settings-links svg { flex: none; }
+.settings-links a > svg:last-child { margin-inline-start: auto; }
+.settings-links a[data-section="delete"] { color: var(--error); }
+.settings-links a:hover, .settings-back:hover { background: var(--studio-well); }
+.settings-back { width: fit-content; margin: .25rem .25rem 0; color: var(--teal-500); }
+.settings-pane {
+  container: form / inline-size;
+  min-inline-size: 0;
+  padding: clamp(1rem, 3cqi, 2rem);
+}
+.settings-pane h2 { letter-spacing: -.02em; }
+.settings-pane .type-h4 { font-weight: 650; }
+.settings-pane :is(input, select, button, fieldset) { max-inline-size: 100%; }
+.settings-pane :is(input, select, button, a) { scroll-margin-block-end: 6rem; }
+.settings-fields { display: grid; gap: 1rem; }
+.settings-themes { display: grid; gap: .5rem; }
+.settings-theme {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding: .5rem;
+  gap: .75rem;
+  cursor: pointer;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+.settings-theme:hover { border-color: var(--border); }
+.settings-theme:has(:checked) {
+  border-color: var(--teal-500);
+  box-shadow: inset 0 0 0 1px var(--teal-500);
+  background: var(--teal-100);
+}
+.settings-theme:has(:focus-visible) { outline: 2px solid var(--teal-500); outline-offset: 3px; }
+.settings-theme:has(:disabled) { cursor: wait; }
+.settings-choice {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  font-size: .875rem;
+  font-weight: 550;
+}
+.settings-choice input { width: 1rem; height: 1rem; accent-color: var(--teal-500); }
+.settings-sample {
+  display: grid;
+  gap: .25rem;
+  grid-template-columns: 25% 1fr;
+  grid-template-rows: 22% 1fr;
+  width: 3.75rem;
+  height: 2rem;
+  border-radius: var(--r-xs);
+  padding: .25rem;
+  background: var(--on-navy);
+  color: var(--brand-navy);
+  border: 1px solid var(--studio-rule);
+}
+.settings-sample i { border-radius: var(--r-flag); background: currentColor; opacity: .26; }
+.settings-sample i:first-child { grid-row: span 2; opacity: .66; }
+.settings-sample i:last-child { opacity: .14; }
+.settings-theme[data-mode="dark"] .settings-sample { background: var(--brand-navy); color: var(--on-navy); }
+.settings-theme[data-mode="system"] .settings-sample {
+  background: linear-gradient(115deg, var(--on-navy) 50%, var(--brand-navy) 50%);
+}
+.settings-theme[data-mode="system"] i:not(:first-child) { background: var(--plot-line); opacity: .72; }
+@container form (min-width: 26rem) {
+  .settings-themes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+  .settings-theme { display: grid; align-content: start; gap: .6rem; }
+  .settings-choice { padding: .125rem .25rem; }
+  .settings-sample { width: 100%; height: 4.5rem; gap: .4rem; padding: .55rem; }
+}
+@container form (min-width: 33rem) {
+  .settings-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container settings (width < 46rem) {
+  .settings-body[data-detail="true"] .settings-rail,
+  .settings-body[data-detail="false"] .settings-form { display: none; }
+  .settings-pane { padding-block-start: .5rem; }
+}
+@container settings (min-width: 46rem) {
+  .settings-body { grid-template-columns: minmax(17rem, 1fr) minmax(0, 2.15fr); }
+  .settings-back { display: none; }
+  .settings-form { width: 100%; max-width: 45rem; }
+  .settings-rail { padding: .75rem; }
+  .settings-links a { min-block-size: 3.125rem; }
+  .settings-links a[aria-current="page"] { color: var(--teal-500); background: var(--teal-100); }
+  .settings-links a:not([aria-current="page"]) > svg:last-child { visibility: hidden; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .settings-pane { animation: settings-enter var(--dur-base) var(--studio-enter) backwards; }
+  .settings-theme { transition: background-color var(--dur-fast), border-color var(--dur-fast); }
+  @keyframes settings-enter { from { opacity: .6; transform: translateY(.375rem); } }
+}
+@media (forced-colors: active) {
+  .settings-identity::after { display: none; }
+  .settings-links a[aria-current="page"], .settings-theme:has(:checked) { outline: 2px solid Highlight; }
+}

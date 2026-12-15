@@ -1,23 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useAuth } from '../../auth/useAuth'
+import { PlanBadge } from '../../components/app/PlanBadge'
 import { Button, Icon, ProgressBar } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
-import { cn } from '../../lib/cn'
 import { Link } from '../../router/Link'
 import { useRouter } from '../../router/useRouter'
-import { getUsage } from '../chat/chat-api'
-import { LLMBudgetIndicator } from '../chat/ChatUsage'
+import { getMyPlan } from '../billing/api'
 import { getStorageQuota } from '../storage/api'
 import { ExportDialog } from '../storage/ExportDialog'
-import { formatBytes } from '../storage/format'
+import { formatBytes, formatDate } from '../storage/format'
 import { Account, Security } from './Account'
-import { get, useResource } from './api'
+import { useResource } from './api'
 import { Consents } from './Consents'
 import { DeleteAccount } from './Deletion'
 import { LoadState } from './Feedback'
 import { Personalization } from './Preferences'
+import '../../styles/settings-studio.css'
 
-const link = 'focus-ring inline-flex min-h-11 items-center rounded-sm text-teal-500 underline'
+const link = 'focus-ring inline-flex min-h-11 items-center gap-1 rounded-sm text-teal-500 underline'
 
 function Storage() {
   const { t, locale } = useI18n()
@@ -25,7 +25,7 @@ function Storage() {
   const data = quota.data
   return <>
     {!data ? <LoadState {...quota} /> : <>
-      <p>{t('settings.used', {
+      <p className="type-h3 tabular-nums">{t('settings.used', {
         used: formatBytes(data.used_bytes, locale), total: formatBytes(data.limit_bytes, locale),
       })}</p>
       <ProgressBar value={data.used_bytes} max={data.limit_bytes} label={t('settings.storage')} />
@@ -38,31 +38,46 @@ function Storage() {
   </>
 }
 
-interface Summary {
-  plan: 'free' | 'plus' | 'pro'
-  usage: { extra_chats_used: number; extra_chats_limit: number; storage_used_bytes: number; storage_limit_bytes: number }
-}
-const loadPlan = (signal: AbortSignal) => get<Summary>('/billing/me', signal)
-
 function Subscription() {
   const { t, locale } = useI18n()
-  const { user } = useAuth()
-  const billing = useResource(loadPlan)
-  const usage = useResource(getUsage)
-  const summary = billing.data?.usage
+  const { user, updatePlan } = useAuth()
+  const billing = useResource(getMyPlan)
+  const data = billing.data
+  const usage = data?.usage
+  const numbers = new Intl.NumberFormat(locale)
+  useEffect(() => {
+    if (user && data && user.plan !== data.plan) updatePlan(user.id, data.plan)
+  }, [user, data, updatePlan])
+
+  const meters = usage ? [
+    { key: 'daily_tokens', used: usage.tokens_used, limit: usage.tokens_limit },
+    { key: 'extra_chats', used: usage.extra_chats_used, limit: usage.extra_chats_limit },
+    { key: 'storage_bytes', used: usage.storage_used_bytes, limit: usage.storage_limit_bytes },
+  ] : []
+
   return <>
-    <h3 className="type-h3">{t('profile.plan.' + (billing.data?.plan ?? usage.data?.plan ?? user?.plan))}</h3>
-    {usage.data ? <LLMBudgetIndicator usage={usage.data} /> : <LoadState {...usage} />}
-    {summary && <dl className="space-y-3">
-      <div><dt>{t('settings.chats')}</dt><dd>{t('settings.used', {
-        used: summary.extra_chats_used, total: summary.extra_chats_limit,
-      })}</dd></div>
-      <div><dt>{t('settings.storage')}</dt><dd>{t('settings.used', {
-        used: formatBytes(summary.storage_used_bytes, locale), total: formatBytes(summary.storage_limit_bytes, locale),
-      })}</dd></div>
-    </dl>}
-    {billing.data ? <Link to="/plans" className={link}>{t('settings.compare')}</Link>
-      : <LoadState {...billing} />}
+    {data ? <>
+      <h3 className="type-h3">{t('billing.yourPlan', { plan: t('profile.plan.' + data.plan) })}</h3>
+      <dl className="space-y-5">
+        {meters.map(({ key, used, limit }) => {
+          const label = t('billing.' + key)
+          const format = (v: number) => key === 'storage_bytes' ? formatBytes(v, locale) : numbers.format(v)
+          return <div key={key} className="space-y-2">
+            <dt className="type-body-sm text-ink-2">{label}</dt>
+            {used === null || limit === null ? <dd>{t('chat.usage.ownKey')}</dd> :
+              <dd className="space-y-2 tabular-nums">
+                <p>{t('settings.used', { used: format(used), total: format(limit) })}</p>
+                <ProgressBar label={label} value={used} max={limit} showValue={false} />
+                {used > limit && <p className="type-body-sm text-error">{t('billing.overLimit')}</p>}
+                {key === 'daily_tokens' && data.reset && <p className="type-caption text-ink-muted">
+                  {t('billing.reset', { time: formatDate(data.reset, locale) })}
+                </p>}
+              </dd>}
+          </div>
+        })}
+      </dl>
+    </> : <LoadState {...billing} />}
+    <Link to="/plans" className={link}>{t('settings.compare')}<Icon name="chevronRight" size={16} /></Link>
   </>
 }
 
@@ -77,44 +92,80 @@ function Export() {
   </>
 }
 
-const items = [
-  ['account', 'profile', '/settings#account', Account],
-  ['security', 'lock', '/settings#security', Security],
-  ['personalization', 'palette', '/settings#personalization', Personalization],
-  ['storage', 'storage', '/settings#storage', Storage],
-  ['plan', 'plans', '/settings#plan', Subscription],
-  ['privacy', 'fileText', '/settings/privacy', Consents],
-  ['export', 'archive', '/settings/export', Export],
-  ['delete', 'trash', '/settings/delete', DeleteAccount],
+const groups = [
+  { title: 'personal', entries: [
+    ['account', 'profile', '/settings#account', Account],
+    ['personalization', 'palette', '/settings#personalization', Personalization],
+    ['security', 'lock', '/settings#security', Security],
+    ['plan', 'plans', '/settings#plan', Subscription],
+  ] },
+  { title: 'data', entries: [
+    ['storage', 'storage', '/settings#storage', Storage],
+    ['privacy', 'fileText', '/settings/privacy', Consents],
+    ['export', 'archive', '/settings/export', Export],
+    ['delete', 'trash', '/settings/delete', DeleteAccount],
+  ] },
 ] as const
+const items = groups.flatMap(({ entries }) => [...entries])
+
+function Identity() {
+  const { user } = useAuth()
+  const { locale } = useI18n()
+  if (!user) return null
+  const initials = user.displayName.trim().split(/\s+/).slice(0, 2)
+    .map((part) => Array.from(part)[0]).join('').toLocaleUpperCase(locale)
+  return <div className="settings-identity">
+    <span className="settings-avatar" aria-hidden="true">{initials || <Icon name="profile" size={20} />}</span>
+    <div className="min-w-0 wrap-anywhere">
+      <p className="type-button">{user.displayName}</p>
+      <p className="type-caption">@{user.username} <PlanBadge plan={user.plan} /></p>
+    </div>
+  </div>
+}
 
 export default function SettingsPage() {
   const { t } = useI18n()
   const { location } = useRouter()
-  const selected = items.find(([id, , path]) => path === location.pathname || '#' + id === location.hash)
+  const destination = location.pathname === '/settings' ? '/settings' + location.hash : location.pathname
+  const selected = items.find(([, , path]) => path === destination)
   const [id, , , Section] = selected ?? items[0]
   const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { if (selected) heading.current?.focus() }, [selected])
+  const headingId = useId()
+  const nav = useRef<HTMLElement>(null)
+  const previous = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (selected) heading.current?.focus()
+    else if (previous.current) {
+      nav.current?.querySelector<HTMLAnchorElement>('a[href="' + previous.current + '"]')?.focus()
+    }
+    previous.current = selected?.[2]
+  }, [selected])
 
-  return <div className="min-w-0 text-ink">
-    {location.pathname !== '/settings' && <h1 className="mb-5 type-h2">{t('app.sections.settings')}</h1>}
-    <div className="flex min-w-0 flex-col items-start gap-5 lg:flex-row lg:gap-8">
-      <nav className={cn('w-full shrink-0 space-y-1 lg:block lg:w-64', selected && 'hidden')}
-        aria-label={t('settings.sections')}>
-        {items.map(([name, icon, path]) => <Link key={name} to={path} aria-current={name === id ? 'page' : undefined}
-          className={cn('focus-ring flex min-h-12 items-center gap-3 rounded-sm px-3 py-2 type-body-sm font-medium',
-            id === name ? 'bg-teal-100 text-teal-500' : 'hover:bg-bg-raised', name === 'delete' && 'text-error')}>
-          <Icon name={icon} size={20} /><span>{t('settings.' + name)}</span>
-          <Icon name="chevronRight" className="ml-auto lg:hidden" size={16} />
-        </Link>)}
+  return <div className="settings-studio">
+    {location.pathname !== '/settings' && <header className="settings-title">
+      <h1 className="type-h2">{t('app.sections.settings')}</h1>
+    </header>}
+    <div className="settings-body" data-detail={Boolean(selected)}>
+      <nav ref={nav} className="settings-rail" aria-label={t('settings.sections')}>
+        <Identity />
+        {groups.map(({ title, entries }) => <div key={title} className="settings-links">
+          <p className="type-caption text-ink-muted">{t('settings.' + title)}</p>
+          {entries.map(([name, icon, path]) => <Link key={name} to={path}
+            aria-current={name === id ? 'page' : undefined} data-section={name}
+            className="focus-ring motion-standard">
+            <Icon name={icon} size={20} /><span>{t('settings.' + name)}</span>
+            <Icon name="chevronRight" size={16} />
+          </Link>)}
+        </div>)}
       </nav>
-      <section className={cn('w-full min-w-0 max-w-reading space-y-5 rounded-md border border-border-subtle bg-surface p-4 sm:p-6 lg:block',
-        !selected && 'hidden')}>
-        <Link to="/settings" className="focus-ring inline-flex min-h-11 items-center gap-2 text-teal-500 lg:hidden">
+      <section className="settings-form" aria-labelledby={headingId}>
+        <Link to="/settings" className="settings-back focus-ring">
           <Icon name="chevronLeft" size={16} />{t('settings.sections')}
         </Link>
-        <h2 className="type-h3" tabIndex={-1} ref={heading}>{t('settings.' + id)}</h2>
-        <Section />
+        <div className="settings-pane space-y-5" key={selected?.[2] ?? id}>
+          <h2 className="type-h2 focus-ring" id={headingId} tabIndex={-1} ref={heading}>{t('settings.' + id)}</h2>
+          <Section />
+        </div>
       </section>
     </div>
   </div>

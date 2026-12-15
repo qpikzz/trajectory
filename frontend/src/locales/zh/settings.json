@@ -42,5 +42,12 @@
   "full": "请先释放空间再上传。现有文件仍可读取和删除。",
   "openStorage": "打开存储空间",
   "chats": "额外聊天",
-  "compare": "比较方案"
+  "compare": "比较方案",
+  "personal": "个人资料与学习",
+  "data": "访问与数据",
+  "emailHint": "更换邮箱时需输入新旧邮箱收到的验证码。",
+  "pending": "更改尚未保存",
+  "discard": "放弃更改",
+  "timezoneError": "请从列表中选择时区，例如 Asia/Yekaterinburg。",
+  "appearanceHint": "保存后，主题和语言设置将生效。"
 }
