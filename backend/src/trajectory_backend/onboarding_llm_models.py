@@ -48,3 +48,4 @@ class LLMCache(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     hit_count: Mapped[int] = mapped_column(default=0, server_default="0")
+    user_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)

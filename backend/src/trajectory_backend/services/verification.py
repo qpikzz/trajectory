@@ -55,6 +55,10 @@ LOGIN = ChallengeKind(
     LoginChallenge, "login.challenge", "login.code", "login_code",
     "CHALLENGE_INVALID", "auth.2fa_failed",
 )
+DELETION = ChallengeKind(
+    LoginChallenge, "deletion.challenge", "deletion.code", "deletion_code",
+    "CODE_INVALID", "auth.deletion_code_rejected",
+)
 
 
 @dataclass(frozen=True)
@@ -298,6 +302,16 @@ async def start_login_challenge(
     challenge, code = create_challenge(session, settings, LOGIN, user.id)
     await session.commit()
     return challenge, code_mail(settings, LOGIN, user.email_normalized, code)
+
+
+async def start_deletion_challenge(
+    session: AsyncSession, settings: Settings, user: User,
+) -> tuple[str, MailJob]:
+    await set_database_owner(session, user.id)
+    await session.execute(delete(LoginChallenge).where(LoginChallenge.user_id == user.id))
+    challenge, code = create_challenge(session, settings, DELETION, user.id)
+    await session.commit()
+    return challenge, code_mail(settings, DELETION, user.email_normalized, code)
 
 
 async def purge_pending_accounts(

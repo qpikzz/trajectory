@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..auth_models import ServerSession, User
 from ..config import Settings
 from ..db import set_database_owner
+from ..deletion_models import DeletionJob
 from ..errors import ApiError
 from ..models import utcnow
 from .auth_rate import subject_ip
@@ -133,6 +134,22 @@ async def active_session(
 
     record, user = match
     await set_database_owner(session, user.id)
+    if request.method not in {"GET", "HEAD", "OPTIONS"}:
+        path = request.url.path
+        allowed = (
+            path.startswith("/api/v1/privacy/deletion")
+            or path in {"/api/v1/auth/logout", "/api/v1/auth/logout-all"}
+        )
+        if not allowed:
+            pending = await session.scalar(
+                select(DeletionJob.id).where(
+                    DeletionJob.user_id == user.id, DeletionJob.status == "scheduled",
+                ).limit(1)
+            )
+            if pending is not None:
+                raise ApiError(
+                    409, "DELETION_ALREADY_SCHEDULED", "privacy.deletion.read_only",
+                )
     last_seen = record.last_seen_at
     if last_seen.tzinfo is None:
         last_seen = last_seen.replace(tzinfo=now.tzinfo)

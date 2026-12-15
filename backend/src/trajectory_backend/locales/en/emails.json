@@ -38,5 +38,15 @@
     "subject": "Email address changed — trajectory",
     "text": "The email address on your trajectory account changed. If you did not make this change, contact support.",
     "html": "<p>The email address on your trajectory account changed. If you did not make this change, contact support.</p>"
+  },
+  "deletion_code": {
+    "subject": "Account deletion code — trajectory",
+    "text": "Hello!\n\nYour account deletion confirmation code: $code\n\nThe code is valid for $ttl_minutes minutes. If you did not request deletion, ignore this email and change your password.\n\ntrajectory",
+    "html": "<p>Your account deletion confirmation code: <b>$code</b>. It is valid for $ttl_minutes minutes.</p>"
+  },
+  "deletion_scheduled": {
+    "subject": "Account deletion scheduled — trajectory",
+    "text": "Hello!\n\nYour trajectory account will be deleted $delay_hours hours after the request. Until then the account is read-only and you can cancel deletion.\n\nCancel deletion: $link\n\nIf you did not request deletion, cancel it immediately and change your password.\n\ntrajectory",
+    "html": "<p>Your trajectory account will be deleted $delay_hours hours after the request.</p><p>Cancel deletion: <a href=\"$link\">$link</a></p><p>If you did not request deletion, cancel it immediately and change your password.</p>"
   }
 }
