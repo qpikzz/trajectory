@@ -1,3 +1,4 @@
+import { ProgressPage } from '../pages/progress/ProgressPage'
 import { lazy, Suspense, useEffect } from 'react'
 import { useAuth } from '../auth/useAuth'
 import { AppShell } from '../components/app/AppShell'
@@ -67,6 +68,8 @@ function RouteContent({ route }: { route: RouteDefinition }) {
           <SubjectsPage />
         ) : route.id === 'plans' ? (
           <PlansPage />
+        ) : route.id === 'progress' ? (
+          <ProgressPage />
         ) : route.id === 'plan' ? (
           <PlanPage />
         ) : route.id === 'knowledge-check' ? (

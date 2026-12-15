@@ -1,3 +1,4 @@
+import { TaskList } from '../progress/TaskList'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Card, Skeleton } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
@@ -203,11 +204,11 @@ export function SchedulePage() {
         setFailed(false)
       }).catch(() => { if (!controller.signal.aborted) setFailed(true) })
     return () => controller.abort()
-  }, [rangeStart, rangeEnd, revision])
+  }, [rangeStart, rangeEnd, revision, view])
 
   function navigate(next: string) {
     if (!next || next === day || next < '1970-01-05' || next > '9998-12-24') return
-    if (monday(next) !== first) {
+    if (view === 'week' ? monday(next) !== first : monthStart(next) !== monthStart(day)) {
       setData(null)
       setFailed(false)
       setEditor(undefined)
@@ -281,6 +282,7 @@ export function SchedulePage() {
       `${left.date}${left.starts_at}`.localeCompare(`${right.date}${right.starts_at}`)),
     [data],
   )
+  const selectedTasks = planTasks.filter(task => task.date === day)
   const monthLabel = new Intl.DateTimeFormat(locale, {
     month: 'long', year: 'numeric', timeZone: 'UTC',
   }).format(new Date(monthStart(day) + 'T00:00:00Z'))
@@ -352,6 +354,15 @@ export function SchedulePage() {
           today={data.week.today}
         />
       </Card>
+      {view !== 'plan' && <Card className="study-panel space-y-3 border border-border">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="type-h3">{day === data.week.today ? t('dashboard.report.today') : t('dashboard.today.tasks') + ' · ' + formatDay(day)}</h2>
+          <Link to="/plan" className="focus-ring type-button text-teal-500">{t('schedule.openPlan')}</Link>
+        </div>
+        {!data.plan ? <Button variant="secondary" onClick={refresh}>{t('schedule.retry')}</Button>
+          : selectedTasks.length ? <TaskList tasks={selectedTasks} zone={data.plan.timezone} />
+          : <p className="type-body-sm text-ink-2">{t('schedule.noPlanTasks')}</p>}
+      </Card>}
       {view === 'plan' ? (
         <Card className="study-panel space-y-3 border border-border">
           <h2 className="type-h3 text-ink">{t('schedule.allPlan')}</h2>
