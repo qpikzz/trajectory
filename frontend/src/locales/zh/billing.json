@@ -1,4 +1,6 @@
 {
+  "metric": "功能",
+  "subtitle": "比较 AI、聊天和存储的使用限额。",
   "payment": "支付功能开发中",
   "current": "当前方案",
   "yourPlan": "当前方案为 {plan}",

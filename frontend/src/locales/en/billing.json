@@ -1,4 +1,6 @@
 {
+  "metric": "Feature",
+  "subtitle": "Compare limits for AI, chats, and storage.",
   "payment": "Payments are in development",
   "current": "Current plan",
   "yourPlan": "Your plan is {plan}",
