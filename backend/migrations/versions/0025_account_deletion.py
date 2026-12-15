@@ -62,10 +62,21 @@ def upgrade() -> None:
         op.execute("ALTER TABLE deletion_job ENABLE ROW LEVEL SECURITY")
         op.execute("ALTER TABLE deletion_job FORCE ROW LEVEL SECURITY")
         op.execute(f"CREATE POLICY user_owner ON deletion_job USING ({OWNER}) WITH CHECK ({OWNER})")
+        # llm_cache keeps non-personal shared onboarding entries (user_id IS NULL) and
+        # owner-scoped RAG/summary entries; both paths stay isolated from other users.
+        op.execute("ALTER TABLE llm_cache ENABLE ROW LEVEL SECURITY")
+        op.execute("ALTER TABLE llm_cache FORCE ROW LEVEL SECURITY")
+        op.execute(
+            "CREATE POLICY user_owner ON llm_cache USING (user_id IS NULL OR "
+            f"{OWNER}) WITH CHECK (user_id IS NULL OR {OWNER})"
+        )
 
 
 def downgrade() -> None:
     if op.get_context().dialect.name == "postgresql":
+        op.execute("DROP POLICY user_owner ON llm_cache")
+        op.execute("ALTER TABLE llm_cache NO FORCE ROW LEVEL SECURITY")
+        op.execute("ALTER TABLE llm_cache DISABLE ROW LEVEL SECURITY")
         op.execute("DROP POLICY user_owner ON deletion_job")
     op.drop_table("deletion_receipt")
     op.drop_index("ix_deletion_cancel_token_deletion_job_id", table_name="deletion_cancel_token")
