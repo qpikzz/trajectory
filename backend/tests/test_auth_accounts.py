@@ -96,10 +96,20 @@ def test_test_registration_creates_a_local_account_without_consent_records(tmp_p
         assert client.get("/api/v1/auth/me").status_code == 200
         headers["X-CSRF-Token"] = client.cookies["csrf"]
 
+        graph = client.get("/api/v1/stats/note-graph").json()
+        assert {node["label"] for node in graph["nodes"]} == {
+            "Добро пожаловать", "Как связать заметки", "Мой первый конспект", "Повторение",
+        }
+        assert len(graph["edges"]) == 5
+        assert all(edge["status"] == "ok" for edge in graph["edges"])
+        welcome = next(node for node in graph["nodes"] if node["label"] == "Добро пожаловать")
+        assert client.delete("/api/v1/notes/" + welcome["id"], headers=headers).status_code == 202
+
         payload = {"identifier": "preview_user", "password": password}
         first = client.post("/api/v1/auth/login", headers=headers, json=payload)
         user = first.json()["user"]
         assert user["display_name"] == "Preview User"
+        assert len(client.get("/api/v1/notes").json()["items"]) == 3
         headers["X-CSRF-Token"] = client.cookies["csrf"]
         assert client.post("/api/v1/auth/logout", headers=headers).status_code == 204
         assert client.get("/api/v1/auth/me").status_code == 401

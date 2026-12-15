@@ -1,0 +1,70 @@
+.note-map {
+  position:relative;
+  isolation:isolate;
+  container-type:inline-size;
+  height:clamp(21rem,44vh,32rem);
+  border-radius:var(--r-md);
+  overflow:clip;
+  touch-action:none;
+  user-select:none;
+  cursor:grab;
+  background:radial-gradient(var(--border-subtle) 1px, transparent 1px) center / 20px 20px var(--bg-base);
+}
+.note-map:active { cursor:grabbing; }
+.note-map line { stroke:var(--plot-line); stroke-width:1.75; }
+.note-map line[data-active=true] { stroke:var(--teal-500); stroke-width:2.5; }
+.note-map button {
+  position:absolute;
+  transform:translate(-50%,-50%);
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  cursor:pointer;
+}
+.note-map button span {
+  aspect-ratio:1;
+  background:var(--teal-500);
+  border-radius:50%;
+  box-shadow:0 0 0 5px var(--bg-base), 0 0 0 6px var(--plot-line);
+}
+.note-map button:nth-of-type(even) span { background:var(--success); }
+.note-map button b {
+  position:absolute;
+  top:100%;
+  white-space:nowrap;
+  max-width:min(12rem,32cqw);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  font-size:.84rem;
+  font-weight:550;
+  padding:.15rem .45rem;
+  border-radius:var(--r-sm);
+  background:var(--bg-base);
+}
+.note-map button[data-dim=true] { opacity:.22; }
+.note-map button[data-active=true] { z-index:2; opacity:1; }
+.note-map button[data-active=true] span { transform:scale(1.25); }
+.note-map button[data-active=true] b { background:var(--teal-500); color:var(--ink-on-teal); }
+.note-map b[data-hide=true] { opacity:0; pointer-events:none; }
+@container (max-width:30rem) {
+  .note-map button b {
+    width:32cqw;
+    white-space:normal;
+    font-size:.72rem;
+    line-height:1.15;
+    padding:.1rem;
+    display:-webkit-box;
+    -webkit-line-clamp:3;
+    -webkit-box-orient:vertical;
+    overflow-wrap:anywhere;
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .note-map button, .note-map button span { transition:opacity .2s,transform .2s; }
+  .note-map button span { animation:note-arrive .4s ease-out backwards; }
+  .note-map line { transition:stroke .2s; animation:note-connect .65s ease-out backwards; }
+  @keyframes note-arrive { from { transform:scale(.3); opacity:0; } }
+  @keyframes note-connect { from { opacity:0; } }
+}

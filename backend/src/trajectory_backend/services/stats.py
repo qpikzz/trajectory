@@ -550,6 +550,14 @@ async def note_graph(
         ordered_ids = list(dict.fromkeys([root[0], *types.keys()]))
     else:
         ordered_ids = list(types.keys())
+        # Include standalone notes after linked nodes, including notes in folders.
+        if len(ordered_ids) <= max_nodes:
+            standalone = await session.scalars(
+                select(Note.id).where(
+                    Note.user_id == owner, Note.deleted_at.is_(None), Note.id.not_in(ordered_ids),
+                ).order_by(Note.updated_at.desc(), Note.id).limit(max_nodes + 1 - len(ordered_ids))
+            )
+            ordered_ids.extend(standalone)
     node_ids = set(ordered_ids[:max_nodes])
     if len(node_ids) < len(ordered_ids):
         truncated = True

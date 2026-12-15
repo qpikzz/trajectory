@@ -1,3 +1,4 @@
+import { detectLocale } from '../i18n/catalog'
 import { ApiError, apiRequest, readJson } from '../lib/api'
 import type { AuthUser } from './types'
 
@@ -59,6 +60,7 @@ async function postAuth(path: string, payload?: object): Promise<Response> {
   const send = async () => {
     const token = await prepareAuth()
     const headers = new Headers({ 'X-CSRF-Token': token })
+    if (path === '/register') headers.set('Accept-Language', detectLocale())
     if (payload) headers.set('Content-Type', 'application/json')
     return apiRequest('/auth' + path, { method: 'POST', headers, body: JSON.stringify(payload) })
   }
