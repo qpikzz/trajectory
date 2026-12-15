@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { clearCsrfToken } from '../../auth/api'
 import { useAuth } from '../../auth/useAuth'
-import { Button, Input, Modal, PasswordInput } from '../../components/ui'
+import { Button, Icon, Input, Modal, PasswordInput } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
 import { Link } from '../../router/Link'
 import { saveProfile } from '../profile/api'
@@ -39,8 +39,11 @@ function EmailChange() {
   }
 
   return (
-    <form className="space-y-4 border-t border-border pt-5" onSubmit={submit}>
-      <h3 className="type-h4">{t('settings.email')}</h3>
+    <form className="space-y-4 border-t border-border-subtle pt-5" onSubmit={submit}>
+      <div className="space-y-1">
+        <h3 className="type-h3">{t('settings.email')}</h3>
+        {!change && <p className="type-body-sm text-ink-2">{t('settings.emailHint')}</p>}
+      </div>
       {masked && <p className="type-body-sm">{masked}</p>}
       <fieldset key={change} className="grid min-w-0 gap-4" disabled={action.busy}>
         {!change ? <>
@@ -68,6 +71,7 @@ export function Account() {
   const [name, setName] = useState(user?.displayName || '')
   const action = useAction()
   if (!user) return null
+  const dirty = name !== user.displayName
   return <>
     <form className="space-y-4" onSubmit={(event) => {
       event.preventDefault()
@@ -85,8 +89,12 @@ export function Account() {
         <Button type="submit" loading={action.busy} disabled={!name.trim() || name.trim() === user.displayName}>
           {t('profile.save')}
         </Button>
-        <Link className="focus-ring inline-flex min-h-11 items-center text-teal-500 underline" to="/profile">
-          {t('app.sections.profile')}
+        {dirty && <Button variant="ghost" disabled={action.busy} onClick={() => {
+          setName(user.displayName)
+          action.clear()
+        }}>{t('settings.discard')}</Button>}
+        <Link className="focus-ring ml-auto inline-flex min-h-11 items-center gap-1 rounded-sm text-teal-500" to="/profile">
+          {t('app.sections.profile')} <Icon name="chevronRight" size={16} />
         </Link>
       </div>
       <Feedback {...action} />

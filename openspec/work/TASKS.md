@@ -721,6 +721,13 @@
 - [x] Экспорт: запрос, статус, повторный пароль, one-time link; удаление: подтверждение, отсрочка, отмена, read-only.
 - [x] Мобильный режим, клавиатура, i18n `settings.*`/`privacy.*`; тесты.
 
+### FE-15-13-007. Настройки в рабочем пространстве
+Статус: in progress. Область: FE. Спека: `work/pages/settings.md`, `work/modules/settings.md`, `work/api/settings.md`.
+
+- Разделы из меню пользователя, адаптивная форма, локализация и клавиатура.
+- Проверить сохранение предпочтений, ошибки и переходы без изменения контрактов.
+- [Отчёт](../reports/sprint-2/FE-14-13-005.md#fe-15-13-007).
+
 ### BE-14-13-006. Ключи провайдеров и cross-border consent
 Статус: todo. Приоритет: P1. Срок: 14.12. Область: BE/SEC. Оценка: 8 ч. Спека: `work/modules/settings.md`, `work/modules/llm-gateway.md`, `work/modules/privacy-consent.md`.
 

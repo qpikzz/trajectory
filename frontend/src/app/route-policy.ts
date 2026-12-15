@@ -205,7 +205,7 @@ export const routeDefinitions: RouteDefinition[] = [
   {
     id: 'settings-privacy',
     path: '/settings/privacy',
-    labelKey: 'app.sections.settings',
+    labelKey: 'settings.privacy',
     access: 'auth',
     onboardingRequired: true,
     nav: false,
@@ -213,7 +213,7 @@ export const routeDefinitions: RouteDefinition[] = [
   {
     id: 'settings-export',
     path: '/settings/export',
-    labelKey: 'app.sections.settings',
+    labelKey: 'settings.export',
     access: 'auth',
     onboardingRequired: true,
     nav: false,
@@ -221,7 +221,7 @@ export const routeDefinitions: RouteDefinition[] = [
   {
     id: 'settings-delete',
     path: '/settings/delete',
-    labelKey: 'app.sections.settings',
+    labelKey: 'settings.delete',
     access: 'auth',
     onboardingRequired: true,
     nav: false,

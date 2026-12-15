@@ -42,5 +42,12 @@
   "full": "Free up space to upload more. You can still read and delete files.",
   "openStorage": "Open storage",
   "chats": "Additional chats",
-  "compare": "Compare plans"
+  "compare": "Compare plans",
+  "personal": "Profile and study",
+  "data": "Access and data",
+  "emailHint": "You’ll need a code from each email address.",
+  "pending": "You have unsaved changes",
+  "discard": "Discard changes",
+  "timezoneError": "Choose a time zone from the list, such as Asia/Yekaterinburg.",
+  "appearanceHint": "Theme and language changes take effect after you save."
 }

@@ -43,6 +43,89 @@ afterEach(() => {
 })
 
 describe('settings', () => {
+  it('opens the actual settings from the mobile account menu and returns focus to the active section', async () => {
+    setup('/chat', () => undefined, true)
+    click('Открыть навигацию')
+    const drawer = await screen.findByRole('dialog', { name: 'Боковая навигация' })
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Меню пользователя' }))
+    fireEvent.click(within(drawer).getByRole('link', { name: 'Настройки' }))
+    const nav = await screen.findByRole('navigation', { name: 'Все настройки' })
+    expect(drawer).not.toBeInTheDocument()
+    expect(within(nav).getAllByRole('link')).toHaveLength(8)
+    fireEvent.click(within(nav).getByRole('link', { name: 'Экспорт данных' }))
+    expect(await screen.findByRole('heading', { name: 'Экспорт данных' })).toHaveFocus()
+    const tabs = screen.getByRole('navigation', { name: 'Открытые вкладки' })
+    expect(within(tabs).getByRole('button', { name: 'Экспорт данных' })).toHaveAttribute('aria-current', 'page')
+    fireEvent.click(screen.getByRole('link', { name: 'Все настройки' }))
+    expect(within(nav).getByRole('link', { name: 'Экспорт данных' })).toHaveFocus()
+  })
+
+  it('keeps preferences unchanged after a failed save, validates time zones and cancels edits', async () => {
+    const saved = { theme: 'system', locale: 'ru', timezone: 'UTC', tone: null, study_time: null }
+    const writes: unknown[] = []
+    setup('/settings#personalization', (path, method, body) => {
+      if (path !== '/settings/me') return
+      if (method === 'GET') return Response.json(saved)
+      writes.push(body)
+      return Response.json({ error: { code: 'RATE_LIMITED' } }, { status: 429 })
+    })
+    fireEvent.click(await screen.findByRole('radio', { name: 'Тёмная' }))
+    fill(/^Язык/, 'zh')
+    fill(/^Часовой пояс/, 'Missing/Zone')
+    click('Сохранить')
+    expect(screen.getByLabelText(/^Часовой пояс/)).toHaveFocus()
+    expect(screen.getByLabelText(/^Часовой пояс/)).toHaveAttribute('aria-invalid', 'true')
+    expect(writes).toEqual([])
+    fill(/^Часовой пояс/, 'UTC')
+    click('Сохранить')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Слишком много запросов')
+    expect(writes).toEqual([{ theme: 'dark', locale: 'zh' }])
+    expect(document.documentElement.lang).toBe('ru')
+    expect(document.documentElement.dataset.theme).toBe('system')
+    click('Отменить изменения')
+    expect(screen.getByRole('radio', { name: 'Системная' })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('keeps an explicit settings path ahead of an unrelated fragment', async () => {
+    setup('/settings/export#account', () => undefined)
+    expect(await screen.findByRole('heading', { name: 'Экспорт данных' })).toBeVisible()
+    expect(screen.queryByLabelText(/^Имя/)).toBeNull()
+  })
+
+  it('validates loaded preferences before rendering the form and supports retry', async () => {
+    let bad = true
+    setup('/settings#personalization', (path) => {
+      if (path === '/settings/me') return Response.json({
+        theme: bad ? 'unknown' : 'dark', locale: 'ru', timezone: 'UTC', tone: null, study_time: null,
+      })
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось выполнить запрос')
+    expect(screen.queryByRole('radio')).toBeNull()
+    bad = false
+    click('Повторить')
+    expect(await screen.findByRole('radio', { name: 'Тёмная' })).toBeChecked()
+  })
+
+  it('uses the server plan and retains comparison when personal usage cannot load', async () => {
+    let failed = true
+    setup('/settings#plan', (path) => {
+      if (path === '/billing/me' && !failed) return Response.json({
+        plan: 'pro', usage: { tokens_used: null, tokens_limit: null, storage_used_bytes: 0,
+          storage_limit_bytes: 4096, extra_chats_used: 6, extra_chats_limit: 4 },
+      })
+    })
+    await screen.findByRole('alert')
+    expect(screen.getByRole('link', { name: 'Сравнить тарифы' })).toHaveAttribute('href', '/plans')
+    failed = false
+    click('Повторить')
+    await screen.findByRole('heading', { name: 'Ваш тариф — Pro' })
+    expect(screen.getByText('6 из 4')).toBeInTheDocument()
+    expect(screen.getAllByRole('progressbar')).toHaveLength(2)
+    expect(screen.getByText(/Лимит превышен/)).toBeInTheDocument()
+  })
+
   it('saves only changed preferences, then applies the server locale', async () => {
     const saved = { theme: 'system', locale: 'ru', timezone: 'Europe/Moscow', tone: null, study_time: null }
     const setupRequests = setup('/settings#personalization', (path, method, body) => {
