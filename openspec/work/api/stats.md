@@ -40,6 +40,12 @@
 
 - Auth + CSRF; body `{kept:boolean}`; self-report of own planned rest window only, `If-Match` version. Response `{plan_task_id,kept,reported_at}`.
 - No XP/achievement is awarded for this report.
+- Текущая реализация: rest-окна хранятся в `WeeklyPlan.confirmed.rest_windows`, поэтому `plan_task_id` — детерминированный UUID окна от `(week_start, index)`; ответ и `ETag` используют версию отчёта. Конфликт версии — `409 STATS_VERSION_CONFLICT`.
+
+## Реализованные детали
+
+- `mastery` и `check-trend` не хранят историю mastery: `trend` всегда `null`, `mastery` в `check-trend` — среднее текущих значений тем попытки.
+- `plan-actual` возвращает `reported_actual_minutes: null`, если пользователь не вводил `actual_minutes`; чат, просмотры и `rest` в activity и plan/факт не входят.
 
 ## Ошибки и лимиты
 
