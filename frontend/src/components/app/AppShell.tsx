@@ -1,3 +1,4 @@
+import { FlightField } from '../../pages/progress/FlightField'
 import { getTabDomId } from '../../app/tabs'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTabs } from '../../app/useTabs'
@@ -204,7 +205,7 @@ export function AppShell({ children }: AppShellProps) {
         {t('app.shell.skipToContent')}
       </a>
 
-      <RouteField />
+      {pathname === '/progress' ? <FlightField /> : <RouteField />}
       <div className="studio-frame safe-viewport-height flex">
         <ResizableSidebar
           activePath={pathname}

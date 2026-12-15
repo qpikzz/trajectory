@@ -1,4 +1,19 @@
 {
+  "share": {
+    "action": "分享",
+    "title": "我的学习统计",
+    "save": "下载 PNG",
+    "intro": "我在 trajectory 学习",
+    "mentor": "与 AI 导师一起",
+    "start": "按自己的节奏",
+    "time": "学习时间",
+    "join": "和我一起学习吧！",
+    "error": "生成失败，请关闭后重试。",
+    "fallback": "请下载图片后分享。",
+    "days": {
+      "other": "天连续学习"
+    }
+  },
   "report": {
     "day": "日",
     "week": "周",

@@ -1,3 +1,6 @@
+import { useAuth } from '../../auth/useAuth'
+import { ShareReport } from './ShareReport'
+import type { PosterStats } from './poster'
 import { useEffect, useState } from 'react'
 import { Button, Icon } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
@@ -18,6 +21,8 @@ function Ring({ radius, value, goal, color }: { radius: number; value: number; g
 
 function Report({ summary }: { summary: StatsSummary }) {
   const { t, locale } = useI18n()
+  const { user } = useAuth()
+  const [poster, setPoster] = useState<PosterStats>()
   const today = todayInTimeZone(summary.timezone)
   const [period, setPeriod] = useState<Period>('week')
   const [day, setDay] = useState(today)
@@ -58,11 +63,22 @@ function Report({ summary }: { summary: StatsSummary }) {
     setDay(next > today ? today : next)
   }
   return <div className="activity-report mx-auto max-w-dashboard space-y-5 text-ink">
-    <header className="report-row">
+    <header className="report-row report-head">
       <h1 className="type-h1">{t('app.sections.progress')}</h1>
-      <div className="report-fire"><Icon name="flame" size={28} />
-        <strong>{summary.learning_streak_days ?? '—'}</strong>{t('dashboard.stats.streak')}</div>
+      <Button className="report-share" leadingIcon={<Icon name="send" size={20} />} disabled={!rows || !user} onClick={() => user && setPoster({
+        username: user.username, streak: summary.learning_streak_days ?? 0, period: label,
+        tasks: sum.done, duration: duration(sum.recorded ? sum.minutes : null),
+      })}>
+        {t('dashboard.share.action')}
+      </Button>
     </header>
+    {poster && <ShareReport stats={poster} close={() => setPoster(undefined)} />}
+    <div className="report-hero">
+      <div className="report-fire"><Icon name="flame" size={28} />
+        <strong>{summary.learning_streak_days ?? '—'}</strong>
+        <span>{summary.learning_streak_days ? t('dashboard.share.days', { count: summary.learning_streak_days }) : t('dashboard.stats.streak')}</span>
+      </div>
+    </div>
     <div className="report-row">
       <div className="report-tabs">
         {(['day','week','month'] as const).map(item =>
