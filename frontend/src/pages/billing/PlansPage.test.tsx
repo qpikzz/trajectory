@@ -56,6 +56,28 @@ describe('plans', () => {
     expect(screen.getByText(/Обновится/)).toBeInTheDocument()
   })
 
+  it('retries only the failed personal summary and leaves a valid comparison on screen', async () => {
+    let count = 0
+    const fetch = vi.fn(async (url: string) => {
+      if (url.endsWith('/billing/plans')) return Response.json(matrix)
+      if (url.endsWith('/billing/me')) {
+        count += 1
+        if (count === 1) return new Response(null, { status: 503 })
+        return Response.json({ plan: 'plus', usage })
+      }
+      return Response.json({ plan: 'plus', reset_at: null })
+    })
+    vi.stubGlobal('fetch', fetch)
+    renderWithProviders(<PlansPage />)
+    const comparison = await screen.findByRole('table')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось загрузить расход')
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }))
+    expect(await screen.findByRole('heading', { name: 'Ваш тариф — Plus' })).toBeVisible()
+    expect(screen.getByRole('table')).toBe(comparison)
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith('/billing/plans'))).toHaveLength(1)
+    expect(count).toBe(2)
+  })
+
   it('hides an invalid matrix, supports retry and skips platform tokens for own keys', async () => {
     let invalid = true
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {

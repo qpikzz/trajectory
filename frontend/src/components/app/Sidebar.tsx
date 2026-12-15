@@ -195,7 +195,7 @@ export function Sidebar({
     <aside
       ref={asideRef}
       className={cn(
-        'studio-sidebar nav-width relative flex h-full w-66 shrink-0 flex-col overflow-y-auto bg-bg-raised p-2',
+        'studio-sidebar nav-width relative flex h-full w-66 shrink-0 flex-col bg-bg-raised p-2',
         resizing ? 'nav-width-resizing' : '',
       )}
       style={width === undefined ? undefined : { width }}
@@ -388,7 +388,7 @@ export function Sidebar({
       </div>
 
       <div className="studio-account mt-auto shrink-0 border-t border-border-subtle pt-3">
-        <UserMenu collapsed={collapsed} />
+        <UserMenu collapsed={collapsed} onAfterNavigate={onAfterNavigate} />
       </div>
     </aside>
   )

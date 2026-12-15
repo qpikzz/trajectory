@@ -45,12 +45,13 @@ function getInitials(name: string, locale: string): string {
 
 export interface UserMenuProps {
   collapsed?: boolean
+  onAfterNavigate?: () => void
 }
 
-export function UserMenu({ collapsed = false }: UserMenuProps) {
+export function UserMenu({ collapsed = false, onAfterNavigate }: UserMenuProps) {
   const { user, signOut } = useAuth()
   const { locale, t } = useI18n()
-  const { navigate } = useRouter()
+  const { navigate, location } = useRouter()
   const [open, setOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -117,6 +118,7 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
     event.preventDefault()
     setOpen(false)
     navigate(path)
+    onAfterNavigate?.()
   }
 
   const handleLogout = async () => {
@@ -189,7 +191,7 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
           role="dialog"
           aria-label={t('app.user.menu')}
           className={cn(
-            'absolute bottom-full left-0 z-30 mb-2 flex w-66 flex-col gap-4 rounded-md border border-border-subtle bg-surface p-4 shadow-2',
+            'absolute bottom-full left-0 z-30 mb-2 flex max-h-80 w-66 flex-col gap-3 overflow-y-auto rounded-md border border-border-subtle bg-surface p-3 shadow-2',
             collapsed ? 'md:bottom-0 md:left-full md:mb-0 md:ml-2' : 'max-w-full',
           )}
         >
@@ -216,7 +218,11 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
                 key={link.path}
                 href={link.path}
                 onClick={(event) => handleAccountNavigate(event, link.path)}
-                className="focus-ring motion-standard flex min-h-11 items-center gap-2 rounded-sm px-3 type-button text-ink-2 hover:bg-teal-100 hover:text-teal-500"
+                aria-current={location.pathname === link.path ? 'page' : undefined}
+                className={cn(
+                  'focus-ring motion-standard flex min-h-11 items-center gap-2 rounded-sm px-3 type-button hover:bg-teal-100 hover:text-teal-500',
+                  location.pathname === link.path ? 'bg-teal-100 text-teal-500' : 'text-ink-2',
+                )}
               >
                 <Icon name={link.icon} size={20} />
                 {t(link.labelKey)}

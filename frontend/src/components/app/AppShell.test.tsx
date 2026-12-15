@@ -101,6 +101,19 @@ describe('AppShell', () => {
     }
   })
 
+  it('opens tariffs through the account menu and closes the mobile drawer', async () => {
+    seed([tab('chat')])
+    renderWithProviders(<RouteView />, { initialPath: '/chat' })
+    fireEvent.click(screen.getByRole('button', { name: 'Открыть навигацию' }))
+    const drawer = await screen.findByRole('dialog', { name: 'Боковая навигация' })
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Меню пользователя' }))
+    const menu = within(drawer).getByRole('dialog', { name: 'Меню пользователя' })
+    fireEvent.click(within(menu).getByRole('link', { name: 'Тарифы' }))
+    expect(await screen.findByRole('heading', { name: 'Тарифы', level: 1 })).toBeVisible()
+    expect(screen.queryByRole('dialog', { name: 'Боковая навигация' })).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('main')).toHaveFocus())
+  })
+
   it('closes the mobile drawer on navigation and focuses the content', async () => {
     seed([tab('chat')])
 
