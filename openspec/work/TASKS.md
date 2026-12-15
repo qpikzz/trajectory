@@ -133,7 +133,7 @@
 | `FE-13-11-004` | UI плана: закрепление, done/confirmed, факт, отдых, конфликты | P1 | 13.12 | FE | `BE-12-11-003` | done |
 | `BE-13-11-005` | Knowledge-check и mastery | P0 | 13.12 | BE | storage, plan | review |
 | `FE-14-11-006` | UI проверки знаний и mastery | P0 | 14.12 | FE | `BE-13-11-005` | todo |
-| `BE-13-12-001` | Progress-stats: активность, heatmap, граф | P0 | 13.12 | BE | knowledge, plan, notes | todo |
+| `BE-13-12-001` | Progress-stats: активность, heatmap, граф | P0 | 13.12 | BE | knowledge, plan, notes | review |
 | `BE-13-12-002` | Achievements + XP + кошелёк + магазин | P0 | 14.12 | BE | knowledge, plan | todo |
 | `FE-14-12-003` | UI прогресса, достижений и магазина | P0 | 14.12 | FE | `BE-13-12-001/002` | todo |
 | `BE-12-12-003` | Три дисциплины и связность данных (MVP-02) | P1 | 13.12 | BE/QA | curriculum, plan | done |
@@ -608,17 +608,18 @@
 ## Блок 12. Прогресс, достижения, кошелёк, приёмка
 
 ### BE-13-12-001. Progress-stats: активность, heatmap, граф
-Статус: todo. Приоритет: P0. Срок: 13.12. Область: BE. Оценка: 8 ч. Спека: `work/modules/progress-stats.md`, `work/api/stats.md`.
+Статус: review. Приоритет: P0. Срок: 13.12. Область: BE. Оценка: 8 ч. Спека: `work/modules/progress-stats.md`, `work/api/stats.md`.
 
-**Факт.** Модуля нет; `/progress` — заглушка. Нет `daily_activity`, heatmap, графа, плана/факта и streak.
+**Факт.** Реализованы `/api/v1/stats/*`: summary, mastery, plan-actual, activity, check-trend, note-graph и PUT rest-reports; таблицы `daily_activity`, `daily_activity_event`, `plan_rest_report`, `stats_cache` и миграция `0028_progress_stats` с RLS. `daily_activity` пересобирается идемпотентно из confirmed evidence, план/факт хранит `null` для неотчитанного времени, граф owner-only с broken-link. 7 новых тестов и 279 backend-тестов проходят на SQLite; проверка RLS на PostgreSQL и `docker compose` не выполнена (Docker Engine недоступен). Отчёт: [`reports/sprint-3/README.md`](../reports/sprint-3/README.md#be-13-12-001-progress-stats--активность-heatmap-граф).
 
 **DoD**
-- [ ] `daily_activity` только из confirmed evidence, идемпотентно, unique(user,date).
-- [ ] Периоды week/month/all_time: mastery с coverage, weekly completion, rest self-report, streak, plan vs fact.
-- [ ] Heatmap 52 недели по локальным датам; только подтверждённые учебные действия.
-- [ ] Граф из `note_link`: nodes note/document, edges, broken-link, лимиты узлов/глубины, owner-only.
-- [ ] Server-side SQL, RLS, private no-store cache, лимиты range/graph/budget, корректные empty states.
-- [ ] Тесты: чат не двигает activity, отсутствующий факт = unknown, чужая ссылка скрыта, лимиты.
+- [x] `daily_activity` только из confirmed evidence, идемпотентно, unique(user,date).
+- [x] Периоды week/month/all_time: mastery с coverage, weekly completion, rest self-report, streak, plan vs fact.
+- [x] Heatmap 52 недели по локальным датам; только подтверждённые учебные действия.
+- [x] Граф из `note_link`: nodes note/document, edges, broken-link, лимиты узлов/глубины, owner-only.
+- [x] Server-side SQL, RLS, private no-store cache, лимиты range/graph/budget, корректные empty states.
+- [x] Тесты: чат не двигает activity, отсутствующий факт = unknown, чужая ссылка скрыта, лимиты.
+- [ ] Проверка RLS и миграции на PostgreSQL в Compose (не выполнено: Docker Engine недоступен).
 
 ### BE-13-12-002. Achievements + XP + кошелёк + магазин
 Статус: todo. Приоритет: P0. Срок: 14.12. Область: BE. Оценка: 12 ч. Спека: `work/modules/achievements.md`, `work/modules/coins-wallet.md`.

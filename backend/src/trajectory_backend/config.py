@@ -270,6 +270,17 @@ class Settings(BaseSettings):
     knowledge_repeat_weight_decay: float = Field(default=0.5, ge=0, le=1)
     knowledge_review_intervals_days: tuple[PositiveInt, PositiveInt, PositiveInt, PositiveInt, PositiveInt] = (1, 3, 7, 14, 30)
 
+    rate_stats_read: PositiveInt = 60
+    stats_max_range_days: int = Field(default=366, ge=1, le=3660)
+    stats_heatmap_weeks: int = Field(default=52, ge=1, le=104)
+    stats_graph_node_limit: int = Field(default=200, ge=1, le=1000)
+    stats_graph_edge_limit: int = Field(default=500, ge=1, le=5000)
+    stats_graph_depth_max: int = Field(default=3, ge=1, le=10)
+    stats_response_budget_ms: PositiveInt = 2000
+    stats_response_bytes_max: PositiveInt = 1_000_000
+    stats_cache_ttl: PositiveInt = 300
+    stats_page_size: int = Field(default=50, ge=1, le=100)
+
     storage_document_root: Path = Path("storage-documents")
     storage_max_file_bytes: PositiveInt = 25 * 1024 * 1024
     storage_quota_free: PositiveInt = 100 * 1024 * 1024

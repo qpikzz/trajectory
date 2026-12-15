@@ -64,3 +64,56 @@
 - Явно добавлено правило `temp/`.
 - Проверка: содержимое `.gitignore` просмотрено; тесты и сборки не запускались, так как изменён только файл исключений Git.
 - Секреты и зависимости не добавлялись; откат — удалить корневой `.gitignore`.
+
+# BE-13-12-001: Progress-stats — активность, heatmap, граф
+
+## Цель и результат
+
+Реализован backend приватной статистики обучения по `work/modules/progress-stats.md` и `work/api/stats.md`: `GET /api/v1/stats/summary`, `/mastery`, `/plan-actual`, `/activity`, `/check-trend`, `/note-graph` и `PUT /api/v1/stats/rest-reports/{plan_task_id}`.
+
+- Добавлены модели `daily_activity` (PK `user_id+date`), `daily_activity_event` (идемпотентный журнал source event), `plan_rest_report` и `stats_cache` (`backend/src/trajectory_backend/stats_models.py`).
+- Миграция `backend/migrations/versions/0028_progress_stats.py`: таблицы, индексы, `ENABLE`/`FORCE ROW LEVEL SECURITY` и owner-политики для PostgreSQL; downgrade удаляет таблицы.
+- `daily_activity` пересобирается на сервере из confirmed evidence: подтверждённые учебные `plan_task` (дата — локальная дата evidence-attempt, иначе `ends_at`) и завершённые `check_attempt`, не использованные как evidence плана. Сообщения чата, просмотры, `rest`, `done` без evidence и `skipped` не учитываются. Повторный запрос не увеличивает count, удаление evidence удаляет событие.
+- Summary: mastery average/coverage по каталогу тем, weekly completion по периоду, rest self-report, streak по последовательным локальным дням, кэш `stats_cache` по ключу `(user_id, period)` с `data_version` из версий источников.
+- Plan vs fact: `planned_minutes` из плана, `reported_actual_minutes` — сумма только введённого пользователем `actual_minutes`; если отчётов нет, возвращается `null`, не `0`.
+- Heatmap: 52 недели по локальным датам пользователя (`user_settings.timezone`, иначе `SCHEDULE_TIMEZONE`), только подтверждённые действия.
+- Граф: только `note_link` текущего пользователя, узлы note/document без тела и markdown, broken-link статусы, обход от `root_id` с ограничением глубины/узлов/рёбер, чужие и удалённые узлы не раскрываются, `root_id` чужого узла → `404`.
+- Лимиты и ошибки: `STATS_RANGE_LIMIT` (422), `STATS_GRAPH_LIMIT` (413), `STATS_BUDGET_EXCEEDED` (503), `VALIDATION_ERROR` (422), `RATE_LIMITED` (429), `NOT_FOUND` (404). Все ответы `Cache-Control: no-store`, применён `RATE_STATS_READ` (read) и отдельный bucket записи rest-отчёта.
+- Конфиг: `RATE_STATS_READ`, `STATS_MAX_RANGE_DAYS`, `STATS_HEATMAP_WEEKS`, `STATS_GRAPH_NODE_LIMIT`, `STATS_GRAPH_EDGE_LIMIT`, `STATS_GRAPH_DEPTH_MAX`, `STATS_RESPONSE_BUDGET_MS`, `STATS_RESPONSE_BYTES_MAX`, `STATS_CACHE_TTL`, `STATS_PAGE_SIZE`; роутер зарегистрирован в `main.py`, модели импортируются в `init_models`.
+
+## Отклонения от спеки и ограничения
+
+- В текущем `replace_week_tasks` rest-окна не сохраняются как `plan_task` с `kind="rest"`, поэтому rest self-report привязан к окнам из `WeeklyPlan.confirmed.rest_windows`: id окна — детерминированный UUID от `(week_start, index)`. Контракт `plan_rest_report.plan_task_id` и `PUT /rest-reports/{id}` сохранён как строковый ключ; legacy-задача `plan_task.kind="rest"` этим путём не поддерживается.
+- `mastery` и `check-trend` не имеют исторических снимков mastery, поэтому `trend` в ответе всегда `null` (честное unknown), а `mastery` в `check-trend` — среднее текущих значений тем попытки.
+- Конфликт `If-Match` для rest-отчёта возвращает `409 STATS_VERSION_CONFLICT` (в списке ошибок контракта отдельного кода нет; использован по аналогии с другими модулями).
+- Проверка RLS-политик и миграции на PostgreSQL в Compose не выполнена: Docker Engine недоступен. На SQLite RLS не применяется.
+
+## Затронутые файлы
+
+`backend/src/trajectory_backend/stats_models.py`, `services/stats.py`, `routers/stats.py`, `config.py`, `db.py`, `main.py`, `backend/migrations/versions/0028_progress_stats.py`, `backend/tests/test_stats.py`, `openspec/work/TASKS.md`, этот отчёт.
+
+## Проверки
+
+- `uv run pytest tests/test_stats.py -q` — 7 passed.
+- `uv run pytest -q` — 279 passed.
+- `uv run alembic upgrade head` → `downgrade 0027_merge_deletion_billing` → `upgrade head` на временной SQLite — head `0028_progress_stats`, ошибок нет.
+- `python .github/scripts/check_secrets.py` — секретов не найдено.
+- Docker/PostgreSQL-проверки не запускались (Docker Engine недоступен).
+
+## Сверка с main
+
+`git fetch origin`: `origin/main` ушёл вперёд на 3 коммита (`8666ba5`, `6840ed3`, `1108050`), ветка была на `9659f63`. Выполнено `git merge origin/main` fast-forward, конфликтов нет. Коммиты, push и PR агентом не выполнялись.
+
+## Безопасность
+
+1. **Тесты:** изоляция пользователей (activity и summary B не содержат данных A), чужая ссылка/чужой `root_id` → 404, чат и неподтверждённые задачи не меняют activity, `actual_minutes` без отчёта = `null`, лимиты range/graph/page, версия rest-отчёта, CSRF и владение окном.
+2. **Сценарии атак:** IDOR через `user_id` — только `user_id` из сессии и RLS; фарм heatmap — источник только confirmed evidence; утечка графа — owner-scoped `note_link`, отсутствие тела/markdown, чужие узлы исключены; утечка кэша — ключ `(user_id, period)`; DoS — лимиты диапазона, узлов/рёбер/глубины и time/bytes budget; cross-user rest-report → 404.
+3. **Секреты:** не добавлялись; новые переменные окружения — только имена `STATS_*` и `RATE_STATS_READ`.
+4. **Библиотеки:** зависимости не менялись.
+5. **Откат:** `alembic downgrade 0027_merge_deletion_billing` удаляет таблицы статистики; данные пользователей в плане, knowledge-check и заметках не меняются.
+6. **Чек-лист:** авторизация — сессия + owner predicate + RLS; лимиты — rate limit и `STATS_*`; журналирование — payload ответов не логируется.
+
+## Следующие шаги
+
+- Проверить миграцию `0028` и RLS на PostgreSQL в Compose/CI.
+- Реализовать UI `/progress` в `FE-14-12-003` на этих контрактах.
