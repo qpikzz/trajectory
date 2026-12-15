@@ -64,7 +64,10 @@ describe('settings', () => {
   it('changes the display name and requires both codes before confirming the email', async () => {
     const requests = setup('/settings', (path) => {
       if (path === '/profile/me') return Response.json({
-        display_name: 'Мария', username: 'student', avatar_id: 'avatar_1', plan: 'free', plan_badge: null, privacy_mode: 'private',
+        display_name: 'Мария', username: 'student', avatar_id: 'avatar_1', plan: 'free', plan_badge: null,
+        privacy_mode: 'private', share_url: null, theme_id: 'theme_default', background_id: null,
+        frame_id: null, interests: [], primary_interest_area_id: null, showcase: [],
+        achievements_available_count: 0, username_next_change_at: null,
       })
       if (path === '/settings/email-change') return Response.json({ change_id: 'change', expires_in: 600 })
       if (path === '/settings/email-change/confirm') return Response.json({ email_masked: 'm***@example.ru' })
