@@ -4,14 +4,11 @@ from ..auth_models import User
 from ..document_models import DocumentReservation, StoredDocument
 from ..errors import ApiError
 from ..models import StorageNode, utcnow
+from .billing import plan_config
 
 
 async def quota(session, settings, user_id: str, plan: str) -> dict:
-    limit = {
-        "free": settings.storage_quota_free,
-        "plus": settings.storage_quota_plus,
-        "pro": settings.storage_quota_pro,
-    }[plan]
+    limit = plan_config(settings, plan).storage_bytes
     used = await session.scalar(
         select(func.coalesce(func.sum(StoredDocument.size_bytes), 0))
         .join(StorageNode, (StorageNode.id == StoredDocument.node_id) & (StorageNode.user_id == user_id))

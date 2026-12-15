@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useAuth } from '../../auth/useAuth'
 import { AppLoading } from '../../components/app/AppLoading'
+import { PlanBadge } from '../../components/app/PlanBadge'
 import { Button, Card, Icon, Input } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
 import { ApiError } from '../../lib/api'
@@ -16,7 +17,7 @@ const achievementKeys = [
 
 function ProfileEditor({ initialProfile, userId }: { initialProfile: Profile; userId: string }) {
   const { t } = useI18n()
-  const { updateDisplayName } = useAuth()
+  const { updateDisplayName, updatePlan } = useAuth()
   const [profile, setProfile] = useState(initialProfile)
   const [displayName, setDisplayName] = useState(profile.display_name)
   const [avatarId, setAvatarId] = useState(profile.avatar_id)
@@ -59,6 +60,7 @@ function ProfileEditor({ initialProfile, userId }: { initialProfile: Profile; us
       setDisplayName(updated.display_name)
       setAvatarId(updated.avatar_id)
       updateDisplayName(userId, updated.display_name)
+      updatePlan(userId, updated.plan)
       setSaved(true)
     } catch (failure) {
       if (controller.signal.aborted) return
@@ -80,9 +82,8 @@ function ProfileEditor({ initialProfile, userId }: { initialProfile: Profile; us
       <div className="study-profile-band flex flex-wrap items-center gap-4">
         <img src={'/avatars/' + avatarId + '.svg'} alt="" width={64} height={64} className="size-16 rounded-full" />
         <p className="type-body font-medium text-ink">{'@' + profile.username}</p>
-        <span className="rounded-full bg-teal-100 px-3 py-1 type-caption font-medium text-ink">
-          {t('profile.plan.' + profile.plan)}
-        </span>
+        {profile.plan_badge ? <PlanBadge plan={profile.plan_badge} /> :
+          <span className="type-caption text-ink-muted">{t('profile.plan.free')}</span>}
         <span className="type-caption text-ink-muted">{t('profile.private')}</span>
       </div>
       <form className="space-y-6" onSubmit={(event) => void submit(event)}>
@@ -169,7 +170,7 @@ function AchievementsSection() {
 
 function ProfileContent({ userId }: { userId: string }) {
   const { t } = useI18n()
-  const { updateDisplayName } = useAuth()
+  const { updateDisplayName, updatePlan } = useAuth()
   const [state, setState] = useState<{ profile: Profile } | { error: true } | null>(null)
   const [attempt, setAttempt] = useState(0)
 
@@ -180,12 +181,13 @@ function ProfileContent({ userId }: { userId: string }) {
         if (controller.signal.aborted) return
         setState({ profile })
         updateDisplayName(userId, profile.display_name)
+        updatePlan(userId, profile.plan)
       })
       .catch(() => {
         if (!controller.signal.aborted) setState({ error: true })
       })
     return () => controller.abort()
-  }, [attempt, updateDisplayName, userId])
+  }, [attempt, updateDisplayName, updatePlan, userId])
 
   return (
     <div className="study-page study-profile">

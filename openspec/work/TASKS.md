@@ -143,7 +143,7 @@
 | `BE-13-13-004` | Удаление аккаунта и экспорт данных | P0 | 14.12 | BE | storage, privacy | todo |
 | `FE-14-13-005` | UI настроек, согласий, удаления и экспорта | P0 | 14.12 | FE | `BE-13-13-003/004` | todo |
 | `BE-14-13-006` | Ключи провайдеров и cross-border consent | P1 | 14.12 | BE/SEC | settings, gateway | todo |
-| `BE-14-14-001` | Тарифы, `/plans`, plan badge и effective limits | P1 | 14.12 | BE/FE | profile, admin | todo |
+| `BE-14-14-001` | Тарифы, `/plans`, plan badge и effective limits | P1 | 14.12 | BE/FE | profile, admin | review |
 | `BE-14-14-003` | Admin backend: пользователи, модерация, аудит, метрики | P1 | 14.12 | BE | ai-safety, billing | todo |
 | `FE-14-14-004` | Admin UI: dashboard, users, moderation, audit | P1 | 14.12 | FE | `BE-14-14-003` | todo |
 | `OPS-12-02-001` | Production-деплой на VPS | P0 | 12.12 | OPS/SEC | `OPS-10-02-002` | in-progress |
@@ -729,17 +729,18 @@
 ## Блок 14. Тарифы, админка
 
 ### BE-14-14-001. Тарифы, `/plans`, plan badge и effective limits
-Статус: todo. Приоритет: P1. Срок: 14.12. Область: BE/FE. Оценка: 8 ч. Спека: `work/modules/billing.md`, `work/pages/plans.md`.
+Статус: review. Приоритет: P1. Срок: 14.12. Область: BE/FE. Оценка: 8 ч. Спека: `work/modules/billing.md`, `work/pages/plans.md`.
 
-**Факт.** `users.plan` есть, но матрицы лимитов, `/plans`, сравнения, admin-смены и audit нет. `GET /profile/me` отдаёт badge, но UI планов отсутствует.
+
+**Факт.** Реализованы единая серверная матрица, учёт фактических лимитов, смена плана с повторной аутентификацией и журналом, страница сравнения и значки. [Проверки и ограничения](../reports/sprint-2/BE-14-14-001.md).
 
 **DoD**
-- [ ] `plan_config` free/plus/pro: токены, чаты, storage, file size, indexing/export; версия; без цен.
-- [ ] Effective plan из БД для всех лимитов; клиентский `plan` не принимается.
-- [ ] Admin change plan транзакционно + `plan_change_audit`; downgrade не удаляет файлы/чаты, новые блокируются.
-- [ ] `/plans`: сравнение, текущий план, usage, честный статус «оплата в разработке», без фиктивного CTA.
-- [ ] Plan badge plus/pro в профиле и SideBar; free без badge.
-- [ ] Тесты: подмена plan, downgrade read-only, конкурентная смена, audit ровно один.
+- [x] `plan_config` free/plus/pro: токены, чаты, storage, file size, indexing/export; версия; без цен.
+- [x] Effective plan из БД для всех лимитов; клиентский `plan` не принимается.
+- [x] Admin change plan транзакционно + `plan_change_audit`; downgrade не удаляет файлы/чаты, новые блокируются.
+- [x] `/plans`: сравнение, текущий план, usage, честный статус «оплата в разработке», без фиктивного CTA.
+- [x] Plan badge plus/pro в профиле и SideBar; free без badge.
+- [x] Тесты: подмена plan, downgrade read-only, конкурентная смена, audit ровно один.
 
 ### BE-14-14-003. Admin backend: пользователи, модерация, аудит, метрики
 Статус: todo. Приоритет: P1. Срок: 14.12. Область: BE. Оценка: 10 ч. Спека: `work/modules/admin.md`, `work/api/admin.md`.

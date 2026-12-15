@@ -18,6 +18,7 @@ from .errors import ApiError
 from .llm_gateway import GigaChatProvider, LLMGateway, ModelRegistry
 from .llm_gateway.usage import TokenUsage
 from .routers import auth as auth_router
+from .routers import billing as billing_router
 from .routers import chats as chats_router
 from .routers import documents as documents_router
 from .routers import exports as exports_router
@@ -99,7 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_origins=settings.allowed_origins,
             allow_credentials=True,
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-            allow_headers=["Content-Type", "X-CSRF-Token", "If-Match", "X-Document-Size"],
+            allow_headers=["Content-Type", "X-CSRF-Token", "X-Reauth-Token", "If-Match", "X-Document-Size"],
         )
 
     @app.middleware("http")
@@ -155,6 +156,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(auth_router.router)
+    app.include_router(billing_router.router)
     app.include_router(settings_router.router)
     app.include_router(storage_router.router)
     app.include_router(system_files_router.router)

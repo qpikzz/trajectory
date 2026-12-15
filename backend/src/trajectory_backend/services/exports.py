@@ -15,6 +15,7 @@ from ..document_files import document_path
 from ..errors import ApiError, not_found
 from ..models import new_id, utcnow
 from ..storage_models import StorageExport, StorageExportLink
+from .billing import effective_plan
 from .export_archive import ExportTooLarge, build
 from .sessions import token_hash
 from .storage import lock_owner
@@ -35,11 +36,12 @@ def export_path(settings, export_id: str) -> Path:
 
 async def create(session, settings, owner: str) -> StorageExport:
     await lock_owner(session, owner)
+    limits = await effective_plan(session, settings, owner)
     now = utcnow()
     recent = (await session.scalars(select(StorageExport.created_at).where(
         StorageExport.user_id == owner, StorageExport.created_at > now - timedelta(hours=1),
-    ).order_by(StorageExport.created_at).limit(settings.storage_export_rate_per_hour))).all()
-    if len(recent) >= settings.storage_export_rate_per_hour:
+    ).order_by(StorageExport.created_at).limit(limits.exports_per_hour))).all()
+    if len(recent) >= limits.exports_per_hour:
         retry_after = int((as_utc(recent[0]) + timedelta(hours=1) - now).total_seconds()) + 1
         raise ApiError(429, "RATE_LIMITED", "common.error.rate_limited", headers={"Retry-After": str(retry_after)})
     job = StorageExport(id=new_id(), user_id=owner, status="queued", created_at=now,
@@ -151,9 +153,8 @@ async def run_one(sessionmaker, settings, owner: str) -> None:
         target.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
         async with asyncio.timeout(90), sessionmaker.begin() as session:
             await set_database_owner(session, owner)
-            plan = (await session.execute(select(User.plan).where(User.id == owner))).scalar_one()
-            plan_limit = getattr(settings, "storage_export_max_bytes_" + plan)
-            size = await build(session, settings, owner, temp, min(settings.storage_export_max_bytes, plan_limit))
+            limits = await effective_plan(session, settings, owner)
+            size = await build(session, settings, owner, temp, limits.export_max_bytes)
     except ExportTooLarge:
         failure_code = "EXPORT_TOO_LARGE"
     except (OSError, ValueError, TimeoutError, SQLAlchemyError):

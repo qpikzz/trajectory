@@ -4,6 +4,7 @@ import type { AuthSnapshot, AuthUser } from './types'
 export interface AuthContextValue extends AuthSnapshot {
   signIn: (user: AuthUser) => void
   signOut: () => void
+  updatePlan: (userId: string, plan: AuthUser['plan']) => void
   updateDisplayName: (userId: string, displayName: string) => void
 }
 

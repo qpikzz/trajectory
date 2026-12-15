@@ -18,6 +18,7 @@ from ..errors import ApiError, not_found
 from ..models import StorageNode, new_id, utcnow
 from ..security import normalize_display_name
 from ..storage_models import DocumentChunk
+from .billing import plan_config
 from .storage import _assert_node_count, _validate_parent, lock_owner as lock_owner
 from .storage_quota import current_quota, quota as quota, require_writable
 from . import rag
@@ -34,6 +35,8 @@ async def reserve(sessionmaker, settings: Settings, user: User, size: int) -> st
         await set_database_owner(session, user.id)
         await lock_owner(session, user.id)
         current = await current_quota(session, settings, user.id)
+        if size > plan_config(settings, current["plan"]).max_file_bytes:
+            raise ApiError(413, "FILE_TOO_LARGE", "storage.file_too_large")
         if current["used_bytes"] + current["reserved_bytes"] + size > current["limit_bytes"]:
             raise ApiError(413, "QUOTA_EXCEEDED", "storage.quota_exceeded")
         session.add(reservation)
@@ -63,6 +66,8 @@ async def create_document(
         if reservation is None:
             raise ApiError(409, "UPLOAD_EXPIRED", "storage.upload_expired")
         current = await current_quota(session, settings, user_id)
+        if reservation.size_bytes > plan_config(settings, current["plan"]).max_file_bytes:
+            raise ApiError(413, "FILE_TOO_LARGE", "storage.file_too_large")
         if current["used_bytes"] + current["reserved_bytes"] > current["limit_bytes"]:
             raise ApiError(413, "QUOTA_EXCEEDED", "storage.quota_exceeded")
         await _validate_parent(session, settings, user_id, parent_id)
