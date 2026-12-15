@@ -4,7 +4,7 @@ import { useAuth } from '../auth/useAuth'
 import { AppShell } from '../components/app/AppShell'
 import { AppLoading } from '../components/app/AppLoading'
 import { useI18n } from '../i18n/useI18n'
-import { AdminPlaceholderPage } from '../pages/app/AdminPlaceholderPage'
+import { AdminPage } from '../pages/admin/AdminPage'
 import { PlansPage } from '../pages/billing/PlansPage'
 import { HomePage } from '../pages/app/HomePage'
 import { ChatPage } from '../pages/chat/ChatPage'
@@ -105,7 +105,7 @@ function RouteContent({ route }: { route: RouteDefinition }) {
   }
 
   if (route.id === 'admin') {
-    return <AdminPlaceholderPage />
+    return <AdminPage />
   }
 
   return <NotFoundPage />

@@ -145,7 +145,7 @@
 | `BE-14-13-006` | Ключи провайдеров и cross-border consent | P1 | 14.12 | BE/SEC | settings, gateway | todo |
 | `BE-14-14-001` | Тарифы, `/plans`, plan badge и effective limits | P1 | 14.12 | BE/FE | profile, admin | review |
 | `BE-14-14-003` | Admin backend: пользователи, модерация, аудит, метрики | P1 | 14.12 | BE | ai-safety, billing | todo |
-| `FE-14-14-004` | Admin UI: dashboard, users, moderation, audit | P1 | 14.12 | FE | `BE-14-14-003` | todo |
+| `FE-14-14-004` | Admin UI: dashboard, users, moderation, audit | P1 | 14.12 | FE | `BE-14-14-003` | review |
 | `OPS-12-02-001` | Production-деплой на VPS | P0 | 12.12 | OPS/SEC | `OPS-10-02-002` | in-progress |
 | `OPS-14-10-001` | Приёмка document-worker на Linux/Compose | P1 | 14.12 | OPS/BE | `BE-12-10-002` | review |
 | `QA-13-12-001` | E2E полного демо-сценария | P0 | 13.12 | QA/FE | — | todo |
@@ -775,16 +775,16 @@
 - [ ] Тесты: user → 403, последний admin, нет content в ответах, audit на каждую мутацию, step-up.
 
 ### FE-14-14-004. Admin UI: dashboard, users, moderation, audit
-Статус: todo. Приоритет: P1. Срок: 14.12. Область: FE. Оценка: 8 ч. Спека: `work/pages/admin-dashboard.md`, `work/pages/admin-users.md`, `work/pages/admin-moderation.md`, `work/pages/admin-audit.md`.
+Статус: review. Приоритет: P1. Срок: 14.12. Область: FE. Оценка: 8 ч. Спека: `work/pages/admin-dashboard.md`, `work/pages/admin-users.md`, `work/pages/admin-moderation.md`, `work/pages/admin-audit.md`.
 
-**Факт.** `AdminPlaceholderPage` вместо интерфейса.
+**Факт.** `AdminPlaceholderPage` заменена на `AdminPage` с разделами `/admin`, `/admin/users`, `/admin/users/:targetId`, `/admin/moderation`, `/admin/audit`; API-клиент, i18n `admin.*` (ru/en/zh) и 6 тестов. Backend admin API (`BE-14-14-003`) пока не реализован — UI работает по контракту `work/api/admin.md`, тесты используют mock fetch. Отчёт: `reports/sprint-2/FE-14-14-004.md`.
 
 **DoD**
-- [ ] Dashboard: регистрации, активность, usage по тарифам, ошибки; агрегаты без персонального текста.
-- [ ] Users: поиск, карточка, block/unblock, plan change, step-up + reason.
-- [ ] Moderation: очередь, фильтры, fragment, решение, cooldown reset.
-- [ ] Audit: append-only журнал, фильтры, пагинация; без редактирования/экспорта.
-- [ ] Только admin-route, 2FA, ошибки доступа без данных; мобильный режим, i18n `admin.*`.
+- [x] Dashboard: регистрации, активность, usage по тарифам, ошибки; агрегаты без персонального текста.
+- [x] Users: поиск, карточка, block/unblock, plan change, step-up + reason.
+- [x] Moderation: очередь, фильтры, fragment, решение, cooldown reset.
+- [x] Audit: append-only журнал, фильтры, пагинация; без редактирования/экспорта.
+- [x] Только admin-route, 2FA, ошибки доступа без данных; мобильный режим, i18n `admin.*`.
 
 ## Блок 12/14. Приёмка и документация
 
