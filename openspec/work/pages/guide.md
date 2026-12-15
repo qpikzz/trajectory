@@ -2,54 +2,60 @@
 
 ## Маршрут
 
-`/guide`; оверлей автоматически показывается после онбординга; повторный запуск доступен из settings.
+Явная страница `/guide`; приветственный `Modal` также открывается на `/` после онбординга; активный коуч отображается поверх любой авторизованной страницы; повторный запуск доступен из `/settings` и `/guide`.
 
 ## Доступ
 
-Authenticated user. При активном deletion request только просмотр статуса/отмена доступна.
+Authenticated user с завершённым онбордингом. При активном deletion request доступны только статус/отмена удаления.
 
 ## Состав компонентов
 
-- `GuideWelcome` — приветствие после онбординга и кнопки «Начать», «Пропустить».
-- `GuideProgress` — progress из серверного состояния.
-- `GuideTourOverlay` — последовательность шагов «С чего начать»; на мобильном превращается в inline coach card.
-- `StepSpotlight` — подсвечивает фактический target UI; при скрытом target показывает `target_unavailable`.
-- `GuideStepCard` — подсказка и действие шага по `guide`/`guide.tour` i18n key; для обзора SideBar перечисляет разделы «Учёба», «Материалы», «Прогресс», «Аккаунт» и их назначение.
-- `ChatStartStep` — кнопка «Открыть чат» и подсказка первого сообщения наставнику; не отправляет сообщение за пользователя.
-- `GuideControls` — перейти дальше, назад, пропустить, закрыть; навигация не подтверждает действие.
-- `GuideCompletionState` — показывает подтверждённые server events и реально записанные награды.
+Фактическая реализация находится в `frontend/src/pages/guide/GuideExperience.tsx` и `guide-api.ts`; отдельных компонентов `GuideWelcome`, `GuideProgress`, `GuideTourOverlay`, `GuideStepCard`, `GuideControls`, `GuideCompletionState` нет.
+
+- `GuideExperience` — корневой компонент, встроенный в `AppShell`: загружает состояние, показывает приветствие, коуч, прогресс, завершение, ошибки и кнопку повторного запуска.
+- `Modal` + `Button` из UI-кита — приветствие «С чего начать» с кнопками «Начать тур», «Пропустить» и закрытием.
+- `ProgressBar` — прогресс подтверждённых шагов тура; рядом текст «Подтверждено N из 8».
+- `StepSpotlight` (локальный компонент) — наблюдает DOM и подсвечивает `[data-guide-section] h1`, `[data-guide-target="mentor"|"message"|"chat-picker"]` или ссылку навигации; при скрытом/загружающемся target показывает `guide.targetUnavailable`.
+- `ChatStartStep` (локальный компонент) — пример первого сообщения (`guide.tour.example`), не отправляет сообщение за пользователя.
+- `guide-api` — `getGuide`, `writeGuide('start'|'skip'|'dismiss'|'restart'|'route-open')`, событие `guideEvidenceChanged` и `notifyGuideEvidence`; при `CSRF_INVALID` токен обновляется и запрос повторяется один раз.
 
 ## Поля и валидация
 
-Тур после онбординга: приветствие → открыть чат/создать mentor chat → отправить первое сообщение → обзор групп SideBar и разделов «План», «Расписание», «Хранилище», «Заметки», «Прогресс», «Настройки» → завершение. Шаги действий: создать заметку; создать дополнительный чат/появление mentor chat; открыть профиль; открыть настройки; совершить покупку кастомизации. Guide не принимает от клиента `completed`, `evidence_id` или размер reward.
+- Тур: приветствие → 8 шагов `mentor_chat → first_message → plan → schedule → storage → notes → progress → settings`. Коуч показывает `guide.steps.<id>.title`, описание, статус (`guide.pending`/`guide.confirmed`), счётчик и кнопки.
+- Тексты — i18n namespace `guide` (`ru`/`en`/`zh`); шаги используют `guide.steps.<step_id>.title|description`. Группы в приветствии описаны как «Учёба», «Материалы», «Прогресс», «Аккаунт».
+- Guide не принимает от клиента `step_completed`, `evidence_id`, `step_id` или размер reward. На сервер уходят только `guide_version` для `skip` и `path` для `route-open`.
+- `route-open` отправляется автоматически, когда пользователь находится на целевом маршруте, есть pending-шаг этого маршрута и видимый `h1` в `[data-guide-section="<path>"]`. Запросы не отправляются при `busy`, для skipped/dismissed или без активного прогресса.
+- После событий `notifyGuideEvidence` (чат/заметка) состояние обновляется через `GET /guide/me`; при `dismissed`/`skipped` или незавершённом туре merge сохраняет ранее подтверждённые шаги.
 
 ## Состояния
 
-- `loading`, `in_progress`, `step_pending`, `step_confirmed`, `skipped`, `completed`, `target_unavailable`, `offline`, `server_error`.
-- Тур: `welcome`, `tour_in_progress`, `tour_skipped`, `tour_completed`; переход по «далее» не подтверждает шаг без реального события.
-- Если чат ещё не создан, «Открыть чат» вызывает `ensure_mentor_chat`; первое сообщение отправляет только пользователь.
-- Rewards показываются только после ответа wallet с transaction ID. В MVP перечисленные non-study actions и шаги тура не дают coins. Повторный запуск показывает первый шаг и сохраняет подтверждённые действия.
+- Серверные: `status` = `not_started | in_progress | completed | skipped`; `dismissed`; `phase` = `tour | actions`; шаги `pending | confirmed`; `reward_status` всегда `not_eligible`.
+- UI: загрузка (`common.states.loading`), приветствие (`Modal`), активный коуч (`section.guide-coach`), завершение тура (`guide.complete` + список action-шагов), явная страница `/guide` вне тура с кнопкой «Пройти тур заново».
+- Ошибки: `guide.errors.request`, `guide.errors.limit` (429), `guide.errors.offline` (TypeError без сети); показываются `role="alert"` с кнопкой повтора, в приветствии — внутри модального окна.
+- Повторный запуск: `POST /restart` сбрасывает dismissed/skipped; если тур уже был завершён, включается режим повтора (`replaying`), после последнего шага показывается кнопка «Завершить повтор».
+- При завершении тура список действий показывает `shop_purchase` как «Пока недоступно»; награды и монеты не отображаются.
 
 ## Вызываемые эндпоинты
 
-1. `GET /api/v1/guide/me`.
-2. `POST /api/v1/guide/skip`.
-3. `POST /api/v1/guide/restart`.
-4. `POST /api/v1/guide/start` для начала и `POST /api/v1/guide/dismiss` для закрытия.
-5. AppShell отправляет `POST /api/v1/guide/route-open` после отображения раздела. Сервер сверяет путь с заголовком `Referer` и записывает событие один раз.
-6. Чат, первое сообщение и заметка подтверждаются по сохранённым объектам. Страницы профиля и настроек отмечаются после открытия. Для покупки нужен отдельный API кошелька.
+1. `GET /api/v1/guide/me` — начальная загрузка и обновление после доменных событий.
+2. `POST /api/v1/guide/start` — старт тура.
+3. `POST /api/v1/guide/skip` — пропуск с `{guide_version}`; сервер создаёт mentor chat.
+4. `POST /api/v1/guide/dismiss` — закрытие коуча/приветствия.
+5. `POST /api/v1/guide/restart` — повторный запуск.
+6. `POST /api/v1/guide/route-open` — подтверждение открытого раздела; сервер сверяет `Referer`/`Origin`.
 
 ## Адаптивность (mobile-first, PWA)
 
-- Подсказка встроена в начало содержимого страницы и оставляет чат и навигацию доступными. Если целевой элемент скрыт, кнопка открывает нужный раздел.
-- Skip/restart требуют сети; offline-экраны не отмечают шаги выполненными.
+- На мобильном коуч — inline-блок в начале контента (`guide-coach`), не перекрывающий чат и навигацию; приветствие — модальное окно с focus trap.
+- Подсветка target работает через `data-guide-target` в `ChatPage`; если элемент скрыт, показывается подсказка и кнопка «Открыть раздел».
+- Skip/restart/dismiss требуют сети; offline-ошибки не подтверждают шаги. Приватное состояние guide не кэшируется Service Worker.
 
 ## Доступность
 
-- Подсветка не полагается только на цвет; screen reader получает step title/description keys.
-- Пользователь может пропустить или закрыть guide; modal navigation имеет focus trap, Escape и восстановление фокуса.
-- Любая guided action доступна без pointing device.
+- Подсветка не полагается только на цвет; заголовок шага объявляется через `aria-live="polite"`, прогресс — через `ProgressBar` и `role="status"`.
+- Приветствие и повторный запуск используют `Modal` с focus trap, `Escape` и восстановлением фокуса; активный коуч закрывается по `Escape`.
+- Все действия доступны с клавиатуры; после открытия коуча фокус переводится на заголовок, после закрытия — на `main-content` или элемент, открывший повтор.
 
 ## Визуал
 
-Только токены из `specs/DESIGN.md`.
+Только токены из `specs/DESIGN.md`; стили коуча — `guide-coach`/`guide-target` из `styles/`.

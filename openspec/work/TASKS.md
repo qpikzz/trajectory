@@ -151,7 +151,7 @@
 | `QA-13-12-001` | E2E полного демо-сценария | P0 | 13.12 | QA/FE | — | todo |
 | `QA-14-12-005` | Приёмка всех спек и маршрутов, zero placeholders | P0 | 14.12 | QA/PRODUCT | этап 1 | todo |
 | `DOC-13-12-001` | Материалы защиты: трассировка DEF/MVP | P1 | 13.12 | DOC | — | in-progress |
-| `DOC-14-12-002` | Актуализировать README, NAVIGATION и рабочие спеки | P1 | 14.12 | DOC | — | todo |
+| `DOC-14-12-002` | Актуализировать README, NAVIGATION и рабочие спеки | P1 | 14.12 | DOC | — | done |
 
 # 6. Сводная таблица — Этап 2 (15 декабря)
 
@@ -818,13 +818,15 @@
 - [ ] Архитектурная схема, роли, лимиты и обоснование цен из `AN-04-01-002`; отдельная схема ИИ-агента (RAG, tools, safety).
 
 ### DOC-14-12-002. Актуализировать README, NAVIGATION и рабочие спеки
-Статус: todo. Приоритет: P1. Срок: 14.12. Область: DOC. Оценка: 3 ч.
+Статус: done. Приоритет: P1. Срок: 14.12. Область: DOC. Оценка: 3 ч.
 
 **DoD**
-- [ ] README описывает фактический стек (PostgreSQL в production, SQLite только тесты), PWA, SideBar, главную, гайд, хранилище, ИИ-агент, деплой.
-- [ ] `NAVIGATION.md` ссылается на архив `sprint-1/TASKS-ARCHIEVE.md` и новый `TASKS.md`.
-- [ ] `app-shell.md`, `notes.md`, `pages/notes.md`, `pages/chat.md`, `pages/guide.md`, `pages/storage.md`, `pages/home` (если появится) соответствуют реализации.
-- [ ] Обновлены `work/modules/guide.md`, `work/api/guide.md`, `work/pages/guide.md` после `FE-12-05-004`.
+- [x] README описывает фактический стек (PostgreSQL в production, SQLite только тесты), PWA, SideBar, главную, гайд, хранилище, ИИ-агент, деплой.
+- [x] `NAVIGATION.md` ссылается на архив `sprint-1/TASKS-ARCHIEVE.md` и новый `TASKS.md`.
+- [x] `app-shell.md`, `notes.md`, `pages/notes.md`, `pages/chat.md`, `pages/guide.md`, `pages/storage.md`, `pages/home` (если появится) соответствуют реализации.
+- [x] Обновлены `work/modules/guide.md`, `work/api/guide.md`, `work/pages/guide.md` после `FE-12-05-004`.
+
+**Факт.** Корневой README переписан с оглавлением, таблицами, схемой архитектуры, запуском Compose/локально, CI, PWA, деплоем и честными ограничениями; обновлены `frontend/README.md` и `backend/README.md`. В `NAVIGATION.md` добавлена ссылка на архив спринта 1. Сверены с кодом `app-shell`, `notes`, `pages/notes`, `pages/storage`, `modules/guide`, `api/guide`, `pages/guide`; `pages/chat` и `pages/home` проверены и соответствуют реализации. Отчёт: `reports/sprint-2/DOC-14-12-002.md`.
 
 ---
 
