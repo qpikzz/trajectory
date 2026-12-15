@@ -53,6 +53,8 @@ def published_document(
         content = (folder / f"{locale}.md").read_text(encoding="utf-8")
     except (OSError, ValueError, KeyError, TypeError):
         return None
+    if "проект для согласования" in content.casefold():
+        return None
     if effective_at.utcoffset() is None or effective_at > utcnow() or not content.strip():
         return None
     return {
