@@ -53,6 +53,8 @@ def published_document(
         content = (folder / f"{locale}.md").read_text(encoding="utf-8")
     except (OSError, ValueError, KeyError, TypeError):
         return None
+    if "проект для согласования" in content.casefold():
+        return None
     if effective_at.utcoffset() is None or effective_at > utcnow() or not content.strip():
         return None
     return {
@@ -60,6 +62,19 @@ def published_document(
         "effective_at": effective_at.isoformat(), "content_markdown": content,
         "content_hash": hashlib.sha256(content.encode("utf-8")).hexdigest(),
     }
+
+
+def has_publication(settings: Settings, kind: str, version: str | None, scope: str = "") -> bool:
+    document_type = "terms" if kind == "terms_acceptance" else kind
+    return any(
+        published_document(settings.privacy_documents_dir, document_type, scope, version, locale)
+        for locale in ("ru", "en", "zh")
+    )
+
+
+def registration_documents_available(settings: Settings, versions: dict[str, str]) -> bool:
+    required = {"privacy_policy": settings.privacy_policy_document_version, **versions}
+    return all(has_publication(settings, kind, version) for kind, version in required.items())
 
 
 async def has_active_consent(
