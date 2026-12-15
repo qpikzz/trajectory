@@ -1,3 +1,4 @@
+import { FlightField, SkyFooter } from './FlightField'
 import { useAuth } from '../../auth/useAuth'
 import { ShareReport } from './ShareReport'
 import type { PosterStats } from './poster'
@@ -74,6 +75,7 @@ function Report({ summary }: { summary: StatsSummary }) {
     </header>
     {poster && <ShareReport stats={poster} close={() => setPoster(undefined)} />}
     <div className="report-hero">
+      <FlightField />
       <div className="report-fire"><Icon name="flame" size={28} />
         <strong>{summary.learning_streak_days ?? '—'}</strong>
         <span>{summary.learning_streak_days ? t('dashboard.share.days', { count: summary.learning_streak_days }) : t('dashboard.stats.streak')}</span>
@@ -100,8 +102,8 @@ function Report({ summary }: { summary: StatsSummary }) {
           <h2 className="type-h3">{t('dashboard.report.goals')}</h2>
           <div className="report-rings">
             <svg viewBox="0 0 200 200" aria-hidden="true">
-              <Ring radius={86} value={sum.minutes} goal={sum.planned} color="var(--teal-500)" />
-              <Ring radius={65} value={sum.verified} goal={sum.done} color="var(--success)" />
+              <Ring radius={86} value={sum.minutes} goal={sum.planned} color="var(--sky-orange)" />
+              <Ring radius={65} value={sum.verified} goal={sum.done} color="var(--sky-secondary)" />
             </svg>
             <strong>{sum.planned && sum.recorded ? Math.round(sum.minutes / sum.planned * 100) + '%' : '—'}</strong>
           </div>
@@ -114,7 +116,7 @@ function Report({ summary }: { summary: StatsSummary }) {
           <h2 className="type-h3">{t('dashboard.report.study' + period)}</h2>
           <div className="report-row">
             <strong className="report-total">{duration(sum.recorded ? sum.minutes : null)}</strong>
-            {change !== null && <span className="type-body-sm">{change > 0 ? '+' : ''}{change}% {t('dashboard.report.vs')}</span>}
+            {change !== null && <span className="report-change type-body-sm">{change > 0 ? '+' : ''}{change}% {t('dashboard.report.vs')}</span>}
           </div>
           <p className="type-body-sm text-ink-2">{t('dashboard.report.done')} <b>{sum.done}</b></p>
           {period === 'day' && <p className="type-caption text-ink-2">{t('dashboard.report.seven')}</p>}
@@ -136,7 +138,8 @@ function Report({ summary }: { summary: StatsSummary }) {
         </section>
       </div>}
     {rows && !sum.recorded && <p className="type-body-sm text-ink-2">{t('dashboard.report.empty')}</p>}
-    <Link to="/plan" className="focus-ring inline-flex items-center gap-2 type-button text-teal-500">{t('schedule.openPlan')}<Icon name="chevronRight" size={16} /></Link>
+    <div className="report-bottom"><SkyFooter />
+    <Link to="/plan" className="focus-ring inline-flex items-center gap-2 type-button text-teal-500">{t('schedule.openPlan')}<Icon name="chevronRight" size={16} /></Link></div>
   </div>
 }
 

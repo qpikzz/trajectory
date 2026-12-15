@@ -36,3 +36,18 @@ it('shows a failure instead of offering a broken download', async () => {
 it.each([[1,'день'], [2,'дня'], [11,'дней'], [21,'день']] as const)('formats a %i-day streak', (count, word) => {
   expect(translate('ru', 'dashboard.share.days', { count })).toBe(word + ' подряд')
 })
+
+it('regenerates the PNG in the chosen theme without changing the app theme', async () => {
+  vi.mocked(makePoster).mockResolvedValue(new Blob(['image'], { type: 'image/png' }))
+  vi.spyOn(URL, 'createObjectURL').mockReturnValueOnce('blob:first').mockReturnValueOnce('blob:second')
+  const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+  renderWithProviders(<ShareReport stats={stats} close={vi.fn()} />)
+  await screen.findByRole('img')
+  const original = document.documentElement.dataset.theme
+  const next = screen.getByRole('button', { pressed: false })
+  fireEvent.click(next)
+  expect(await screen.findByRole('img')).toHaveAttribute('src', 'blob:second')
+  expect(revoke).toHaveBeenCalledWith('blob:first')
+  expect(next).toHaveAttribute('aria-pressed', 'true')
+  expect(document.documentElement.dataset.theme).toBe(original)
+})

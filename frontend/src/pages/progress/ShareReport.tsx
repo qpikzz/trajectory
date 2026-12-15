@@ -1,9 +1,28 @@
 import { useEffect, useState } from 'react'
+import { useTheme } from '../../theme'
 import { Button, Icon, Modal } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
-import { makePoster, type PosterStats } from './poster'
+import { makePoster, type PosterStats, type PosterTheme } from './poster'
 
 export function ShareReport({ stats, close }: { stats: PosterStats; close: () => void }) {
+  const { t } = useI18n()
+  const { mode } = useTheme()
+  const [theme, setTheme] = useState<PosterTheme>(() => mode === 'system'
+    ? window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    : mode)
+  return <Modal open onClose={close} title={t('dashboard.share.title')} className="poster-modal">
+    <div role="group" aria-label={t('common.labels.theme')} className="poster-themes">
+      {(['light', 'dark'] as const).map(item =>
+        <button key={item} type="button" className="focus-ring" aria-pressed={theme === item}
+          onClick={() => setTheme(item)}>
+          <Icon name={item === 'dark' ? 'moon' : 'sun'} size={16} />{t('common.labels.' + item)}
+        </button>)}
+    </div>
+    <Preview key={theme} theme={theme} stats={stats} />
+  </Modal>
+}
+
+function Preview({ stats, theme }: { stats: PosterStats; theme: PosterTheme }) {
   const { t } = useI18n()
   const [poster, setPoster] = useState<{ file: File; url: string }>()
   const [failed, setFailed] = useState(false)
@@ -11,7 +30,7 @@ export function ShareReport({ stats, close }: { stats: PosterStats; close: () =>
   useEffect(() => {
     let disposed = false
     let url = ''
-    void makePoster(stats, t).then(blob => {
+    void makePoster(stats, t, theme).then(blob => {
       if (disposed) return
       url = URL.createObjectURL(blob)
       setPoster({ url, file: new File([blob], 'trajectory.png', { type: 'image/png' }) })
@@ -20,7 +39,7 @@ export function ShareReport({ stats, close }: { stats: PosterStats; close: () =>
       disposed = true
       if (url) URL.revokeObjectURL(url)
     }
-  }, [stats, t])
+  }, [stats, t, theme])
 
   async function send(file: File) {
     try {
@@ -29,7 +48,7 @@ export function ShareReport({ stats, close }: { stats: PosterStats; close: () =>
       if (!(error instanceof DOMException && error.name === 'AbortError')) setShareError(true)
     }
   }
-  return <Modal open onClose={close} title={t('dashboard.share.title')} className="poster-modal">
+  return <>
     {poster ? <>
       <img className="poster-preview" src={poster.url}
         alt={['@' + stats.username, t('dashboard.share.intro'), t('dashboard.share.mentor'),
@@ -44,5 +63,5 @@ export function ShareReport({ stats, close }: { stats: PosterStats; close: () =>
       </div>
       {shareError && <p role="alert">{t('dashboard.share.fallback')}</p>}
     </> : <p role="status">{t(failed ? 'dashboard.share.error' : 'common.states.loading')}</p>}
-  </Modal>
+  </>
 }

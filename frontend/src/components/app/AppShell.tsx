@@ -1,4 +1,3 @@
-import { FlightField } from '../../pages/progress/FlightField'
 import { getTabDomId } from '../../app/tabs'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTabs } from '../../app/useTabs'
@@ -197,7 +196,7 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <ChatsProvider>
-      <div ref={shell} data-guide-shell data-chat={pathname === '/chat' || undefined} className="studio-shell safe-viewport relative min-h-dvh bg-bg-base text-ink">
+      <div ref={shell} data-guide-shell data-progress={pathname === '/progress' || undefined} data-chat={pathname === '/chat' || undefined} className="studio-shell safe-viewport relative min-h-dvh bg-bg-base text-ink">
       <a
         href="#main-content"
         className="focus-ring sr-only rounded-sm bg-surface px-4 py-2 type-button focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10"
@@ -205,7 +204,7 @@ export function AppShell({ children }: AppShellProps) {
         {t('app.shell.skipToContent')}
       </a>
 
-      {pathname === '/progress' ? <FlightField /> : <RouteField />}
+      {pathname !== '/progress' && <RouteField />}
       <div className="studio-frame safe-viewport-height flex">
         <ResizableSidebar
           activePath={pathname}

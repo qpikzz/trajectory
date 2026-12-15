@@ -56,6 +56,31 @@
 
 :root {
   --fire: #D96524;
+  --space-sun: #f99517;
+  --space-amber: #ffb445;
+  --space-day-bar: #a6bdd5;
+  --space-night-bar: #d1dfef;
+  --space-rose: #f4e3e8;
+  --space-bronze: #493e32;
+  --space-muted: #354d68;
+  --space-pale: #dce5f2;
+  --space-white: #ffffff;
+  --space-panel: #213248;
+  --space-fog: #e8edf5;
+  --space-slate: #354b63;
+  --space-line: #cddced;
+  --space-edge: #40526a;
+  --space-sand: #fff0d6;
+  --space-steel: #405066;
+  --space-dark: #111B31;
+  --space-light: #F6F9FE;
+  --space-night-ink: #F2F6FF;
+  --space-day-ink: #182C47;
+  --space-gold: #FFD57E;
+  --space-wine: #6C1D31;
+  --space-orange: #FFAB32;
+  --space-dusk: #9CBBDF;
+  --space-dawn: #6886B5;
   color-scheme: light;
 
   --brand-navy: #1B2A3D;
