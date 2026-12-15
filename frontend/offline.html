@@ -3,23 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#F8F2EA" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0E1E23" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1B2A3D" media="(prefers-color-scheme: dark)" />
     <title>trajectory</title>
   </head>
   <body>
-    <main class="offline-page grid min-h-dvh place-items-center bg-bg-base text-ink">
-      <div class="flex w-full max-w-md flex-col items-center gap-4 rounded-lg border border-border-subtle bg-surface p-8 text-center shadow-2">
-        <svg viewBox="0 0 96 96" class="size-24 fill-none" aria-hidden="true">
-          <circle cx="48" cy="48" r="44" class="fill-teal-100" />
-          <path d="M22 39a40 40 0 0 1 52 0M31 49a26 26 0 0 1 34 0M40 60a12 12 0 0 1 16 0" class="stroke-teal-500" stroke-width="4" stroke-linecap="round" />
-          <circle cx="48" cy="70" r="3" class="fill-teal-500" />
-          <path d="m24 24 48 48" class="stroke-teal-100" stroke-width="10" stroke-linecap="round" />
-          <path d="m24 24 48 48" class="stroke-teal-500" stroke-width="4" stroke-linecap="round" />
-        </svg>
-        <h1 id="offline-title" class="type-h2"></h1>
-        <p id="offline-description" class="type-body text-ink-2"></p>
-        <button id="offline-retry" type="button" class="focus-ring min-h-11 rounded-sm bg-teal-500 px-4 type-button text-ink-on-teal"></button>
+    <main class="offline-page public-studio public-status">
+      <div class="public-studio-frame">
+        <div class="public-status-brand">
+          <img class="public-offline-brand brand-icon-light" src="/brand/v4/wordmark.svg" alt="trajectory" />
+          <img class="public-offline-brand brand-icon-mono" src="/brand/v4/wordmark-reverse.svg" alt="trajectory" />
+        </div>
+        <div class="public-studio-frost public-status-card">
+          <div class="public-status-visual public-offline-visual" aria-hidden="true">
+            <svg viewBox="0 0 96 96" class="size-24 fill-none" focusable="false">
+              <circle cx="48" cy="48" r="44" stroke="currentColor" opacity=".35" />
+              <path d="M22 39a40 40 0 0 1 52 0M31 49a26 26 0 0 1 34 0M40 60a12 12 0 0 1 16 0" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+              <circle cx="48" cy="70" r="2.6" fill="currentColor" />
+              <path d="m24 24 48 48" class="public-offline-slash" stroke-width="8" stroke-linecap="round" />
+              <path d="m24 24 48 48" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="public-status-copy">
+            <h1 id="offline-title" class="public-panel-title"></h1>
+            <p id="offline-description" class="type-body text-ink-2"></p>
+            <div class="public-status-action">
+              <button id="offline-retry" type="button" class="focus-ring min-h-11 rounded-sm bg-teal-500 px-4 type-button text-ink-on-teal"></button>
+            </div>
+          </div>
+        </div>
       </div>
     </main>
     <script type="module" src="/src/pwa/offline.ts"></script>

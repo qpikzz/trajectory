@@ -298,7 +298,7 @@ function WeekBoard({ start, snapshot, actions }: { start: string; snapshot: Snap
           const total = tasks.reduce((sum, task) => sum + task.estimated_minutes, 0)
           return (
             <li key={day}>
-              <Card className="h-full space-y-3 border border-border">
+              <Card className="study-panel study-plan-day h-full space-y-3 border border-border">
                 <header className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="type-h3 text-ink">{showDay.format(new Date(day + 'T00:00:00Z'))}</h3>
                   <span className="type-caption text-ink-2">
@@ -804,10 +804,10 @@ function MiniCheckDialog({
                         ? t('plan.miniCheck.explanationPlaceholder')
                         : t('plan.miniCheck.answerPlaceholder')}
                       value={typeof value === 'string' ? value : ''}
-                      onChange={(event) => setAnswers((current) => ({
-                        ...current,
-                        [question.question_id]: event.currentTarget.value,
-                      }))}
+                      onChange={(event) => {
+                        const answer = event.currentTarget.value
+                        setAnswers((current) => ({ ...current, [question.question_id]: answer }))
+                      }}
                       className="focus-ring min-h-24 w-full rounded-sm border border-border bg-surface p-3 type-body text-ink placeholder:text-ink-muted"
                     />
                   )}
@@ -994,19 +994,19 @@ export function PlanPage() {
     : monthTitle.format(new Date(from + 'T12:00:00Z'))
 
   return (
-    <div className="mx-auto w-full max-w-reading space-y-5 px-4 py-6 sm:px-6" aria-busy={loading || busy || undefined}>
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="study-page study-plan space-y-5" aria-busy={loading || busy || undefined}>
+      <header className="study-heading flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="type-h2 text-ink">{t('plan.title')}</h1>
           <p className="type-body-sm text-ink-2">{t('plan.subtitle')}</p>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="study-links flex flex-wrap gap-3">
           <Link to="/schedule" className="focus-ring type-button text-teal-500">{t('plan.openSchedule')}</Link>
           <Link to="/subjects" className="focus-ring type-button text-teal-500">{t('app.sections.subjects')}</Link>
         </div>
       </header>
 
-      <Card className="space-y-3 border border-border">
+      <Card className="study-panel space-y-3 border border-border">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             <Chip selected={view === 'week'} onClick={() => switchView('week')}>{t('plan.view.week')}</Chip>

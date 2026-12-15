@@ -1,6 +1,8 @@
 {
   "upload": "上传文件",
-  "quota": "存储空间",
+  "quota": {
+    "downgrade": "当前套餐上限低于已用空间。上传已禁用；仍可读取和删除。"
+  },
   "used": "{used} / {total}",
   "path": "文件夹路径",
   "root": "所有文件",
@@ -37,7 +39,11 @@
   "newNote": "新建笔记",
   "rename": "重命名",
   "remove": "删除",
-  "move": "移动",
+  "move": {
+    "title": "移动",
+    "target": "目标文件夹",
+    "root": "所有文件"
+  },
   "folderPath": "文件夹路径",
   "name": "名称",
   "confirm": "保存",
@@ -121,11 +127,6 @@
       "flame": "火焰"
     }
   },
-  "move": {
-    "title": "移动",
-    "target": "目标文件夹",
-    "root": "所有文件"
-  },
   "uploads": {
     "title": "上传队列",
     "cancel": "取消",
@@ -158,9 +159,6 @@
     "indexed": "文件已加入搜索索引。",
     "excluded": "文件已从搜索索引中排除，原文件保留。",
     "saved": "更改已保存。"
-  },
-  "quota": {
-    "downgrade": "当前套餐上限低于已用空间。上传已禁用；仍可读取和删除。"
   },
   "errors": {
     "request": "请求失败。",
@@ -203,5 +201,16 @@
       "tooLarge": "压缩包超过套餐限制。",
       "failed": "无法生成压缩包。"
     }
+  },
+  "graph": {
+    "view": "存储视图",
+    "list": "列表",
+    "title": "笔记关系图",
+    "empty": "此文件夹还没有笔记。",
+    "error": "无法加载笔记链接。",
+    "summary": "笔记：{notes} · 链接：{links}",
+    "limited": "显示此文件夹中的前 {count} 条笔记。",
+    "zoomOut": "缩小关系图",
+    "zoomIn": "放大关系图"
   }
 }

@@ -4,6 +4,7 @@ import { AppShell } from '../components/app/AppShell'
 import { AppLoading } from '../components/app/AppLoading'
 import { useI18n } from '../i18n/useI18n'
 import { AdminPlaceholderPage } from '../pages/app/AdminPlaceholderPage'
+import { PlansPage } from '../pages/billing/PlansPage'
 import { HomePage } from '../pages/app/HomePage'
 import { ChatPage } from '../pages/chat/ChatPage'
 import { noteIdFromPath } from '../pages/app/note-path'
@@ -15,8 +16,10 @@ import { VerifyEmailPage } from '../pages/auth/VerifyEmailPage'
 import { OnboardingPage } from '../pages/onboarding/OnboardingPage'
 import { PlanPage } from '../pages/plan/PlanPage'
 import { ProfilePage } from '../pages/profile/ProfilePage'
+import { PublicProfilePage } from '../pages/profile/PublicProfilePage'
 import { SchedulePage } from '../pages/schedule/SchedulePage'
 import { SubjectsPage } from '../pages/schedule/SubjectsPage'
+import { CancellationLink, DeletionGuard } from '../pages/settings/Deletion'
 import { StoragePage } from '../pages/storage/StoragePage'
 import { UiKitPage } from '../pages/dev/UiKitPage'
 import { ForbiddenPage, NotFoundPage } from '../pages/errors/ErrorPages'
@@ -28,21 +31,41 @@ import {
   type RouteDefinition,
 } from './route-policy'
 
+const SettingsPage = lazy(() => import('../pages/settings/SettingsPage'))
 const LegalDocumentPage = lazy(() => import('../pages/auth/LegalDocumentPage'))
+
+function shareToken(pathname: string): string {
+  const raw = pathname.replace(/^\/p\/?/, '').replace(/\/+$/, '')
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
 
 function RouteContent({ route }: { route: RouteDefinition }) {
   const { location } = useRouter()
+  const settings = route.id === 'settings' || route.id.startsWith('settings-')
+  if (route.id === 'profile-public') {
+    return <PublicProfilePage token={shareToken(location.pathname)} />
+  }
   if (route.access === 'auth' && route.id !== 'onboarding') {
     return (
       <AppShell>
         {({ openTab, refreshNotes, storageRevision }) => route.id === 'home' ? (
           <HomePage />
+        ) : settings ? (
+          <Suspense fallback={<AppLoading />}><SettingsPage /></Suspense>
+        ) : route.id === 'guide' ? (
+          null
         ) : route.id === 'chat' ? (
           <ChatPage />
         ) : route.id === 'profile' ? (
           <ProfilePage />
         ) : route.id === 'subjects' ? (
           <SubjectsPage />
+        ) : route.id === 'plans' ? (
+          <PlansPage />
         ) : route.id === 'plan' ? (
           <PlanPage />
         ) : route.id === 'schedule' ? (
@@ -58,6 +81,7 @@ function RouteContent({ route }: { route: RouteDefinition }) {
     )
   }
 
+  if (route.id === 'plans') return <PlansPage />
   if (route.id === 'login') return <LoginPage />
   if (route.id === 'login-2fa') return <TwoFactorPage />
   if (route.id === 'register') return <RegisterPage />
@@ -107,6 +131,9 @@ export function RouteView() {
     return <UiKitPage />
   }
 
+  const token = location.pathname === '/settings/delete' && new URLSearchParams(location.search).get('cancel_token')
+  if (token) return <CancellationLink token={token} />
+
   switch (decision.kind) {
     case 'loading':
       return <AppLoading />
@@ -117,6 +144,10 @@ export function RouteView() {
     case 'not-found':
       return <NotFoundPage />
     case 'render':
-      return <RouteContent route={decision.route} />
+      return decision.route.access === 'auth' ? (
+        <DeletionGuard key={auth.user?.id} settings={location.pathname.startsWith('/settings')}>
+          <RouteContent route={decision.route} />
+        </DeletionGuard>
+      ) : <RouteContent route={decision.route} />
   }
 }

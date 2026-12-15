@@ -32,6 +32,66 @@ def test_create_list_filter_and_limit(client, auth_a, csrf_headers):
     assert second.json()["error"]["code"] == "CHAT_LIMIT_EXCEEDED"
 
 
+def test_create_with_subject_and_rename(client, auth_a, auth_b, csrf_headers):
+    subject = client.post(
+        "/api/v1/curriculum/subjects",
+        json={"name": "Calculus", "priority_weight": 4},
+        cookies=auth_a,
+        headers=csrf_headers,
+    ).json()
+    foreign = client.post(
+        "/api/v1/curriculum/subjects",
+        json={"name": "Foreign subject", "priority_weight": 3},
+        cookies=auth_b,
+        headers=csrf_headers,
+    ).json()
+
+    created = client.post(
+        CHATS,
+        json={"name": "  Calculus  ", "subject_id": subject["id"]},
+        cookies=auth_a,
+        headers=csrf_headers,
+    )
+    assert created.status_code == 201, created.text
+    chat = created.json()
+    assert (chat["name"], chat["template_id"], chat["subject_id"]) == (
+        "Calculus", "general", subject["id"],
+    )
+
+    renamed = client.patch(
+        f"{CHATS}/{chat['id']}",
+        json={"name": "  Advanced calculus  "},
+        cookies=auth_a,
+        headers=csrf_headers,
+    )
+    assert renamed.status_code == 200, renamed.text
+    assert renamed.json()["name"] == "Advanced calculus"
+
+    assert client.patch(
+        f"{CHATS}/{chat['id']}",
+        json={"name": "Stolen"},
+        cookies=auth_b,
+        headers=csrf_headers,
+    ).status_code == 404
+    mentor = mentor_id(client, auth_a)
+    protected = client.patch(
+        f"{CHATS}/{mentor}",
+        json={"name": "Mentor rename"},
+        cookies=auth_a,
+        headers=csrf_headers,
+    )
+    assert protected.status_code == 409
+    assert protected.json()["error"]["code"] == "MENTOR_RENAME_FORBIDDEN"
+    invalid = client.post(
+        CHATS,
+        json={"name": "Invalid subject", "subject_id": foreign["id"]},
+        cookies=auth_a,
+        headers=csrf_headers,
+    )
+    assert invalid.status_code == 422
+    assert invalid.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
 def test_archive_and_read_only(client, auth_a, csrf_headers):
     chat_id = create_chat(client, auth_a, csrf_headers).json()["id"]
     archived = client.post(f"{CHATS}/{chat_id}/archive", cookies=auth_a, headers=csrf_headers)
@@ -109,6 +169,26 @@ def test_save_message_to_note(client, auth_a, csrf_headers):
     note = client.get(f"{NOTES}/{note_id}", cookies=auth_a).json()
     assert note["title"] == "Saved summary"
     assert note["markdown"] == "Important study summary"
+
+    folder = client.post(
+        "/api/v1/storage/nodes",
+        json={"kind": "folder", "name": "Chat notes"},
+        cookies=auth_a,
+        headers=csrf_headers,
+    ).json()
+    in_folder = client.post(
+        f"{CHATS}/{chat_id}/messages/{message_id}/save-note",
+        json={"title": "In folder", "parent_id": folder["id"]},
+        cookies=auth_a, headers=csrf_headers,
+    )
+    assert in_folder.status_code == 201, in_folder.text
+    node = next(
+        node for node in client.get(
+            "/api/v1/storage/tree", params={"parent_id": folder["id"]}, cookies=auth_a,
+        ).json()["nodes"]
+        if node.get("note_id") == in_folder.json()["note_id"]
+    )
+    assert node["parent_id"] == folder["id"]
 
     assert client.post(
         f"{CHATS}/{chat_id}/messages/{message_id}/save-note",

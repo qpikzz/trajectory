@@ -75,6 +75,7 @@ export function RegisterPage() {
     setLoading(true)
     try {
       const age = await checkAge(date)
+      setValues((current) => ({ ...current, pd_consent: false, terms_accepted: false, ai_provider_consent: false }))
       setAgeToken(age.token)
       setTestRegistration(age.testRegistration)
       setStep('account')

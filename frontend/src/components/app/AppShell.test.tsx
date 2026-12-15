@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { RouteView } from '../../app/RouteView'
 import { routeDefinitions } from '../../app/route-policy'
 import {
@@ -84,6 +84,21 @@ describe('AppShell', () => {
     })
     expect(appTab('Расписание')).toHaveAttribute('aria-current', 'page')
     expect(readStoredTabs()).toHaveLength(2)
+  })
+
+  it('returns to the first home action without pushing another copy of the page', async () => {
+    renderWithProviders(<RouteView />, { initialPath: '/' })
+    const home = await screen.findByRole('link', { name: 'Перейти: Главная' })
+    const length = window.history.length
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
+    try {
+      fireEvent.click(home)
+      expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
+      expect(screen.getByRole('main')).toHaveFocus()
+      expect(window.history.length).toBe(length)
+    } finally {
+      scroll.mockRestore()
+    }
   })
 
   it('closes the mobile drawer on navigation and focuses the content', async () => {

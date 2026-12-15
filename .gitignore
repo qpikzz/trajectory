@@ -35,3 +35,6 @@ temp/
 Thumbs.db
 
 backend/storage-documents/
+
+# Operator-managed legal publications mounted read-only
+backend/legal-documents/

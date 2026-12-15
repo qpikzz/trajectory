@@ -20,6 +20,7 @@ from ..db import insert_with_conflict_handling, set_database_owner
 from ..errors import ApiError
 from ..models import new_id, utcnow
 from .auth_rate import attempt_state, auth_digest, fail_attempt, subject_ip
+from .consents import registration_documents_available
 from .verification import EMAIL, MailJob, code_mail, create_challenge, send_budget
 from .auth_validation import (
     auth_error,
@@ -118,6 +119,9 @@ async def register_account(
         raise auth_error(422, "PASSWORD_MISMATCH")
     validate_password(payload.password, username, email)
     consents = {} if payload.test_registration else consent_versions(payload, settings, password_only=password_only)
+
+    if not immediate and not await run_in_threadpool(registration_documents_available, settings, consents):
+        raise auth_error(409, "CONSENT_VERSION_OUTDATED")
 
     password_hash = await run_in_threadpool(hasher.hash, payload.password)
     now = utcnow()

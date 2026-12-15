@@ -261,7 +261,19 @@ function Greeting({
         ].filter((part): part is string => part !== null)
 
   return (
-    <header className="flex min-w-0 flex-col gap-2">
+    <header className="edition-cover flex min-w-0 flex-col gap-2">
+      <svg viewBox="0 0 360 160" aria-hidden="true" className="edition-map" fill="none">
+        <g transform="translate(191,85) rotate(-23)" stroke="currentColor">
+          {Array.from({ length: 10 }, (_, i) => (
+            <ellipse key={i} rx={54 + i * 15} ry={23 + i * 9} opacity={0.45 - i * .033} />
+          ))}
+        </g>
+        <path stroke="currentColor" strokeDasharray="2 6" d="M35 85H340M191 10V160" />
+        <path stroke="currentColor" strokeWidth="2" pathLength={1} d="M0 129C122 127 119 84 191 85S285 47 308 24" />
+        <circle cx="191" cy="85" r="5" fill="currentColor" />
+        <circle cx="308" cy="24" r="5" fill="currentColor" />
+        <circle cx="308" cy="24" r="11" stroke="currentColor" />
+      </svg>
       <h1 className="type-h1 wrap-anywhere text-ink">{greeting}</h1>
       {dateLabel ? (
         <p className="type-body-sm text-ink-2">{dateLabel}</p>
@@ -313,7 +325,8 @@ function nextStepFor(
   }
 
   if (subjects.status === 'loading') return { loading: true }
-  if (!isFailed(subjects) && subjects.data && subjects.data.length === 0) {
+  if (isFailed(subjects)) return { loading: false, failed: subjects }
+  if (subjects.data && subjects.data.length === 0) {
     return {
       loading: false,
       step: {
@@ -326,8 +339,8 @@ function nextStepFor(
   }
 
   if (schedule.status === 'loading') return { loading: true }
+  if (isFailed(schedule)) return { loading: false, failed: schedule }
   if (
-    !isFailed(schedule) &&
     schedule.data &&
     (schedule.data.semesters.length === 0 || schedule.data.patterns.length === 0)
   ) {
@@ -378,92 +391,81 @@ function NextStepCard({ step }: { step: NextStep }) {
   const currentIndex = checklistIndexFor(step)
 
   return (
-    <div className="relative">
-      <DecorLayer
-        shapes={[
-          {
-            kind: 'circle',
-            tone: 'slate',
-            size: 'md',
-            className: '-right-20 top-1/3',
-          },
-        ]}
-      />
-      <GlassCard className="relative z-10 flex h-full flex-col gap-6 p-6 sm:p-8">
-        <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
-          <div className="flex min-w-0 flex-col gap-4">
-            <CardHeader title={t('dashboard.nextStep.title')} />
-            <div className="flex flex-col gap-1">
-              <h3 className="type-title text-ink">{t(step.titleKey)}</h3>
-              <p className="type-body-sm text-ink-2">{t(step.descriptionKey)}</p>
-            </div>
-            <div>
-              <Link
-                to={step.to}
-                className="focus-ring motion-standard inline-flex min-h-11 items-center gap-2 rounded-sm bg-teal-500 px-4 type-button text-ink-on-teal hover:bg-primary-hover"
-              >
-                {t(step.actionKey)}
-                <Icon name="chevronRight" size={16} />
-              </Link>
-            </div>
-            <TrajectoryArrow className="hidden h-20 w-48 self-start sm:block" />
+    <GlassCard className="edition-next">
+      <div className="edition-next-row">
+        <div className="flex min-w-0 flex-col gap-3">
+          <h2 className="edition-next-label">
+            {t('dashboard.nextStep.title')}
+          </h2>
+          <div className="flex flex-col gap-1">
+            <h3 className="type-title text-ink">{t(step.titleKey)}</h3>
+            <p className="type-body-sm text-ink-2">{t(step.descriptionKey)}</p>
           </div>
-          <ol
-            aria-label={t('dashboard.nextStep.checklist.title')}
-            className="flex flex-col gap-3"
-          >
-            {checklistSteps.map((labelKey, index) => {
-              const state =
-                currentIndex < 0
-                  ? 'ahead'
-                  : index < currentIndex
-                    ? 'done'
-                    : index === currentIndex
-                      ? 'current'
-                      : 'ahead'
-              return (
-                <li
-                  key={labelKey}
-                  aria-current={state === 'current' ? 'step' : undefined}
-                  data-state={state}
-                  className="flex items-center gap-3"
-                >
-                  <span
-                    className={cn(
-                      'grid size-8 shrink-0 place-items-center rounded-pill type-caption tabular',
-                      state === 'done' &&
-                        'border border-green-500 bg-surface text-green-500',
-                      state === 'current' &&
-                        'border border-teal-500 bg-teal-500 text-ink-on-teal',
-                      state === 'ahead' &&
-                        'border border-border-subtle bg-surface text-ink-2',
-                    )}
-                  >
-                    {state === 'done' ? (
-                      <Icon name="check" size={16} />
-                    ) : (
-                      index + 1
-                    )}
-                  </span>
-                  <span
-                    className={cn(
-                      'type-body-sm',
-                      state === 'current'
-                        ? 'font-semibold text-ink'
-                        : state === 'done'
-                          ? 'text-ink'
-                          : 'text-ink-2',
-                    )}
-                  >
-                    {t(labelKey)}
-                  </span>
-                </li>
-              )
-            })}
-          </ol>
+          <div>
+            <Link
+              to={step.to}
+              className="focus-ring motion-standard inline-flex min-h-11 items-center gap-2 rounded-sm bg-teal-500 px-4 type-button text-ink-on-teal hover:bg-primary-hover"
+            >
+              {t(step.actionKey)}
+              <Icon name="chevronRight" size={16} />
+            </Link>
+          </div>
         </div>
-      </GlassCard>
-    </div>
+        <ol
+          aria-label={t('dashboard.nextStep.checklist.title')}
+          className="edition-checklist"
+        >
+          {checklistSteps.map((labelKey, index) => {
+            const state =
+              currentIndex < 0
+                ? 'ahead'
+                : index < currentIndex
+                  ? 'done'
+                  : index === currentIndex
+                    ? 'current'
+                    : 'ahead'
+            return (
+              <li
+                key={labelKey}
+                aria-current={state === 'current' ? 'step' : undefined}
+                data-state={state}
+                className="flex items-center gap-3"
+              >
+                <span
+                  className={cn(
+                    'grid size-8 shrink-0 place-items-center rounded-pill type-caption tabular',
+                    state === 'done' &&
+                      'border border-green-500 bg-surface text-green-500',
+                    state === 'current' &&
+                      'border border-teal-500 bg-teal-500 text-ink-on-teal',
+                    state === 'ahead' &&
+                      'border border-border-subtle bg-surface text-ink-2',
+                  )}
+                >
+                  {state === 'done' ? (
+                    <Icon name="check" size={16} />
+                  ) : (
+                    index + 1
+                  )}
+                </span>
+                <span
+                  className={cn(
+                    'type-body-sm',
+                    state === 'current'
+                      ? 'font-semibold text-ink'
+                      : state === 'done'
+                        ? 'text-ink'
+                        : 'text-ink-2',
+                  )}
+                >
+                  {t(labelKey)}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      </div>
+    </GlassCard>
   )
 }
 
@@ -708,11 +710,26 @@ function TodayCard({
 
   return (
     <GlassLiteCard className="flex h-full flex-col gap-4">
-      <CardHeader
-        title={t('dashboard.today.title')}
-        to="/schedule"
-        linkLabel={t('dashboard.today.openSchedule')}
-      />
+      <div className="edition-today-title">
+        <h2 className="type-h3 text-ink">{t('dashboard.today.title')}</h2>
+        <div className="flex flex-wrap items-center gap-x-4">
+          {overview.tasks.some((task) => !taskDone(task.status)) ? (
+            <Link
+              to="/plan"
+              className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-sm bg-teal-500 px-4 type-button text-ink-on-teal hover:bg-primary-hover"
+            >
+              {t('dashboard.nextStep.planAction')}
+              <Icon name="chevronRight" size={16} />
+            </Link>
+          ) : null}
+          <Link
+            to="/schedule"
+            className="focus-ring inline-flex min-h-11 items-center rounded-xs type-body-sm text-teal-500 hover:underline"
+          >
+            {t('dashboard.today.openSchedule')}
+          </Link>
+        </div>
+      </div>
       <div className="flex flex-col gap-4">
         <TodayTasks
           plan={plan}
@@ -797,8 +814,8 @@ const quickActions: Array<{
     labelKey: 'dashboard.quick.check',
     hintKey: 'dashboard.quick.checkHint',
     to: '/knowledge-check',
-    tileClass: 'bg-warning-100',
-    iconClass: 'text-warning',
+    tileClass: 'bg-bg-raised',
+    iconClass: 'text-ink',
   },
 ]
 
@@ -831,7 +848,7 @@ function QuickActionsCard() {
                 to={action.to}
                 aria-label={t(action.labelKey)}
                 className={cn(
-                  'focus-ring motion-standard flex h-full min-h-24 flex-col justify-between gap-3 rounded-md p-4 type-body-sm text-ink hover:brightness-95',
+                  'edition-quick-action focus-ring motion-standard flex h-full min-h-24 flex-col justify-between gap-3 rounded-md p-4 type-body-sm text-ink hover:brightness-95',
                   action.tileClass,
                 )}
               >
@@ -844,7 +861,7 @@ function QuickActionsCard() {
                 </span>
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="font-medium">{t(action.labelKey)}</span>
-                  <span className="truncate type-caption text-ink">
+                  <span className="type-caption text-ink-2">
                     {t(action.hintKey)}
                   </span>
                 </span>
@@ -1085,7 +1102,7 @@ function StatTile({
   return (
     <Link
       to={ghost && ghostTo ? ghostTo : to}
-      className="glass-lite focus-ring motion-standard flex h-full min-w-0 flex-col gap-3 p-6 hover:border-teal-500"
+      className="edition-stat glass-lite focus-ring motion-standard flex h-full min-w-0 flex-col gap-3 p-6 hover:border-teal-500"
     >
       <span className="flex items-center gap-3">
         <span
@@ -1163,6 +1180,12 @@ function StatsSection({
     )
   }
 
+  const emptyProgress =
+    !summaryLoading &&
+    summary?.learning_streak_days == null &&
+    summary?.weekly_completion == null &&
+    !actual.data?.days?.some((day) => day.planned_minutes || day.reported_actual_minutes)
+
   const streak =
     summary?.learning_streak_days !== null &&
     summary?.learning_streak_days !== undefined
@@ -1237,46 +1260,85 @@ function StatsSection({
       </div>
       <div
         className={cn(
-          'grid gap-4 sm:grid-cols-2',
-          mastery !== null ? 'xl:grid-cols-4' : 'xl:grid-cols-3',
+          'edition-metrics grid gap-4',
+          emptyProgress
+            ? 'sm:grid-cols-2'
+            : mastery !== null
+              ? 'sm:grid-cols-2 xl:grid-cols-4'
+              : 'sm:grid-cols-3',
         )}
       >
-        <StatTile
-          label={t('dashboard.stats.streak')}
-          value={streak}
-          loading={summaryLoading}
-          ghost={!summaryLoading && summary?.learning_streak_days == null}
-          to="/progress"
-          ghostTo="/plan"
-          icon="achievements"
-          iconClass="text-amber-500"
-        >
-          <WeekCells
-            actual={actual}
-            start={start}
-            locale={locale}
-            ghost={!summaryLoading && summary?.learning_streak_days == null}
-          />
-        </StatTile>
-        <StatTile
-          label={t('dashboard.stats.weekly')}
-          value={weekly}
-          loading={summaryLoading}
-          ghost={!summaryLoading && summary?.weekly_completion == null}
-          to="/schedule"
-          ghostTo="/plan"
-          icon="progress"
-          iconClass="text-teal-500"
-        >
-          <Ring
-            value={summary?.weekly_completion ?? 0}
-            label={t('dashboard.stats.weekAria', {
-              value: weekly,
-            })}
-            ghost={!summaryLoading && summary?.weekly_completion == null}
-            inner={weekly}
-          />
-        </StatTile>
+        {emptyProgress ? (
+          <GlassLiteCard className="edition-progress-empty">
+            {stats.status === 'error' ? (
+              <WidgetError
+                message={t('dashboard.stats.summaryError')}
+                onRetry={stats.retry}
+              />
+            ) : (
+              <>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap gap-x-5 gap-y-1 type-body-sm font-medium">
+                    <span>{t('dashboard.stats.streak')} <span>{UNKNOWN}</span></span>
+                    <span>{t('dashboard.stats.weekly')} <span>{UNKNOWN}</span></span>
+                  </div>
+                  <p className="mt-1 type-caption text-ink-2">
+                    {t(stats.status === 'unavailable'
+                      ? 'dashboard.stats.unavailable'
+                      : 'dashboard.stats.ghostAction')}
+                  </p>
+                  <Link
+                    to="/plan"
+                    className="focus-ring inline-flex min-h-11 items-center gap-1 rounded-xs type-body-sm text-teal-500 hover:underline"
+                  >
+                    {t('dashboard.stats.ghostActionLink')}
+                    <Icon name="chevronRight" size={16} />
+                  </Link>
+                </div>
+                <TrajectoryArrow className="edition-progress-arrow" />
+              </>
+            )}
+          </GlassLiteCard>
+        ) : (
+          <>
+            <StatTile
+              label={t('dashboard.stats.streak')}
+              value={streak}
+              loading={summaryLoading}
+              ghost={!summaryLoading && summary?.learning_streak_days == null}
+              to="/progress"
+              ghostTo="/plan"
+              icon="achievements"
+              iconClass="text-ink"
+            >
+              <WeekCells
+                actual={actual}
+                start={start}
+                locale={locale}
+                ghost={!summaryLoading && summary?.learning_streak_days == null}
+              />
+            </StatTile>
+            <StatTile
+              label={t('dashboard.stats.weekly')}
+              value={weekly}
+              loading={summaryLoading}
+              ghost={!summaryLoading && summary?.weekly_completion == null}
+              to="/schedule"
+              ghostTo="/plan"
+              icon="progress"
+              iconClass="text-teal-500"
+            >
+              <Ring
+                value={summary?.weekly_completion ?? 0}
+                label={t('dashboard.stats.weekAria', {
+                  value: weekly,
+                })}
+                ghost={!summaryLoading && summary?.weekly_completion == null}
+                inner={weekly}
+              />
+            </StatTile>
+          </>
+        )}
         <StatTile
           label={t('dashboard.stats.tokens')}
           value={tokensValue}
@@ -1286,7 +1348,7 @@ function StatsSection({
           to="/plans"
           ghostTo="/plans"
           icon="coins"
-          iconClass="text-coin"
+          iconClass="text-teal-500"
         >
           <Ring
             value={tokensRatio}
@@ -1689,15 +1751,30 @@ export function HomePage() {
           },
         ]}
       />
-      <div className={cn('relative z-10 flex flex-col', GRID_GAP)}>
+      <div className={cn('edition-home relative z-10 flex flex-col', GRID_GAP)}>
         <Greeting
           name={name}
           dateLabel={formatLongDate(data.today, locale)}
           summary={summary}
         />
 
-        <div className="grid gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-7">
+        <div className="edition-daily">
+          {boundary(
+            'daily',
+            () => {
+              data.subjects.retry()
+              data.schedule.retry()
+              data.plan.retry()
+            },
+            daily,
+          )}
+        </div>
+
+        <div className="edition-tools">
+          <div>
+            {boundary('quick', () => undefined, <QuickActionsCard />)}
+          </div>
+          <div>
             {boundary(
               'profile',
               () => {
@@ -1712,21 +1789,6 @@ export function HomePage() {
               />,
             )}
           </div>
-          <div className="lg:col-span-5">
-            {boundary('quick', () => undefined, <QuickActionsCard />)}
-          </div>
-        </div>
-
-        <div>
-          {boundary(
-            'daily',
-            () => {
-              data.subjects.retry()
-              data.schedule.retry()
-              data.plan.retry()
-            },
-            daily,
-          )}
         </div>
 
         {boundary(
