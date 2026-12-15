@@ -31,6 +31,7 @@ from .routers import privacy as privacy_router
 from .routers import profile as profile_router
 from .routers import schedule as schedule_router
 from .routers import settings as settings_router
+from .routers import stats as stats_router
 from .routers import storage as storage_router
 from .routers import system_files as system_files_router
 from .routers import usage as usage_router
@@ -176,6 +177,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(profile_router.router)
     app.include_router(profile_router.public_router)
     app.include_router(schedule_router.router)
+    app.include_router(stats_router.router)
     app.include_router(weekly_plan_router.router)
     app.include_router(usage_router.router)
     return app

@@ -132,8 +132,8 @@
 | `BE-12-11-003` | Study plan: месяц/неделя, статусы, pin, отдых, перепланирование | P0 | 13.12 | BE | `BE-12-11-001` | in-progress |
 | `FE-13-11-004` | UI плана: закрепление, done/confirmed, факт, отдых, конфликты | P1 | 13.12 | FE | `BE-12-11-003` | done |
 | `BE-13-11-005` | Knowledge-check и mastery | P0 | 13.12 | BE | storage, plan | review |
-| `FE-14-11-006` | UI проверки знаний и mastery | P0 | 14.12 | FE | `BE-13-11-005` | todo |
-| `BE-13-12-001` | Progress-stats: активность, heatmap, граф | P0 | 13.12 | BE | knowledge, plan, notes | todo |
+| `FE-14-11-006` | UI проверки знаний и mastery | P0 | 14.12 | FE | `BE-13-11-005` | done |
+| `BE-13-12-001` | Progress-stats: активность, heatmap, граф | P0 | 13.12 | BE | knowledge, plan, notes | review |
 | `BE-13-12-002` | Achievements + XP + кошелёк + магазин | P0 | 14.12 | BE | knowledge, plan | todo |
 | `FE-14-12-003` | UI прогресса, достижений и магазина | P0 | 14.12 | FE | `BE-13-12-001/002` | todo |
 | `BE-12-12-003` | Три дисциплины и связность данных (MVP-02) | P1 | 13.12 | BE/QA | curriculum, plan | done |
@@ -151,7 +151,7 @@
 | `QA-13-12-001` | E2E полного демо-сценария | P0 | 13.12 | QA/FE | — | todo |
 | `QA-14-12-005` | Приёмка всех спек и маршрутов, zero placeholders | P0 | 14.12 | QA/PRODUCT | этап 1 | todo |
 | `DOC-13-12-001` | Материалы защиты: трассировка DEF/MVP | P1 | 13.12 | DOC | — | in-progress |
-| `DOC-14-12-002` | Актуализировать README, NAVIGATION и рабочие спеки | P1 | 14.12 | DOC | — | todo |
+| `DOC-14-12-002` | Актуализировать README, NAVIGATION и рабочие спеки | P1 | 14.12 | DOC | — | done |
 
 # 6. Сводная таблица — Этап 2 (15 декабря)
 
@@ -594,31 +594,32 @@
 - [x] Тесты: вопрос без цитаты не публикуется, чужая тема → 404, формула mastery, spacing, повтор не дублирует evidence.
 
 ### FE-14-11-006. UI проверки знаний и mastery
-Статус: todo. Приоритет: P0. Срок: 14.12. Область: FE. Оценка: 8 ч. Спека: `work/pages/knowledge-check.md`.
+Статус: done. Приоритет: P0. Срок: 14.12. Область: FE. Оценка: 8 ч. Спека: `work/pages/knowledge-check.md`.
 
-**Факт.** `/knowledge-check` — `SectionPlaceholderPage`. Мини-проверка доступна из плана, для самостоятельной проверки и просмотра mastery нужен отдельный интерфейс.
+**Факт.** `/knowledge-check` и `/knowledge-check/{sessionId}` реализованы: выбор тем с причинами и предупреждением об отсутствии материала, прохождение всех четырёх форматов, результат с feedback/mastery/evidence, состояния empty/error/unavailable/limit, i18n `ru/en/zh` и тесты. [Отчёт](../reports/sprint-2/FE-14-11-006.md).
 
 **DoD**
-- [ ] Экран выбора темы/сессии: причина (низкий mastery, повторение, задача плана), предупреждение об отсутствии материала.
-- [ ] Прохождение: single/multiple choice, короткий и свободный ответ, прогресс, таймаут/ошибки, сохранение ответов.
-- [ ] Результат: score, covered/missed/misconceptions, mastery до/после, следующее повторение, evidence.
-- [ ] Empty/error/unavailable/limit, честные тексты, i18n `knowledge.*`.
-- [ ] Мобильный режим, клавиатура, `aria`; тесты всех форматов и unavailable.
+- [x] Экран выбора темы/сессии: причина (низкий mastery, повторение, задача плана), предупреждение об отсутствии материала.
+- [x] Прохождение: single/multiple choice, короткий и свободный ответ, прогресс, таймаут/ошибки, сохранение ответов.
+- [x] Результат: score, covered/missed/misconceptions, mastery до/после, следующее повторение, evidence.
+- [x] Empty/error/unavailable/limit, честные тексты, i18n `knowledge.*`.
+- [x] Мобильный режим, клавиатура, `aria`; тесты всех форматов и unavailable.
 
 ## Блок 12. Прогресс, достижения, кошелёк, приёмка
 
 ### BE-13-12-001. Progress-stats: активность, heatmap, граф
-Статус: todo. Приоритет: P0. Срок: 13.12. Область: BE. Оценка: 8 ч. Спека: `work/modules/progress-stats.md`, `work/api/stats.md`.
+Статус: review. Приоритет: P0. Срок: 13.12. Область: BE. Оценка: 8 ч. Спека: `work/modules/progress-stats.md`, `work/api/stats.md`.
 
-**Факт.** Модуля нет; `/progress` — заглушка. Нет `daily_activity`, heatmap, графа, плана/факта и streak.
+**Факт.** Реализованы `/api/v1/stats/*`: summary, mastery, plan-actual, activity, check-trend, note-graph и PUT rest-reports; таблицы `daily_activity`, `daily_activity_event`, `plan_rest_report`, `stats_cache` и миграция `0028_progress_stats` с RLS. `daily_activity` пересобирается идемпотентно из confirmed evidence, план/факт хранит `null` для неотчитанного времени, граф owner-only с broken-link. 7 новых тестов и 279 backend-тестов проходят на SQLite; проверка RLS на PostgreSQL и `docker compose` не выполнена (Docker Engine недоступен). Отчёт: [`reports/sprint-3/README.md`](../reports/sprint-3/README.md#be-13-12-001-progress-stats--активность-heatmap-граф).
 
 **DoD**
-- [ ] `daily_activity` только из confirmed evidence, идемпотентно, unique(user,date).
-- [ ] Периоды week/month/all_time: mastery с coverage, weekly completion, rest self-report, streak, plan vs fact.
-- [ ] Heatmap 52 недели по локальным датам; только подтверждённые учебные действия.
-- [ ] Граф из `note_link`: nodes note/document, edges, broken-link, лимиты узлов/глубины, owner-only.
-- [ ] Server-side SQL, RLS, private no-store cache, лимиты range/graph/budget, корректные empty states.
-- [ ] Тесты: чат не двигает activity, отсутствующий факт = unknown, чужая ссылка скрыта, лимиты.
+- [x] `daily_activity` только из confirmed evidence, идемпотентно, unique(user,date).
+- [x] Периоды week/month/all_time: mastery с coverage, weekly completion, rest self-report, streak, plan vs fact.
+- [x] Heatmap 52 недели по локальным датам; только подтверждённые учебные действия.
+- [x] Граф из `note_link`: nodes note/document, edges, broken-link, лимиты узлов/глубины, owner-only.
+- [x] Server-side SQL, RLS, private no-store cache, лимиты range/graph/budget, корректные empty states.
+- [x] Тесты: чат не двигает activity, отсутствующий факт = unknown, чужая ссылка скрыта, лимиты.
+- [ ] Проверка RLS и миграции на PostgreSQL в Compose (не выполнено: Docker Engine недоступен).
 
 ### BE-13-12-002. Achievements + XP + кошелёк + магазин
 Статус: todo. Приоритет: P0. Срок: 14.12. Область: BE. Оценка: 12 ч. Спека: `work/modules/achievements.md`, `work/modules/coins-wallet.md`.
@@ -721,6 +722,13 @@
 - [x] Экспорт: запрос, статус, повторный пароль, one-time link; удаление: подтверждение, отсрочка, отмена, read-only.
 - [x] Мобильный режим, клавиатура, i18n `settings.*`/`privacy.*`; тесты.
 
+### FE-15-13-007. Настройки в рабочем пространстве
+Статус: in progress. Область: FE. Спека: `work/pages/settings.md`, `work/modules/settings.md`, `work/api/settings.md`.
+
+- Разделы из меню пользователя, адаптивная форма, локализация и клавиатура.
+- Проверить сохранение предпочтений, ошибки и переходы без изменения контрактов.
+- [Отчёт](../reports/sprint-2/FE-14-13-005.md#fe-15-13-007).
+
 ### BE-14-13-006. Ключи провайдеров и cross-border consent
 Статус: todo. Приоритет: P1. Срок: 14.12. Область: BE/SEC. Оценка: 8 ч. Спека: `work/modules/settings.md`, `work/modules/llm-gateway.md`, `work/modules/privacy-consent.md`.
 
@@ -734,6 +742,10 @@
 - [ ] Тесты: маска в ответе, отсутствие plaintext в логах, отзыв блокирует вызов, чужой ключ → 404.
 
 ## Блок 14. Тарифы, админка
+
+### FE-15-14-005: оформление страницы тарифов и перехода из меню аккаунта
+
+**Статус:** in progress. Доработка существующего UI на базе BE-14-14-001; серверный контракт не меняется.
 
 ### BE-14-14-001. Тарифы, `/plans`, plan badge и effective limits
 Статус: review. Приоритет: P1. Срок: 14.12. Область: BE/FE. Оценка: 8 ч. Спека: `work/modules/billing.md`, `work/pages/plans.md`.
@@ -807,13 +819,15 @@
 - [ ] Архитектурная схема, роли, лимиты и обоснование цен из `AN-04-01-002`; отдельная схема ИИ-агента (RAG, tools, safety).
 
 ### DOC-14-12-002. Актуализировать README, NAVIGATION и рабочие спеки
-Статус: todo. Приоритет: P1. Срок: 14.12. Область: DOC. Оценка: 3 ч.
+Статус: done. Приоритет: P1. Срок: 14.12. Область: DOC. Оценка: 3 ч.
 
 **DoD**
-- [ ] README описывает фактический стек (PostgreSQL в production, SQLite только тесты), PWA, SideBar, главную, гайд, хранилище, ИИ-агент, деплой.
-- [ ] `NAVIGATION.md` ссылается на архив `sprint-1/TASKS-ARCHIEVE.md` и новый `TASKS.md`.
-- [ ] `app-shell.md`, `notes.md`, `pages/notes.md`, `pages/chat.md`, `pages/guide.md`, `pages/storage.md`, `pages/home` (если появится) соответствуют реализации.
-- [ ] Обновлены `work/modules/guide.md`, `work/api/guide.md`, `work/pages/guide.md` после `FE-12-05-004`.
+- [x] README описывает фактический стек (PostgreSQL в production, SQLite только тесты), PWA, SideBar, главную, гайд, хранилище, ИИ-агент, деплой.
+- [x] `NAVIGATION.md` ссылается на архив `sprint-1/TASKS-ARCHIEVE.md` и новый `TASKS.md`.
+- [x] `app-shell.md`, `notes.md`, `pages/notes.md`, `pages/chat.md`, `pages/guide.md`, `pages/storage.md`, `pages/home` (если появится) соответствуют реализации.
+- [x] Обновлены `work/modules/guide.md`, `work/api/guide.md`, `work/pages/guide.md` после `FE-12-05-004`.
+
+**Факт.** Корневой README переписан с оглавлением, таблицами, схемой архитектуры, запуском Compose/локально, CI, PWA, деплоем и честными ограничениями; обновлены `frontend/README.md` и `backend/README.md`. В `NAVIGATION.md` добавлена ссылка на архив спринта 1. Сверены с кодом `app-shell`, `notes`, `pages/notes`, `pages/storage`, `modules/guide`, `api/guide`, `pages/guide`; `pages/chat` и `pages/home` проверены и соответствуют реализации. Отчёт: `reports/sprint-2/DOC-14-12-002.md`.
 
 ---
 

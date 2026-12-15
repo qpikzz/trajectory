@@ -88,10 +88,10 @@ export function AuthPageLayout({
       </main>
 
       <footer className="public-studio-frame public-auth-footer">
-        <Link to="/privacy" className="min-h-11 rounded-sm py-3 type-body-sm text-ink-2 hover:underline focus-ring">
+        <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="min-h-11 rounded-sm py-3 type-body-sm text-ink-2 hover:underline focus-ring">
           {t('auth.legal.privacy')}
         </Link>
-        <Link to="/terms" className="min-h-11 rounded-sm py-3 type-body-sm text-ink-2 hover:underline focus-ring">
+        <Link to="/terms" target="_blank" rel="noopener noreferrer" className="min-h-11 rounded-sm py-3 type-body-sm text-ink-2 hover:underline focus-ring">
           {t('auth.legal.terms')}
         </Link>
       </footer>

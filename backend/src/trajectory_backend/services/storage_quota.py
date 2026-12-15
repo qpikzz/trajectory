@@ -18,6 +18,8 @@ async def quota(session, settings, user_id: str, plan: str) -> dict:
         select(func.coalesce(func.sum(DocumentReservation.size_bytes), 0))
         .where(DocumentReservation.user_id == user_id, DocumentReservation.expires_at > utcnow())
     )
+    # PostgreSQL SUM(bigint) returns Decimal, which serializes as a JSON string.
+    used, reserved = int(used), int(reserved)
     return {
         "plan": plan, "limit_bytes": limit, "used_bytes": used, "reserved_bytes": reserved,
         "upload_allowed": used + reserved < limit,

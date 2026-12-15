@@ -162,6 +162,14 @@ export function AppShell({ children }: AppShellProps) {
     }, 0)
   }, [])
 
+  // Account links can navigate via the router instead of the sidebar callback.
+  // Never leave an old drawer trapping focus over the destination.
+  const previousLocation = useRef(location)
+  useEffect(() => {
+    if (mobileOpen && previousLocation.current !== location) closeMobileAfterNavigate()
+    previousLocation.current = location
+  }, [location, mobileOpen, closeMobileAfterNavigate])
+
   const closeMobile = useCallback(() => {
     setMobileOpen(false)
   }, [])
