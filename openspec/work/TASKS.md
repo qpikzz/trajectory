@@ -134,7 +134,7 @@
 | `BE-13-11-005` | Knowledge-check и mastery | P0 | 13.12 | BE | storage, plan | review |
 | `FE-14-11-006` | UI проверки знаний и mastery | P0 | 14.12 | FE | `BE-13-11-005` | done |
 | `BE-13-12-001` | Progress-stats: активность, heatmap, граф | P0 | 13.12 | BE | knowledge, plan, notes | review |
-| `BE-13-12-002` | Achievements + XP + кошелёк + магазин | P0 | 14.12 | BE | knowledge, plan | todo |
+| `BE-13-12-002` | Achievements + XP + кошелёк + магазин | P0 | 14.12 | BE | knowledge, plan | review |
 | `FE-14-12-003` | UI прогресса, достижений и магазина | P0 | 14.12 | FE | `BE-13-12-001/002` | todo |
 | `BE-12-12-003` | Три дисциплины и связность данных (MVP-02) | P1 | 13.12 | BE/QA | curriculum, plan | done |
 | `BE-13-13-001` | Профиль: темы, витрина, публичная ссылка, приватность | P1 | 13.12 | BE | achievements, wallet | todo |
@@ -622,17 +622,17 @@
 - [ ] Проверка RLS и миграции на PostgreSQL в Compose (не выполнено: Docker Engine недоступен).
 
 ### BE-13-12-002. Achievements + XP + кошелёк + магазин
-Статус: todo. Приоритет: P0. Срок: 14.12. Область: BE. Оценка: 12 ч. Спека: `work/modules/achievements.md`, `work/modules/coins-wallet.md`.
+Статус: review. Приоритет: P0. Срок: 14.12. Область: BE. Оценка: 12 ч. Спека: `work/modules/achievements.md`, `work/modules/coins-wallet.md`.
 
-**Факт.** Модулей нет. `Home` показывает 0 coins, магазин/достижения — заглушки. MVP-08 не закрыт.
+**Факт.** Реализованы каталог 5 достижений, evaluator по confirmed evidence, XP append-only и уровни, wallet ledger/account, магазин `theme|background|frame` с покупками и admin adjust. Миграция `0031_achievements_wallet` с RLS. Отчёт: `reports/sprint-2/BE-13-12-002.md`.
 
 **DoD**
-- [ ] Каталог 5 достижений, evaluator только по confirmed evidence, unique `(user, achievement)`, XP append-only, уровни/статусы.
-- [ ] `course_defined`, `first_topic_mastered`, `steady_rhythm`, `no_debts`, `balance`; чат/done/rest не дают наград.
-- [ ] Wallet ledger append-only, balance projection ≥0, `credit_once`, admin correction с evidence/audit.
-- [ ] Shop: каталог theme/background/frame, цена, plan-exclusive, idempotent purchase, `ITEM_ALREADY_OWNED`, нет отрицательного баланса.
-- [ ] RLS, owner-scoping, идемпотентность при replay, атомарная выдача achievement+coins.
-- [ ] Тесты: чат не даёт award, повтор не дублирует, конкурентные покупки, чужие ID, XP.
+- [x] Каталог 5 достижений, evaluator только по confirmed evidence, unique `(user, achievement)`, XP append-only, уровни/статусы.
+- [x] `course_defined`, `first_topic_mastered`, `steady_rhythm`, `no_debts`, `balance`; чат/done/rest не дают наград.
+- [x] Wallet ledger append-only, balance projection ≥0, `credit_once`, admin correction с evidence/audit.
+- [x] Shop: каталог theme/background/frame, цена, plan-exclusive, idempotent purchase, `ITEM_ALREADY_OWNED`, нет отрицательного баланса.
+- [x] RLS, owner-scoping, идемпотентность при replay, атомарная выдача achievement+coins.
+- [x] Тесты: чат не даёт award, повтор не дублирует, конкурентные покупки, чужие ID, XP.
 
 ### FE-14-12-003. UI прогресса, достижений и магазина
 Статус: todo. Приоритет: P0. Срок: 14.12. Область: FE. Оценка: 8 ч. Спека: `work/pages/progress.md`, `work/pages/achievements.md`, `work/pages/shop.md`.

@@ -17,6 +17,7 @@ from .db import create_engine, create_sessionmaker, init_models
 from .errors import ApiError
 from .llm_gateway import GigaChatProvider, LLMGateway, ModelRegistry
 from .llm_gateway.usage import TokenUsage
+from .routers import achievements as achievements_router
 from .routers import auth as auth_router
 from .routers import billing as billing_router
 from .routers import chats as chats_router
@@ -35,13 +36,16 @@ from .routers import stats as stats_router
 from .routers import storage as storage_router
 from .routers import system_files as system_files_router
 from .routers import usage as usage_router
+from .routers import wallet as wallet_router
 from .routers import weekly_plan as weekly_plan_router
 from .services.accounts import password_hasher
+from .services.achievements import seed_achievements
 from .services.documents import maintain_documents
 from .services.exports import maintain_exports
 from .services.mail import create_mail_sender
 from .services.onboarding_seed import seed_onboarding
 from .services.profile import seed_profile_catalogs
+from .services.wallet import seed_shop_catalog
 from .services.privacy_deletion import maintain_deletions
 from .services.verification import maintain_auth
 
@@ -63,6 +67,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async with sessionmaker.begin() as session:
             await seed_onboarding(session)
             await seed_profile_catalogs(session)
+            await seed_achievements(session, settings)
+            await seed_shop_catalog(session, settings)
         maintenance = asyncio.create_task(maintain_documents(sessionmaker, settings.storage_document_root))
         auth_maintenance = asyncio.create_task(maintain_auth(sessionmaker, settings))
         export_maintenance = asyncio.create_task(maintain_exports(sessionmaker, settings))
@@ -167,6 +173,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(system_files_router.router)
     app.include_router(documents_router.router)
     app.include_router(exports_router.router)
+    app.include_router(achievements_router.router)
     app.include_router(guide_router.router)
     app.include_router(knowledge_router.router)
     app.include_router(notes_router.router)
@@ -180,6 +187,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(stats_router.router)
     app.include_router(weekly_plan_router.router)
     app.include_router(usage_router.router)
+    app.include_router(wallet_router.router)
     return app
 
 

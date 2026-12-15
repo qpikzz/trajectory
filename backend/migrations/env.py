@@ -4,6 +4,13 @@ import asyncio
 
 from alembic import context
 
+from trajectory_backend.achievement_models import (
+    AchievementAward,
+    AchievementDefinition,
+    AchievementProfile,
+    AchievementRevokeAudit,
+    ExperienceLedger,
+)
 from trajectory_backend.auth_models import (
     AgeVerificationToken,
     AdminBootstrapMarker,
@@ -47,6 +54,14 @@ from trajectory_backend.schedule_models import Deadline, SchedulePattern, Semest
 from trajectory_backend.settings_models import ConsentDecision, EmailChangeChallenge, UserSettings
 from trajectory_backend.storage_models import DocumentChunk, StorageExport, StorageExportLink, SystemFile
 from trajectory_backend.usage_models import Usage, UsagePreference
+from trajectory_backend.wallet_models import (
+    OwnedItem,
+    ShopItem,
+    ShopPurchase,
+    WalletAccount,
+    WalletAdminAudit,
+    WalletEntry,
+)
 from trajectory_backend.weekly_plan_model import WeeklyPlan
 from trajectory_backend.onboarding_models import (
     InterestArea,
@@ -87,6 +102,11 @@ MIGRATED_TABLES = AUTH_TABLES | ONBOARDING_TABLES | {model.__tablename__ for mod
     SubjectMotivationCard.__tablename__, Topic.__tablename__,
     ProfileTheme.__tablename__, ProfileBackground.__tablename__, ProfileFrame.__tablename__,
     ProfileAvatar.__tablename__, ProfileShowcase.__tablename__, UsernameHistory.__tablename__,
+    AchievementDefinition.__tablename__, AchievementAward.__tablename__,
+    ExperienceLedger.__tablename__, AchievementProfile.__tablename__,
+    AchievementRevokeAudit.__tablename__,
+    WalletEntry.__tablename__, WalletAccount.__tablename__, ShopItem.__tablename__,
+    OwnedItem.__tablename__, WalletAdminAudit.__tablename__, ShopPurchase.__tablename__,
 }
 
 
