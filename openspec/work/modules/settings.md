@@ -86,6 +86,11 @@
 
 - `auth`: `list_sessions(user_id)`, `revoke_session(user_id, session_id)`, `start_email_change(user_id, current_password)`, `confirm_email_change(user_id, challenge_id, old_code, new_code)`.
 - `llm-gateway`: интерфейс управления provider keys и usage.
+
+### Реализация BE-14-13-006
+
+- API ключей: `GET/POST /api/v1/settings/llm-keys`, `POST/DELETE /api/v1/settings/llm-keys/{provider}`; plaintext не возвращается, только `last4`, `key_version`, `status`, `created_at`.
+- Мутации требуют CSRF, rate limit `RATE_LLM_KEY`; сохранение проверяет consent и выполняет verify-запрос к провайдеру.
 - `study-base`: `get_quota(user_id)` и асинхронный экспорт.
 - `privacy-consent`: список, принятие и отзыв версионированных согласий.
 - `goals-onboarding`: `get_user_preferences(user_id) -> {tone, study_time}` и `update_user_preferences(user_id, fields) -> Preferences`; единственный владелец сохранённых значений и cooldown полного перепрохождения.

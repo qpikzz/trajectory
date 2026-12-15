@@ -192,6 +192,13 @@ Premium из аналитики соответствует существующ�
 Заготовка `apply_penalty` не списывает токены. Собственные ключи и штрафы остаются
 в задачах соответствующих блоков.
 
+### Реализация BE-14-13-006
+
+- `llm_provider_key` и `llm_provider_dek`: API-ключ шифруется AES-256-GCM случайным per-user DEK, DEK обёрнут KEK из `LLM_KEY_KEK` (в dev допустим вывод из `AUTH_HMAC_KEY`, в production KEK обязателен).
+- Consent проверяется server-side до сохранения и до использования ключа: `ai_provider_processing` и отдельный `cross_border_transfer` для `openrouter|claude` с текущей версией и scope; отзыв cross-border consent удаляет ключ.
+- `services.provider_keys.provider_for_user` — серверный выбор пользовательского ключа; системный ключ при ошибке/отсутствии собственного не подставляется (`LLM_KEY_REQUIRED`).
+- Ошибки проверки: `400/401/403` → `PROVIDER_KEY_INVALID`, `429` → `RATE_LIMITED`, сеть/5xx → `LLM_PROVIDER_UNAVAILABLE`.
+
 ### Реализация BE-11-08-002 (embeddings и RAG)
 
 - `LLMGateway.embed(text, purpose="indexing", user_id=...)` вызывает провайдера через
