@@ -9,7 +9,9 @@ import knowledgeEn from '../locales/en/knowledge.json'
 import dashboardEn from '../locales/en/dashboard.json'
 import onboardingEn from '../locales/en/onboarding.json'
 import planEn from '../locales/en/plan.json'
+import privacyEn from '../locales/en/privacy.json'
 import profileEn from '../locales/en/profile.json'
+import settingsEn from '../locales/en/settings.json'
 import scheduleEn from '../locales/en/schedule.json'
 import storageEn from '../locales/en/storage.json'
 import weeklyPlanEn from '../locales/en/weekly-plan.json'
@@ -23,7 +25,9 @@ import knowledgeRu from '../locales/ru/knowledge.json'
 import dashboardRu from '../locales/ru/dashboard.json'
 import onboardingRu from '../locales/ru/onboarding.json'
 import planRu from '../locales/ru/plan.json'
+import privacyRu from '../locales/ru/privacy.json'
 import profileRu from '../locales/ru/profile.json'
+import settingsRu from '../locales/ru/settings.json'
 import scheduleRu from '../locales/ru/schedule.json'
 import storageRu from '../locales/ru/storage.json'
 import weeklyPlanRu from '../locales/ru/weekly-plan.json'
@@ -37,7 +41,9 @@ import knowledgeZh from '../locales/zh/knowledge.json'
 import dashboardZh from '../locales/zh/dashboard.json'
 import onboardingZh from '../locales/zh/onboarding.json'
 import planZh from '../locales/zh/plan.json'
+import privacyZh from '../locales/zh/privacy.json'
 import profileZh from '../locales/zh/profile.json'
+import settingsZh from '../locales/zh/settings.json'
 import scheduleZh from '../locales/zh/schedule.json'
 import notesEn from '../locales/en/notes.json'
 import notesRu from '../locales/ru/notes.json'
@@ -58,10 +64,12 @@ export const catalogs = {
     catalog: catalogRu,
     onboarding: onboardingRu,
     plan: planRu,
+    privacy: privacyRu,
     profile: profileRu,
     notes: notesRu,
     storage: storageRu,
     chat: chatRu,
+    settings: settingsRu,
     schedule: scheduleRu,
     weeklyPlan: weeklyPlanRu,
   },
@@ -75,10 +83,12 @@ export const catalogs = {
     catalog: catalogEn,
     onboarding: onboardingEn,
     plan: planEn,
+    privacy: privacyEn,
     profile: profileEn,
     notes: notesEn,
     storage: storageEn,
     chat: chatEn,
+    settings: settingsEn,
     schedule: scheduleEn,
     weeklyPlan: weeklyPlanEn,
   },
@@ -92,10 +102,12 @@ export const catalogs = {
     catalog: catalogZh,
     onboarding: onboardingZh,
     plan: planZh,
+    privacy: privacyZh,
     profile: profileZh,
     notes: notesZh,
     storage: storageZh,
     chat: chatZh,
+    settings: settingsZh,
     schedule: scheduleZh,
     weeklyPlan: weeklyPlanZh,
   },
