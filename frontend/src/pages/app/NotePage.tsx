@@ -291,6 +291,9 @@ function NoteDocument({ initialNote, reload, onDirty, onTitle, openTab, revision
 
   return (
     <section className="mx-auto max-w-reading space-y-4">
+      <Button variant="ghost" size="sm" onClick={() => openTab('/notes')}>
+        <Icon name="graph" size={16} />{t('notes.graph.title')}
+      </Button>
       <h1 className="type-h1">
         <input
           value={title}

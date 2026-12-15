@@ -21,6 +21,7 @@ from ..errors import ApiError
 from ..models import new_id, utcnow
 from .auth_rate import attempt_state, auth_digest, fail_attempt, subject_ip
 from .consents import registration_documents_available
+from .starter_notes import create_starter_notes
 from .verification import EMAIL, MailJob, code_mail, create_challenge, send_budget
 from .auth_validation import (
     auth_error,
@@ -153,6 +154,8 @@ async def register_account(
             Consent(user_id=user_id, consent_type=kind, document_version=version)
             for kind, version in consents.items()
         )
+        language = request.headers.get("accept-language", "ru")[:2].lower()
+        await create_starter_notes(session, settings, user_id, language)
         job = None
         if not immediate:
             _, code = create_challenge(session, settings, EMAIL, user_id, challenge)

@@ -313,6 +313,16 @@ def seed_graph(client, user_id: str) -> dict[str, str]:
     return {"source": "note-src", "target": "note-dst", "document": "doc-node"}
 
 
+def test_graph_includes_unlinked_notes_only_for_their_owner(client, auth_a, auth_b, csrf_headers):
+    response = client.post("/api/v1/notes", cookies=auth_a, headers=csrf_headers,
+                           json={"title": "Standalone", "markdown": ""})
+    assert response.status_code == 201
+    graph = client.get(STATS + "/note-graph", cookies=auth_a).json()
+    assert graph["edges"] == []
+    assert [node["id"] for node in graph["nodes"]] == [response.json()["id"]]
+    assert client.get(STATS + "/note-graph", cookies=auth_b).json()["nodes"] == []
+
+
 def test_note_graph_is_owner_scoped_and_marks_broken_links(client, auth_a, auth_b):
     ids = seed_graph(client, USER_A)
 
