@@ -12,6 +12,13 @@
 - Ответ `200`: `{document_type,version,locale,effective_at,content_markdown,content_hash}`. Только опубликованный immutable document, предоставленный командой.
 - Ошибки: `404 DOCUMENT_VERSION_NOT_FOUND`, `422 VALIDATION_ERROR`.
 
+Документы публикуются оператором через `PRIVACY_DOCUMENTS_DIR`. Для примера версия `v0.1` политики хранится в `privacy_policy/_/v0.1/`, со следующими файлами.
+
+- `metadata.json` с полем `effective_at` в ISO 8601 с часовым поясом.
+- `ru.md`, `en.md`, `zh.md` для доступных переводов.
+
+Для `cross_border_transfer` вместо `_` используется `openrouter` или `claude`, а текущие версии задаются JSON-объектом `PRIVACY_CROSS_BORDER_VERSIONS`. Для AI используется `AUTH_AI_PROVIDER_DOCUMENT_VERSION`, для политики — `PRIVACY_POLICY_DOCUMENT_VERSION`, для условий и обработки данных — существующие настройки auth. Версии с будущей датой и `demo-draft` закрыты. Содержимое опубликованной версии хранится под неизменным путём и обновляется выпуском новой версии.
+
 ## GET /api/v1/privacy/consents
 
 - Доступ: auth; лимит `RATE_PRIVACY_READ`.

@@ -245,6 +245,32 @@ function NoteDocument({ initialNote, reload, onDirty, onTitle, openTab, revision
       currentTitle.current = trimmed
       setTitle(trimmed)
     }
+    void saveTitleNow()
+  }
+
+  async function saveTitleNow() {
+    const next = title.trim()
+    if (!next || next === saved.title || saving || failure) return
+    setSaving(true)
+    try {
+      const result = await updateNote(saved.id, saved.etag, { title: next })
+      if (!alive.current) return
+      setSaved({ ...result })
+      setTitle(result.title)
+      updateDirty.current(
+        initialNote.id,
+        currentDraft.current !== result.markdown || currentTitle.current.trim() !== result.title,
+      )
+      onTreeChanged()
+    } catch (error) {
+      if (!alive.current) return
+      setFailure({
+        key: storageErrorKey(error),
+        conflict: error instanceof ApiError && error.code === 'NOTE_VERSION_CONFLICT',
+      })
+    } finally {
+      if (alive.current) setSaving(false)
+    }
   }
 
   function copyDraft() {
@@ -261,7 +287,7 @@ function NoteDocument({ initialNote, reload, onDirty, onTitle, openTab, revision
     openTab(link.target_type === 'note' ? notePath(link.target_id) : '/storage')
   }
 
-  const titleLabel = t('notes.title')
+  const titleLabel = t('storage.name')
 
   return (
     <section className="mx-auto max-w-reading space-y-4">
@@ -270,6 +296,9 @@ function NoteDocument({ initialNote, reload, onDirty, onTitle, openTab, revision
           value={title}
           maxLength={NOTE_TITLE_MAX_CHARS}
           aria-label={titleLabel}
+          onFocus={(event) => {
+            if (event.currentTarget.value === t('storage.untitled')) event.currentTarget.select()
+          }}
           onChange={(event) => handleTitle(event.target.value)}
           onBlur={handleTitleBlur}
           onKeyDown={(event) => {

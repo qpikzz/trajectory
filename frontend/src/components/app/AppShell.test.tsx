@@ -149,7 +149,7 @@ describe('AppShell', () => {
     )
 
     expect(
-      await screen.findByRole('heading', { name: 'Расписание' }),
+      await screen.findByRole('heading', { name: 'План учёбы' }),
     ).toBeInTheDocument()
     await waitFor(() => {
       expect(openTabs().map((item) => item.textContent)).toEqual(

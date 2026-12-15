@@ -160,9 +160,9 @@ describe('note editor', () => {
     const calls = mockNotes()
     renderWithProviders(<RouteView />, { initialPath: '/notes/' + noteId, locale: 'en' })
 
-    const title = await screen.findByRole('textbox', { name: 'Note title' }, { timeout: 10_000 })
-    expect(title).toHaveValue('Lecture notes')
-    expect(title).toHaveAttribute('maxlength', '200')
+    const input = await screen.findByRole('textbox', { name: 'Name' }, { timeout: 10_000 })
+    expect(input).toHaveValue('Lecture notes')
+    expect(input).toHaveAttribute('maxlength', '200')
 
     await waitFor(() => {
       const resolve = calls.find((call) => call.path === `/api/v1/notes/${noteId}/links/resolve`)
@@ -186,8 +186,8 @@ describe('note editor', () => {
     const backlinkRequests = () => calls.filter((call) => call.path === `/api/v1/notes/${noteId}/backlinks`).length
     const backlinksBefore = backlinkRequests()
 
-    fireEvent.change(title, { target: { value: 'Renamed note' } })
-    fireEvent.blur(title)
+    fireEvent.change(input, { target: { value: 'Renamed note' } })
+    fireEvent.blur(input)
 
     await waitFor(() => {
       const save = calls.find((call) => call.method === 'PUT' && call.path === `/api/v1/notes/${noteId}`)
@@ -244,7 +244,7 @@ describe('note editor', () => {
     const calls = mockNotes()
     renderWithProviders(<RouteView />, { initialPath: '/notes/' + noteId, locale: 'en' })
 
-    await screen.findByRole('textbox', { name: 'Note title' }, { timeout: 10_000 })
+    await screen.findByRole('textbox', { name: 'Name' }, { timeout: 10_000 })
     expect(await screen.findByText('Version 1', {}, { timeout: 4000 })).toBeVisible()
     expect(await screen.findByText('Current')).toBeVisible()
 
@@ -267,7 +267,7 @@ describe('note editor', () => {
     const calls = mockNotes()
     renderWithProviders(<RouteView />, { initialPath: '/notes/' + noteId, locale: 'en' })
 
-    await screen.findByRole('textbox', { name: 'Note title' }, { timeout: 10_000 })
+    await screen.findByRole('textbox', { name: 'Name' }, { timeout: 10_000 })
     fireEvent.click(screen.getByRole('button', { name: 'Open the note list' }))
     const search = await screen.findByRole('searchbox', { name: 'Search notes' })
     fireEvent.change(search, { target: { value: 'Ta' } })

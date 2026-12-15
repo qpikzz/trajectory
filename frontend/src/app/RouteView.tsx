@@ -13,7 +13,7 @@ import { RegisterPage } from '../pages/auth/RegisterPage'
 import { TwoFactorPage } from '../pages/auth/TwoFactorPage'
 import { VerifyEmailPage } from '../pages/auth/VerifyEmailPage'
 import { OnboardingPage } from '../pages/onboarding/OnboardingPage'
-import { WeeklyPlanPage } from '../pages/plan/WeeklyPlanPage'
+import { PlanPage } from '../pages/plan/PlanPage'
 import { ProfilePage } from '../pages/profile/ProfilePage'
 import { SchedulePage } from '../pages/schedule/SchedulePage'
 import { SubjectsPage } from '../pages/schedule/SubjectsPage'
@@ -35,7 +35,7 @@ function RouteContent({ route }: { route: RouteDefinition }) {
   if (route.access === 'auth' && route.id !== 'onboarding') {
     return (
       <AppShell>
-        {({ openTab, refreshNotes }) => route.id === 'home' ? (
+        {({ openTab, refreshNotes, storageRevision }) => route.id === 'home' ? (
           <HomePage />
         ) : route.id === 'chat' ? (
           <ChatPage />
@@ -44,11 +44,11 @@ function RouteContent({ route }: { route: RouteDefinition }) {
         ) : route.id === 'subjects' ? (
           <SubjectsPage />
         ) : route.id === 'plan' ? (
-          <WeeklyPlanPage />
+          <PlanPage />
         ) : route.id === 'schedule' ? (
           <SchedulePage />
         ) : route.id === 'storage' || (route.id === 'notes' && !noteIdFromPath(location.pathname)) ? (
-          <StoragePage key={route.id} notesOnly={route.id === 'notes'} openTab={openTab} onChange={refreshNotes} />
+          <StoragePage key={route.id} notesOnly={route.id === 'notes'} externalRevision={storageRevision} openTab={openTab} onChange={refreshNotes} />
         ) : route.id === 'notes' ? (
           null
         ) : (

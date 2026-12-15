@@ -46,3 +46,14 @@ Config: `RATE_PLAN_READ`, `RATE_PLAN_GENERATE`, `RATE_PLAN_WRITE`, `PLAN_MAX_HOR
 ## Трассировка
 
 `work/modules/study-plan.md`, `knowledge-check.md`, `schedule.md`, `agent-tools.md`; `CRITERIA.md` MVP-02, MVP-03, MVP-05, MVP-06, MVP-11.
+
+### Реализация BE-12-11-003
+
+- `study_plan`, `plan_week_budget`, `plan_task`, `plan_task_version`; задачи материализуются
+  при подтверждении недельного proposal.
+- `GET /plan?view=month` агрегирует задачи и недельные бюджеты за диапазон.
+- `PATCH /tasks/{id}`, `POST /tasks/{id}/complete`, `POST /tasks/{id}/rollback`,
+  `POST /plan/review`; ETag `"<task_id>:<version>"`.
+- Ручные правки проверяют H01–H04; `done` не ставит `confirmed`.
+- Мини-проверка и `confirmed` ждут knowledge-check; API возвращает
+  `409 PLAN_MASTERY_CHECK_REQUIRED`.

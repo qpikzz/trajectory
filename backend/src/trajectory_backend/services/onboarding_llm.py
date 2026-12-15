@@ -10,7 +10,7 @@ from decimal import Decimal
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import SQLAlchemyError
 
-from ..auth_models import AuthRateCounter, Consent, User
+from ..auth_models import AuthRateCounter, User
 from ..db import insert_with_conflict_handling, set_database_owner
 from ..errors import ApiError, not_found, validation_error
 from ..llm_gateway import LLMConfigurationError, LLMGatewayError, ModelRegistry
@@ -19,7 +19,9 @@ from ..onboarding_llm_models import LLMCache, OnboardingClarification, Onboardin
 from ..onboarding_models import InterestArea, OnboardingAnswers, OnboardingProgress, StudentProfile
 from ..onboarding_schemas import ClassificationResult, ClarificationResult, GoalSuggestionsResult
 from . import onboarding
+from .system_files import sync_onboarding_files
 from .auth_rate import auth_digest
+from .consents import has_active_consent
 from .documents import lock_owner
 
 logger = logging.getLogger(__name__)
@@ -101,10 +103,11 @@ class OnboardingLLM:
     async def model(self, session) -> tuple[str, str] | None:
         if self.gateway is None or not self.settings.auth_ai_provider_document_version:
             return None
-        plan = await session.scalar(select(User.plan).join(Consent, Consent.user_id == User.id).where(
-            User.id == self.owner, Consent.consent_type == "ai_provider_processing",
-            Consent.document_version == self.settings.auth_ai_provider_document_version,
-        ))
+        if not await has_active_consent(
+            session, self.owner, "ai_provider_processing", self.settings.auth_ai_provider_document_version,
+        ):
+            return None
+        plan = await session.scalar(select(User.plan).where(User.id == self.owner))
         if plan is not None:
             try:
                 return plan, ModelRegistry(self.settings).model_for(plan)
@@ -398,6 +401,8 @@ async def update_classification(llm: OnboardingLLM, *, after_login: bool = False
             current, latest = await input_for_attempt(session, llm.owner)
             if current.status == "completed" and current.attempt == attempt and latest.updated_at == change:
                 await persist_classification(session, llm.owner, utcnow(), result)
+                await session.flush()
+                await sync_onboarding_files(session, llm.owner, llm.settings.app_default_locale)
                 await session.commit()
     except (ApiError, SQLAlchemyError):
         logger.info("onboarding.llm_fallback", extra={"onboarding_task": "classification"})

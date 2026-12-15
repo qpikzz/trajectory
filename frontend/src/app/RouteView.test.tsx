@@ -149,8 +149,8 @@ describe('RouteView', () => {
       await user.click(within(main).getByRole('button', { name: 'Открыть' }))
       expect(await within(main).findByText('Папка пуста')).toBeInTheDocument()
       await user.upload(within(main).getByLabelText('Загрузить файл'), new File(['# Topic'], 'lecture.md', { type: 'text/markdown' }))
-      expect(await within(main).findByText('lecture.md')).toBeInTheDocument()
-      expect(within(main).getByText('Извлекается текст')).toBeInTheDocument()
+      expect((await within(main).findAllByText('lecture.md')).length).toBeGreaterThan(0)
+      expect(within(main).getAllByText('Извлекается текст').length).toBeGreaterThan(0)
     } finally {
       clearCsrfToken()
       fetches.mockRestore()

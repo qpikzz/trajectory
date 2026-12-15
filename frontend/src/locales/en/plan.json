@@ -1,0 +1,173 @@
+{
+  "title": "Study plan",
+  "subtitle": "Month and week, pinning, actual time and rest.",
+  "view": {
+    "week": "Week",
+    "month": "Month"
+  },
+  "today": "Today",
+  "date": "Date",
+  "actions": "actions",
+  "sourceLabel": "Source",
+  "prev": "Previous period",
+  "next": "Next period",
+  "generate": "Generate plan",
+  "regenerate": "Rebuild week",
+  "generating": "Building the plan…",
+  "openSchedule": "Schedule",
+  "loading": "Loading the plan…",
+  "minutes": "{value} min",
+  "estimated": "Planned: {value} min",
+  "actual": "Actual: {value} min",
+  "due": "due {value}",
+  "untitled": "Task",
+  "topic": "Topic: {id}",
+  "pinned": "Pinned",
+  "pinnedProtection": "The system and the assistant will not move a pinned task.",
+  "overdue": "Overdue",
+  "source": {
+    "system": "System",
+    "agent": "Assistant",
+    "user": "User"
+  },
+  "kind": {
+    "study": "Study",
+    "practice": "Practice",
+    "review": "Review",
+    "check": "Check",
+    "rest": "Rest"
+  },
+  "status": {
+    "todo": "To do",
+    "done": "Done",
+    "confirmed": "Confirmed",
+    "skipped": "Skipped",
+    "moved": "Moved"
+  },
+  "action": {
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "done": "Mark done",
+    "skip": "Skip",
+    "move": "Move",
+    "actual": "Actual minutes",
+    "rollback": "Undo AI edit",
+    "restDone": "Mark rest"
+  },
+  "actionsFor": "Actions: {title}",
+  "move": {
+    "title": "Move task",
+    "start": "New start",
+    "submit": "Move",
+    "cancel": "Cancel",
+    "duration": "Duration stays the same: {value} min."
+  },
+  "actualDialog": {
+    "title": "Actual minutes",
+    "label": "Minutes spent",
+    "submit": "Save",
+    "cancel": "Cancel"
+  },
+  "empty": {
+    "title": "No plan yet",
+    "description": "Generate a week: tasks will appear on the calendar, and anything that does not fit will go to the backlog."
+  },
+  "week": {
+    "empty": "No tasks for this week.",
+    "capacity": "Up to {value} min per day · breaks from {pause} min",
+    "total": "Total: {value} min",
+    "dayTotal": "{value} min",
+    "dayEmpty": "No tasks"
+  },
+  "month": {
+    "budget": "Week budget",
+    "noBudget": "No budget calculated",
+    "total": "Total: {value} min",
+    "empty": "No tasks for this month."
+  },
+  "rest": {
+    "title": "Rest windows",
+    "window": "{start}–{end}",
+    "none": "Rest windows appear after the plan is generated."
+  },
+  "backlog": {
+    "title": "Backlog and conflicts",
+    "empty": "Every task fits into the available slots.",
+    "pinnedNote": "Pinned tasks keep their place.",
+    "overCapacity": "There is not enough free time before the deadline.",
+    "unknown": "No reason provided.",
+    "hint": "Reduce the workload, move a deadline or free a schedule slot.",
+    "capacity": "Daily limit: {value} min",
+    "lightDay": "Light day up to {value} min"
+  },
+  "proposal": {
+    "title": "Replanning draft",
+    "changes": "Added: {added} · updated: {updated} · removed: {removed}",
+    "added": "New tasks",
+    "updated": "Updated tasks",
+    "removed": "Removed tasks",
+    "removedItem": "Task {id}",
+    "unscheduled": "Did not fit",
+    "confirm": "Confirm",
+    "reject": "Reject",
+    "warnings": "Warnings",
+    "none": "No changes.",
+    "overCapacity": "PLAN_OVER_CAPACITY: some tasks moved to the backlog.",
+    "llmFallback": "PLAN_LLM_UNAVAILABLE: a deterministic plan was used."
+  },
+  "notice": {
+    "pinned": "Task pinned.",
+    "unpinned": "Task unpinned.",
+    "skipped": "Task skipped.",
+    "moved": "Task moved.",
+    "actual": "Actual minutes saved.",
+    "done": "Task marked done.",
+    "doneConfirmed": "Task confirmed.",
+    "doneNeedsCheck": "Task done. The mini-check is unavailable, so it is not confirmed.",
+    "rest": "Rest marked.",
+    "rolledBack": "The assistant edit was undone.",
+    "generated": "Draft is ready.",
+    "confirmed": "Plan saved.",
+    "rejected": "Draft rejected."
+  },
+  "error": {
+    "generic": "The action could not be completed.",
+    "studyTimeRequired": "Add your available study time in the profile.",
+    "subjectRequired": "Add at least one subject.",
+    "semesterRequired": "Create a semester that covers this week.",
+    "stale": "The plan or schedule changed. Refresh and try again.",
+    "constraint": "The plan cannot be saved: rule {rule}.",
+    "pinned": "A pinned task cannot be moved by this action.",
+    "masteryCheck": "Complete the mini-check first.",
+    "generationFailed": "The plan could not be built. Try again.",
+    "knowledgeSource": "No grounded material is available for the mini-check.",
+    "miniCheckUnavailable": "The mini-check is unavailable. The task stays done without confirmation.",
+    "rateLimited": "Too many requests. Wait a moment.",
+    "notFound": "Task not found.",
+    "validation": "Check the field values."
+  },
+  "retry": "Retry",
+  "miniCheck": {
+    "title": "Mini-check",
+    "description": "Answer {count} questions to confirm the topic.",
+    "loading": "Preparing questions…",
+    "unavailable": "The mini-check is unavailable: knowledge-check has no session for this topic yet. The task stays done but not confirmed.",
+    "noQuestions": "No questions found.",
+    "question": "Question {index}",
+    "source": "Source",
+    "answerPlaceholder": "Short answer",
+    "explanationPlaceholder": "Explanation",
+    "chooseOne": "Choose one option",
+    "chooseMany": "Choose all that apply",
+    "submit": "Check",
+    "submitting": "Checking…",
+    "result": "Result",
+    "score": "Score: {value}%",
+    "mastered": "Topic confirmed.",
+    "notMastered": "Below the threshold; the task is not confirmed.",
+    "confirmed": "Task confirmed.",
+    "notConfirmed": "The task stays done without confirmation.",
+    "close": "Close",
+    "error": "The check could not be loaded."
+  }
+}

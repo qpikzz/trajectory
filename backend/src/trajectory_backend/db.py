@@ -77,14 +77,18 @@ async def init_models(engine: AsyncEngine) -> None:
         return
 
     from . import auth_models  # noqa: F401
+    from . import agent_models  # noqa: F401
     from . import chat_models  # noqa: F401
     from . import document_models  # noqa: F401
+    from . import guide_models  # noqa: F401
     from . import mail_models  # noqa: F401
     from . import models  # noqa: F401
     from . import onboarding_models  # noqa: F401
     from . import onboarding_llm_models  # noqa: F401
+    from . import plan_models  # noqa: F401
     from . import profile_models  # noqa: F401
     from . import schedule_models  # noqa: F401
+    from . import storage_models  # noqa: F401
     from . import usage_models  # noqa: F401
     from . import weekly_plan_model  # noqa: F401
 

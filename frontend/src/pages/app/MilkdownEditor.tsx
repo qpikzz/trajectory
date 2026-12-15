@@ -77,7 +77,7 @@ const toolbarActions: ToolbarAction[] = [
   {
     id: 'code',
     labelKey: 'notes.toolbar.code',
-    icon: 'code',
+    icon: 'inlineCode',
     run: (editor) => editor.action(callCommand(toggleInlineCodeCommand.key)),
   },
   {
