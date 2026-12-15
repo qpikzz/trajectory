@@ -144,6 +144,7 @@ export const routeDefinitions: RouteDefinition[] = [
     access: 'auth',
     onboardingRequired: true,
     nav: false,
+    prefix: true,
   },
   {
     id: 'achievements',
