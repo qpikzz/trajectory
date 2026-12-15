@@ -17,6 +17,7 @@ import { PlanPage } from '../pages/plan/PlanPage'
 import { ProfilePage } from '../pages/profile/ProfilePage'
 import { SchedulePage } from '../pages/schedule/SchedulePage'
 import { SubjectsPage } from '../pages/schedule/SubjectsPage'
+import { CancellationLink, DeletionGuard } from '../pages/settings/Deletion'
 import { StoragePage } from '../pages/storage/StoragePage'
 import { UiKitPage } from '../pages/dev/UiKitPage'
 import { ForbiddenPage, NotFoundPage } from '../pages/errors/ErrorPages'
@@ -28,16 +29,20 @@ import {
   type RouteDefinition,
 } from './route-policy'
 
+const SettingsPage = lazy(() => import('../pages/settings/SettingsPage'))
 const LegalDocumentPage = lazy(() => import('../pages/auth/LegalDocumentPage'))
 
 function RouteContent({ route }: { route: RouteDefinition }) {
   const { location } = useRouter()
+  const settings = route.id === 'settings' || route.id.startsWith('settings-')
   if (route.access === 'auth' && route.id !== 'onboarding') {
     return (
       <AppShell>
         {({ openTab, refreshNotes, storageRevision }) => route.id === 'home' ? (
           <HomePage />
-        ) : route.id === 'guide' || route.id === 'settings' ? (
+        ) : settings ? (
+          <Suspense fallback={<AppLoading />}><SettingsPage /></Suspense>
+        ) : route.id === 'guide' ? (
           null
         ) : route.id === 'chat' ? (
           <ChatPage />
@@ -109,6 +114,9 @@ export function RouteView() {
     return <UiKitPage />
   }
 
+  const token = location.pathname === '/settings/delete' && new URLSearchParams(location.search).get('cancel_token')
+  if (token) return <CancellationLink token={token} />
+
   switch (decision.kind) {
     case 'loading':
       return <AppLoading />
@@ -119,6 +127,10 @@ export function RouteView() {
     case 'not-found':
       return <NotFoundPage />
     case 'render':
-      return <RouteContent route={decision.route} />
+      return decision.route.access === 'auth' ? (
+        <DeletionGuard key={auth.user?.id} settings={location.pathname.startsWith('/settings')}>
+          <RouteContent route={decision.route} />
+        </DeletionGuard>
+      ) : <RouteContent route={decision.route} />
   }
 }

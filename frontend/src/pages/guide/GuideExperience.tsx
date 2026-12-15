@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Button, Card, Modal, ProgressBar } from '../../components/ui'
+import { Button, Modal, ProgressBar } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
 import { ApiError } from '../../lib/api'
 import { getGuide, guideEvidenceChanged, writeGuide, type GuideState, type GuideStepId } from './guide-api'
@@ -275,13 +275,13 @@ export function GuideExperience({
   return (
     <>
       {pathname === '/settings' ? (
-        <Card data-guide-section="/settings" className="mb-4 border border-border-subtle">
+        <header data-guide-section="/settings" className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <h1 className="type-h2">{t('app.sections.settings')}</h1>
-          <Button className="mt-3" variant="secondary" disabled={!state || busy}
+          <Button variant="secondary" disabled={!state || busy}
             onClick={() => void run('restart')}>
             {t('guide.restart')}
           </Button>
-        </Card>
+        </header>
       ) : null}
       {pathname === '/guide' && !running && !showWelcome ? (
         <section className="mb-5 rounded-md border border-border-subtle bg-surface p-4">
