@@ -70,8 +70,8 @@ export function RegistrationDetails({
   const { remaining, start } = useRetryLimit()
   const documentsKey = locale + ':' + revision
   const loaded = documents?.key === documentsKey ? documents.items : undefined
-  const [pdDocument, termsDocument, aiDocument] = loaded ?? []
-  const canRegister = testRegistration || (!!pdDocument && !!termsDocument)
+  const [pdDocument, termsDocument, aiDocument, policy] = loaded ?? []
+  const canRegister = testRegistration || (!!pdDocument && !!termsDocument && !!policy)
   const username = values.username.trim().toLowerCase()
   const validUsername = !usernameError(values.username)
   const usernameState = validUsername ? (lookup?.username === username ? lookup.status : 'checking') : undefined
@@ -80,9 +80,10 @@ export function RegistrationDetails({
   useEffect(() => {
     if (testRegistration) return
     const request = new AbortController()
-    void Promise.all(consents.map(({ document }) =>
-      getLegalDocument(document, locale, request.signal).catch(() => null),
-    )).then((items) => {
+    void Promise.all([
+      ...consents.map(({ document }) => getLegalDocument(document, locale, request.signal).catch(() => null)),
+      getLegalDocument('privacy_policy', locale, request.signal).catch(() => null),
+    ]).then((items) => {
       if (!request.signal.aborted) setDocuments({ key: documentsKey, items })
     })
     return () => request.abort()
@@ -257,7 +258,14 @@ export function RegistrationDetails({
         {testRegistration ? (
           <p role="status" className="type-body-sm text-ink-2">{t('auth.register.testMode')}</p>
         ) : <div className="mt-2 grid gap-2 border-t border-border-subtle pt-4">
-          {!loaded || !pdDocument || !termsDocument ? (
+          {policy ? <Link
+            to={legalDocumentPath('privacy_policy', policy.version)}
+            target="_blank" rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center rounded-sm type-body-sm text-teal-500 underline focus-ring"
+          >
+            {t('auth.legal.privacy') + ' · ' + t('auth.legal.version', { version: policy.version })}
+          </Link> : null}
+          {!canRegister ? (
             <p role="status" className="type-body-sm text-ink-2">
               {t(loaded ? 'auth.register.documentsUnavailable' : 'common.states.loading')}
             </p>
@@ -272,7 +280,7 @@ export function RegistrationDetails({
                   name={field}
                   label={t('auth.register.field.' + field) + (required ? ' *' : '')}
                   required={required}
-                  disabled={!published}
+                  disabled={!published || !policy}
                   checked={!!published && values[field]}
                   aria-invalid={message ? true : undefined}
                   aria-describedby={message ? 'registration-error-' + field : undefined}
@@ -284,7 +292,11 @@ export function RegistrationDetails({
                   className="ml-9 inline-flex min-h-11 items-center rounded-sm type-body-sm text-teal-500 underline focus-ring"
                 >
                   {t('auth.legal.' + title)}
+                  {published ? ' · ' + t('auth.legal.version', { version: published.version }) : null}
                 </Link>
+                {loaded && !published ? (
+                  <p className="ml-9 type-caption text-ink-2">{t('auth.legal.unavailable')}</p>
+                ) : null}
                 {message ? (
                   <p id={'registration-error-' + field} role="alert" className="type-caption text-error">{message}</p>
                 ) : null}

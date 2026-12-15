@@ -50,7 +50,12 @@ services:
       STORAGE_DOCUMENT_ROOT: /var/lib/trajectory-documents
       DATABASE_URL: postgresql+asyncpg://trajectory_app:${TRAJECTORY_DB_APP_PASSWORD:?Set TRAJECTORY_DB_APP_PASSWORD in .env}@postgres:5432/trajectory
       APP_ENV: dev
-      AUTH_ENABLE_TEST_REGISTRATION: "true"
+      AUTH_ENABLE_TEST_REGISTRATION: "${AUTH_ENABLE_TEST_REGISTRATION:-true}"
+      PRIVACY_DOCUMENTS_DIR: /var/lib/trajectory-legal
+      PRIVACY_POLICY_DOCUMENT_VERSION: ${PRIVACY_POLICY_DOCUMENT_VERSION:-v0.1}
+      AUTH_PD_DOCUMENT_VERSION: ${AUTH_PD_DOCUMENT_VERSION:-v0.1}
+      AUTH_TERMS_DOCUMENT_VERSION: ${AUTH_TERMS_DOCUMENT_VERSION:-v0.1}
+      AUTH_AI_PROVIDER_DOCUMENT_VERSION: ${AUTH_AI_PROVIDER_DOCUMENT_VERSION:-}
       MAIL_PROVIDER: mailpit
       MAIL_SMTP_HOST: mailpit
       MAIL_SMTP_PORT: "1025"
@@ -63,6 +68,7 @@ services:
         condition: service_started
     networks: [default, database]
     volumes:
+      - ${PRIVACY_DOCUMENTS_SOURCE:-./backend/legal-documents}:/var/lib/trajectory-legal:ro
       - document-objects:/var/lib/trajectory-documents/objects
       - document-incoming:/var/lib/trajectory-documents/incoming
       - document-results:/var/lib/trajectory-documents/results

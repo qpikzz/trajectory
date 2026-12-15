@@ -62,6 +62,19 @@ def published_document(
     }
 
 
+def has_publication(settings: Settings, kind: str, version: str | None, scope: str = "") -> bool:
+    document_type = "terms" if kind == "terms_acceptance" else kind
+    return any(
+        published_document(settings.privacy_documents_dir, document_type, scope, version, locale)
+        for locale in ("ru", "en", "zh")
+    )
+
+
+def registration_documents_available(settings: Settings, versions: dict[str, str]) -> bool:
+    required = {"privacy_policy": settings.privacy_policy_document_version, **versions}
+    return all(has_publication(settings, kind, version) for kind, version in required.items())
+
+
 async def has_active_consent(
     session: AsyncSession, user_id: str, kind: str, version: str | None, scope: str = "",
 ) -> bool:
