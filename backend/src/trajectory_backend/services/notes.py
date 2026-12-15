@@ -180,6 +180,7 @@ async def create_note(
     await storage.lock_owner(session, user_id)
     await _validate_parent(session, settings, user_id, parent_id)
     await storage._assert_node_count(session, settings, user_id)
+    await storage.require_writable(session, settings, user_id)
 
     node = StorageNode(
         user_id=user_id,
@@ -235,7 +236,7 @@ async def list_notes(
         StorageNode.parent_id.is_(None) if parent_id is None else StorageNode.parent_id == parent_id
     )
     base = (
-        select(Note)
+        select(Note, StorageNode)
         .join(StorageNode, StorageNode.id == Note.storage_node_id)
         .where(
             Note.user_id == user_id,
@@ -248,20 +249,26 @@ async def list_notes(
     result = await session.execute(
         base.order_by(Note.updated_at.desc(), Note.id).offset(offset).limit(page_size + 1)
     )
-    notes = list(result.scalars().all())
-    has_more = len(notes) > page_size
-    notes = notes[:page_size]
+    rows = list(result.all())
+    has_more = len(rows) > page_size
+    rows = rows[:page_size]
+    notes = [note for note, _node in rows]
     counts = await _broken_links_counts(session, user_id, [note.id for note in notes])
     items = [
         {
             "id": note.id,
             "title": note.title,
             "parent_id": parent_id,
+            "storage_node_id": node.id,
+            "storage_version": node.version,
+            "icon": node.icon,
+            "tags": list(node.tags or []),
+            "subject_ids": list(node.subject_ids or []),
             "version": note.version,
             "updated_at": note.updated_at,
             "broken_links_count": counts.get(note.id, 0),
         }
-        for note in notes
+        for note, node in rows
     ]
     return {
         "items": items,
@@ -285,6 +292,7 @@ async def update_note(
 ) -> dict:
     await storage.lock_owner(session, user_id)
     note = await require_note(session, user_id, note_id)
+    await storage.require_writable(session, settings, user_id)
     if not if_match_matches(if_match, note_etag(note.id, note.version)):
         raise ApiError(409, "NOTE_VERSION_CONFLICT", "notes.version_conflict")
 
@@ -472,6 +480,7 @@ async def restore_version(
 ) -> dict:
     await storage.lock_owner(session, user_id)
     note = await require_note(session, user_id, note_id)
+    await storage.require_writable(session, settings, user_id)
     if not if_match_matches(if_match, note_etag(note.id, note.version)):
         raise ApiError(409, "NOTE_VERSION_CONFLICT", "notes.version_conflict")
     version_result = await session.execute(

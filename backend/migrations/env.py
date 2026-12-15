@@ -17,15 +17,28 @@ from trajectory_backend.auth_models import (
     TrustedDevice,
     User,
 )
+from trajectory_backend.billing_models import AdminReauth, PlanChangeAudit
 from trajectory_backend.chat_models import Chat, Message
 from trajectory_backend.config import Settings
 from trajectory_backend.db import Base, create_engine, normalize_database_url
 from trajectory_backend.document_models import DocumentReservation, StoredDocument
+from trajectory_backend.guide_models import GuideProgress, GuideStepEvent
+from trajectory_backend.knowledge_models import KNOWLEDGE_TABLES
 from trajectory_backend.mail_models import EmailDeliveryLog
 from trajectory_backend.models import Note, NoteLink, NoteVersion, StorageNode
-from trajectory_backend.profile_models import UserProfile
+from trajectory_backend.profile_models import (
+    ProfileAvatar,
+    ProfileBackground,
+    ProfileFrame,
+    ProfileShowcase,
+    ProfileTheme,
+    UserProfile,
+    UsernameHistory,
+)
 from trajectory_backend.onboarding_llm_models import LLMCache, OnboardingClarification, OnboardingLLMBudget
 from trajectory_backend.schedule_models import Deadline, SchedulePattern, Semester, Subject
+from trajectory_backend.settings_models import ConsentDecision, EmailChangeChallenge, UserSettings
+from trajectory_backend.storage_models import DocumentChunk, StorageExport, StorageExportLink, SystemFile
 from trajectory_backend.usage_models import Usage, UsagePreference
 from trajectory_backend.weekly_plan_model import WeeklyPlan
 from trajectory_backend.onboarding_models import (
@@ -52,13 +65,19 @@ ONBOARDING_TABLES = {
         UserGoal, StudentProfile, OnboardingClarification, OnboardingLLMBudget, LLMCache,
     )
 }
-MIGRATED_TABLES = AUTH_TABLES | ONBOARDING_TABLES | {
+MIGRATED_TABLES = AUTH_TABLES | ONBOARDING_TABLES | {model.__tablename__ for model in KNOWLEDGE_TABLES} | {
+    AdminReauth.__tablename__, PlanChangeAudit.__tablename__,
     Chat.__tablename__, Message.__tablename__, UserProfile.__tablename__,
     StoredDocument.__tablename__, DocumentReservation.__tablename__, StorageNode.__tablename__,
     Note.__tablename__, NoteLink.__tablename__, NoteVersion.__tablename__,
     Subject.__tablename__, Semester.__tablename__, SchedulePattern.__tablename__, Deadline.__tablename__,
     WeeklyPlan.__tablename__, Usage.__tablename__, UsagePreference.__tablename__,
     EmailDeliveryLog.__tablename__,
+    DocumentChunk.__tablename__, StorageExport.__tablename__, StorageExportLink.__tablename__, SystemFile.__tablename__,
+    GuideProgress.__tablename__, GuideStepEvent.__tablename__, UserSettings.__tablename__,
+    EmailChangeChallenge.__tablename__, ConsentDecision.__tablename__,
+    ProfileTheme.__tablename__, ProfileBackground.__tablename__, ProfileFrame.__tablename__,
+    ProfileAvatar.__tablename__, ProfileShowcase.__tablename__, UsernameHistory.__tablename__,
 }
 
 

@@ -191,3 +191,17 @@ Premium из аналитики соответствует существующ�
 запись `llm_usage_preferences`; интерфейс изменения timezone относится к настройкам.
 Заготовка `apply_penalty` не списывает токены. Собственные ключи и штрафы остаются
 в задачах соответствующих блоков.
+
+### Реализация BE-11-08-002 (embeddings и RAG)
+
+- `LLMGateway.embed(text, purpose="indexing", user_id=...)` вызывает провайдера через
+  `LLMProvider.embed`; `GigaChatProvider` использует `GIGACHAT_EMBEDDINGS_URL` и модель
+  `GIGACHAT_EMBEDDING_MODEL`.
+- Индексация имеет отдельный суточный бюджет `INDEXING_BUDGET_{FREE,PLUS,PRO}` и не
+  расходует суточный/месячный лимит чата. При недоступности провайдера используется
+  детерминированный `lexical_embedding`.
+- Эмбеддинги и суммаризации кэшируются в `llm_cache` с ключом, содержащим `user_id`
+  (или `chat_id` для сводки), и TTL `LLM_CACHE_TTL_DAYS`.
+- Поиск RAG фильтрует `user_id`, `indexed`, `status=ready`, `deleted_at IS NULL` и
+  возвращает `document_id`/`chunk_id` для citations. Лимиты: `RAG_FRAGMENT_LIMIT`,
+  `RAG_MAX_CHUNKS_PER_DOCUMENT`, `RAG_MIN_SCORE`, `RAG_CANDIDATE_LIMIT`.

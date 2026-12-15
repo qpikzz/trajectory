@@ -46,6 +46,7 @@ class MessageHistory(BaseModel):
 class MessageExchange(BaseModel):
     user_message: MessageResponse
     assistant_message: MessageResponse
+    agent_action: dict | None = None
 
 
 class MentorReply(BaseModel):

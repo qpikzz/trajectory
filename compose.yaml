@@ -50,13 +50,48 @@ services:
       STORAGE_DOCUMENT_ROOT: /var/lib/trajectory-documents
       DATABASE_URL: postgresql+asyncpg://trajectory_app:${TRAJECTORY_DB_APP_PASSWORD:?Set TRAJECTORY_DB_APP_PASSWORD in .env}@postgres:5432/trajectory
       APP_ENV: dev
-      AUTH_ENABLE_TEST_REGISTRATION: "true"
-      AUTH_2FA_ENABLED: "true"
+      AUTH_ENABLE_TEST_REGISTRATION: "${AUTH_ENABLE_TEST_REGISTRATION:-true}"
+      PRIVACY_DOCUMENTS_DIR: /var/lib/trajectory-legal
+      PRIVACY_POLICY_DOCUMENT_VERSION: ${PRIVACY_POLICY_DOCUMENT_VERSION:-v0.1}
+      AUTH_PD_DOCUMENT_VERSION: ${AUTH_PD_DOCUMENT_VERSION:-v0.1}
+      AUTH_TERMS_DOCUMENT_VERSION: ${AUTH_TERMS_DOCUMENT_VERSION:-v0.1}
+      AUTH_AI_PROVIDER_DOCUMENT_VERSION: ${AUTH_AI_PROVIDER_DOCUMENT_VERSION:-}
       MAIL_PROVIDER: mailpit
       MAIL_SMTP_HOST: mailpit
       MAIL_SMTP_PORT: "1025"
       MAIL_FROM_EMAIL: no-reply@trajectory.local
       APP_DEFAULT_LOCALE: ru
+      PLAN_CONFIG_VERSION:
+      STORAGE_MAX_FILE_BYTES:
+      STORAGE_EXPORT_MAX_BYTES:
+      STORAGE_EXPORT_RATE_PER_HOUR:
+      RATE_BILLING_READ:
+      RATE_ADMIN_REAUTH:
+      RATE_ADMIN_MUTATION:
+      PLAN_FREE_MODEL_CLASS:
+      PLAN_FREE_MAX_FILE_BYTES:
+      LLM_DAILY_TOKENS_FREE:
+      LLM_MONTHLY_TOKENS_FREE:
+      CHAT_ACTIVE_LIMIT_FREE:
+      STORAGE_QUOTA_FREE:
+      INDEXING_BUDGET_FREE:
+      STORAGE_EXPORT_MAX_BYTES_FREE:
+      PLAN_PLUS_MODEL_CLASS:
+      PLAN_PLUS_MAX_FILE_BYTES:
+      LLM_DAILY_TOKENS_PLUS:
+      LLM_MONTHLY_TOKENS_PLUS:
+      CHAT_ACTIVE_LIMIT_PLUS:
+      STORAGE_QUOTA_PLUS:
+      INDEXING_BUDGET_PLUS:
+      STORAGE_EXPORT_MAX_BYTES_PLUS:
+      PLAN_PRO_MODEL_CLASS:
+      PLAN_PRO_MAX_FILE_BYTES:
+      LLM_DAILY_TOKENS_PRO:
+      LLM_MONTHLY_TOKENS_PRO:
+      CHAT_ACTIVE_LIMIT_PRO:
+      STORAGE_QUOTA_PRO:
+      INDEXING_BUDGET_PRO:
+      STORAGE_EXPORT_MAX_BYTES_PRO:
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -64,6 +99,7 @@ services:
         condition: service_started
     networks: [default, database]
     volumes:
+      - ${PRIVACY_DOCUMENTS_SOURCE:-./backend/legal-documents}:/var/lib/trajectory-legal:ro
       - document-objects:/var/lib/trajectory-documents/objects
       - document-incoming:/var/lib/trajectory-documents/incoming
       - document-results:/var/lib/trajectory-documents/results

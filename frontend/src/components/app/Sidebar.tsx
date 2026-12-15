@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent, type Ref } from 'react'
+import { useEffect, useId, useState, type KeyboardEvent, type MouseEvent, type Ref } from 'react'
 import { routeDefinitions } from '../../app/route-policy'
 import { useI18n } from '../../i18n/useI18n'
 import { cn } from '../../lib/cn'
@@ -7,14 +7,13 @@ import { Icon, type IconName } from '../ui/Icon'
 import { ChatsPanel } from './ChatsPanel'
 import { StorageTree } from './StorageTree'
 import { UserMenu } from './UserMenu'
+import { sectionActive } from './section-active'
 
 type PanelId = 'elements' | 'storage' | 'chats'
 
 const panelFromPath = (path: string): PanelId => {
-  if (path === '/storage' || path.startsWith('/storage/') || path === '/notes' || path.startsWith('/notes/')) {
-    return 'storage'
-  }
-  if (path === '/chat' || path.startsWith('/chat/')) return 'chats'
+  if (sectionActive('/storage', path)) return 'storage'
+  if (sectionActive('/chat', path)) return 'chats'
   return 'elements'
 }
 
@@ -30,11 +29,6 @@ const navIcons: Record<string, IconName> = {
   subjects: 'subjects',
   progress: 'progress',
 }
-
-const elementActive = (id: string, path: string, activePath: string) =>
-  activePath === path ||
-  ((id === 'progress' && activePath.startsWith('/progress/')) ||
-    (id === 'subjects' && activePath.startsWith('/subjects/')))
 
 const elementIds = ['home', 'schedule', 'subjects', 'progress']
 
@@ -74,6 +68,7 @@ export interface SidebarProps {
   onAfterNavigate?: () => void
   onExpand?: () => void
   onOpenSearch?: () => void
+  onStorageChange?: (update?: { noteId: string; title: string }) => void
   storageRevision?: number
 }
 
@@ -87,9 +82,11 @@ export function Sidebar({
   onAfterNavigate,
   onExpand,
   onOpenSearch,
+  onStorageChange,
   storageRevision,
 }: SidebarProps) {
   const { t } = useI18n()
+  const sidebarId = useId()
   const [panel, setPanel] = useState<PanelId>(() => panelFromPath(activePath))
 
   useEffect(() => {
@@ -113,6 +110,7 @@ export function Sidebar({
 
     event.preventDefault()
     if (onNavigate(path)) {
+      if (path === '/') setPanel('elements')
       onAfterNavigate?.()
     }
   }
@@ -124,6 +122,24 @@ export function Sidebar({
   const selectPanel = (nextPanel: PanelId) => {
     setPanel(nextPanel)
     if (compactModes) onExpand?.()
+  }
+
+  const moveMode = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    const vertical = modesLayout !== 'row'
+    const { key } = event
+    let next: number
+    if (key === 'Home') next = 0
+    else if (key === 'End') next = tabs.length - 1
+    else if (key === 'ArrowRight' || (vertical && key === 'ArrowDown')) {
+      next = (index + 1) % tabs.length
+    } else if (key === 'ArrowLeft' || (vertical && key === 'ArrowUp')) {
+      next = (index + tabs.length - 1) % tabs.length
+    } else return
+
+    event.preventDefault()
+    setPanel(tabs[next].id)
+    event.currentTarget.parentElement?.querySelectorAll('button')[next]?.focus()
   }
 
   const railItems: Array<{
@@ -140,11 +156,7 @@ export function Sidebar({
             path: '/storage',
             labelKey: 'app.sections.storage',
             icon: 'storage',
-            active:
-              activePath === '/storage' ||
-              activePath.startsWith('/storage/') ||
-              activePath === '/notes' ||
-              activePath.startsWith('/notes/'),
+            active: sectionActive('/storage', activePath),
           },
           ...storageActions.map((action) => ({
             id: action.id,
@@ -161,13 +173,13 @@ export function Sidebar({
               path: '/chat',
               labelKey: 'app.sidebar.chats.open',
               icon: 'chat',
-              active: activePath === '/chat' || activePath.startsWith('/chat/'),
+              active: sectionActive('/chat', activePath),
             },
           ]
         : elementIds.flatMap((id) => {
             const route = routesById.get(id)
             if (!route) return []
-            const active = elementActive(route.id, route.path, activePath)
+            const active = sectionActive(route.path, activePath)
             return [
               {
                 id: route.id,
@@ -183,14 +195,14 @@ export function Sidebar({
     <aside
       ref={asideRef}
       className={cn(
-        'nav-width relative flex h-full w-66 shrink-0 flex-col overflow-y-auto bg-bg-raised p-2',
+        'studio-sidebar nav-width relative flex h-full w-66 shrink-0 flex-col overflow-y-auto bg-bg-raised p-2',
         resizing ? 'nav-width-resizing' : '',
       )}
       style={width === undefined ? undefined : { width }}
     >
       <div
         className={cn(
-          'flex shrink-0 items-center gap-2 px-2 pb-3 pt-2',
+          'studio-sidebar-brand flex shrink-0 items-center gap-2 px-2 pb-3 pt-2',
           collapsed ? 'md:justify-center md:px-0' : '',
         )}
       >
@@ -207,7 +219,7 @@ export function Sidebar({
         data-sidebar-modes
         data-modes-layout={modesLayout}
         className={cn(
-          'mb-2 shrink-0 gap-1',
+          'studio-mode-row mb-2 shrink-0 gap-1',
           compactModes
             ? 'flex flex-col items-center border-b border-border-subtle pb-3'
             : modesLayout === 'two-column'
@@ -218,9 +230,10 @@ export function Sidebar({
         <div
           role="tablist"
           aria-label={t('app.sidebar.tabs.label')}
+          aria-orientation={compactModes ? 'vertical' : 'horizontal'}
           className="contents"
         >
-          {tabs.map((tab) => {
+          {tabs.map((tab, index) => {
             const active = panel === tab.id
             const label = t(tab.labelKey)
             return (
@@ -228,10 +241,12 @@ export function Sidebar({
                 key={tab.id}
                 type="button"
                 role="tab"
-                id={`sidebar-tab-${tab.id}`}
+                id={`${sidebarId}-tab-${tab.id}`}
                 aria-label={label}
                 aria-selected={active}
-                aria-controls={`sidebar-panel-${tab.id}`}
+                aria-controls={active ? `${sidebarId}-panel` : undefined}
+                tabIndex={active ? 0 : -1}
+                onKeyDown={(event) => moveMode(event, index)}
                 title={label}
                 onClick={() => selectPanel(tab.id)}
                 className={cn(
@@ -291,15 +306,15 @@ export function Sidebar({
 
       <div
         role="tabpanel"
-        id={`sidebar-panel-${panel}`}
-        aria-labelledby={`sidebar-tab-${panel}`}
+        id={`${sidebarId}-panel`}
+        aria-labelledby={`${sidebarId}-tab-${panel}`}
         className={cn(
           'flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-border-subtle pt-3',
           collapsed ? 'md:hidden' : '',
         )}
       >
-        <p className="px-2 pb-2 type-caption font-semibold text-ink-2">
-          {t(panelLabel)}
+        <p className="studio-nav-title">
+          {t(panel === 'elements' ? 'app.sidebar.study' : panelLabel)}
         </p>
 
         {panel === 'elements' ? (
@@ -307,25 +322,29 @@ export function Sidebar({
             {elementIds.map((id) => {
               const route = routesById.get(id)
               if (!route) return null
-              const active = elementActive(route.id, route.path, activePath)
+              const active = sectionActive(route.path, activePath)
               const label = t(elementLabelKey(route.id, route.labelKey))
               return (
-                <a
-                  key={route.id}
-                  href={route.path}
-                  onClick={(event) => handleLinkClick(event, route.path)}
-                  aria-current={active ? 'page' : undefined}
-                  data-sidebar-item
-                  className={cn(
-                    'focus-ring motion-standard flex min-h-11 items-center gap-3 rounded-sm px-3 type-button',
-                    active
-                      ? 'bg-teal-100 text-teal-500'
-                      : 'text-ink-2 hover:bg-teal-100 hover:text-teal-500',
-                  )}
-                >
-                  <Icon name={navIcons[route.id] ?? 'notes'} size={20} data-sidebar-icon />
-                  <span data-sidebar-label className="truncate">{label}</span>
-                </a>
+                <div key={route.id}>
+                  {route.id === 'progress' ? (
+                    <p className="studio-nav-title studio-nav-results">{t('app.sidebar.results')}</p>
+                  ) : null}
+                  <a
+                    href={route.path}
+                    onClick={(event) => handleLinkClick(event, route.path)}
+                    aria-current={active ? 'page' : undefined}
+                    data-sidebar-item
+                    className={cn(
+                      'focus-ring motion-standard flex min-h-11 items-center gap-3 rounded-sm px-3 type-button',
+                      active
+                        ? 'bg-teal-100 text-teal-500'
+                        : 'text-ink-2 hover:bg-teal-100 hover:text-teal-500',
+                    )}
+                  >
+                    <Icon name={navIcons[route.id] ?? 'notes'} size={20} data-sidebar-icon />
+                    <span data-sidebar-label className="truncate">{label}</span>
+                  </a>
+                </div>
               )
             })}
           </nav>
@@ -352,6 +371,7 @@ export function Sidebar({
                 activePath={activePath}
                 onNavigate={onNavigate}
                 onAfterNavigate={onAfterNavigate}
+                onStorageChange={onStorageChange}
                 refreshKey={storageRevision}
               />
             </div>
@@ -367,7 +387,7 @@ export function Sidebar({
         ) : null}
       </div>
 
-      <div className="mt-auto shrink-0 border-t border-border-subtle pt-3">
+      <div className="studio-account mt-auto shrink-0 border-t border-border-subtle pt-3">
         <UserMenu collapsed={collapsed} />
       </div>
     </aside>

@@ -134,6 +134,7 @@ function planActual() {
 }
 
 interface MockOptions {
+  subjects?: () => Response
   schedule?: () => Response
   stats?: () => Response
   plan?: () => Response
@@ -159,6 +160,7 @@ function withoutSchedule() {
 }
 
 function mockHome({
+  subjects: subjectsResponse,
   schedule: scheduleResponse,
   stats: statsResponse,
   plan: planResponse,
@@ -220,6 +222,7 @@ function mockHome({
       })
     }
     if (path === '/api/v1/curriculum/subjects') {
+      if (subjectsResponse) return subjectsResponse()
       return Response.json({ subjects: [subject()], next_cursor: null })
     }
     if (path === '/api/v1/knowledge-check/topics') {
@@ -314,6 +317,11 @@ describe('HomePage', () => {
       await screen.findByRole('heading', { name: 'Today', level: 2 })
     ).closest('.glass-lite') as HTMLElement
     expect(await within(todayCard).findByText('Lecture')).toBeVisible()
+    expect(container.querySelector('a')).toBe(
+      within(todayCard).getByRole('link', { name: 'Open plan' }),
+    )
+    expect(within(todayCard).getByRole('link', { name: 'Open schedule' }))
+      .toHaveAttribute('href', '/schedule')
     expect(within(todayCard).getByText(/09:00–10:00/)).toBeVisible()
     expect(within(todayCard).getByText(/60 minutes/)).toBeVisible()
     expect(within(todayCard).getByText('Essay')).toBeVisible()
@@ -442,6 +450,33 @@ describe('HomePage', () => {
     ).toBeVisible()
   })
 
+  it('puts the first real setup action before secondary links and statistics', async () => {
+    vi.stubGlobal('fetch', mockHome({
+      subjects: () => Response.json({ subjects: [], next_cursor: null }),
+      schedule: () => Response.json(withoutSchedule()),
+      plan: () => Response.json(plan(false)),
+    }))
+    const { container } = renderWithProviders(<HomePage />, { locale: 'en' })
+
+    const first = await screen.findByRole('link', { name: 'Open subjects' })
+    expect(container.querySelector('a')).toBe(first)
+    expect(first).toHaveAttribute('href', '/subjects')
+    expect(screen.getByText('Subjects').closest('li')).toHaveAttribute('aria-current', 'step')
+    expect(screen.queryByText('Build your week plan')).toBeNull()
+  })
+
+  it('never marks an unavailable schedule as set up or infers a free day', async () => {
+    vi.stubGlobal('fetch', mockHome({
+      schedule: () => new Response(null, { status: 503 }),
+      plan: () => Response.json({ ...plan(false), rest_windows: [] }),
+    }))
+    renderWithProviders(<HomePage />, { locale: 'en' })
+
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeVisible()
+    expect(screen.queryByText('Build your week plan')).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Learning path' })).toBeNull()
+  })
+
   it('shows the plan setup before the day block when the queue is not empty', async () => {
     vi.stubGlobal('fetch', mockHome({ plan: () => Response.json(plan(false)) }))
     renderWithProviders(<HomePage />, { locale: 'en' })
@@ -520,7 +555,7 @@ describe('HomePage', () => {
     expect((await screen.findAllByText('Data refreshed.')).length).toBeGreaterThan(0)
   })
 
-  it('shows ghost charts instead of fake zeros when the statistics API is missing', async () => {
+  it('groups unavailable metrics without fake zeros or duplicate plan links', async () => {
     vi.stubGlobal(
       'fetch',
       mockHome({ stats: () => new Response(null, { status: 404 }) }),
@@ -533,8 +568,10 @@ describe('HomePage', () => {
     })
     const section = stats.closest('section') as HTMLElement
     expect(within(section).getByText('400')).toBeVisible()
-    expect(within(section).getAllByText('—')).toHaveLength(3)
-    expect(within(section).getAllByText('Open plan').length).toBeGreaterThan(0)
+    expect(within(section).getAllByText('—')).toHaveLength(2)
+    expect(within(section).getByText('Study statistics are currently unavailable.')).toBeVisible()
+    expect(within(section).getByRole('link', { name: 'Open plan' })).toHaveAttribute('href', '/plan')
+    expect(within(section).queryByText('0%')).toBeNull()
     expect(screen.queryByText('Could not load statistics.')).toBeNull()
   })
 

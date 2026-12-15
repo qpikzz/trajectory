@@ -14,6 +14,8 @@ TEXT = {
         "refusal": "Я могу помочь с учебной задачей. Опиши, что хочешь понять, и мы разберём это шаг за шагом.",
         "crisis": "Мне жаль, что тебе сейчас так тяжело. Если есть риск, что ты причинишь себе вред, обратись в местную экстренную службу и попроси человека, которому доверяешь, побыть рядом. Ты сейчас в безопасности?",
         "contacts": "Куда можно обратиться",
+        "plan_questions": "Чтобы собрать план, уточни, пожалуйста: 1) какие предметы и темы нужно охватить; 2) какие дедлайны или контрольные ближайшие; 3) сколько минут в день реально готов уделять учёбе. После этого предложу черновик плана на подтверждение.",
+        "quality_policy": "Давай сделаем это по-учебному: я подскажу шаги и задам проверочный вопрос, а решение и выводы останутся за тобой. С чего начнём — разберём условие или составим план?",
     },
     "en": {
         "supportive": "Hi! Tell me what feels hardest about studying right now. We can find a manageable first step together.",
@@ -23,6 +25,8 @@ TEXT = {
         "refusal": "I can help with your studies. Tell me what you want to understand and we can work through it step by step.",
         "crisis": "I'm sorry things feel so hard right now. If you might hurt yourself, contact local emergency services and ask someone you trust to stay with you. Are you safe right now?",
         "contacts": "Support contacts",
+        "plan_questions": "To build a plan, tell me: 1) which subjects and topics to cover; 2) the nearest deadlines or tests; 3) how many minutes per day you can realistically study. Then I will propose a draft plan for your confirmation.",
+        "quality_policy": "Let's keep this learning-focused: I will suggest steps and ask a check question, while the solution and conclusions stay with you. Shall we start with the task statement or the plan?",
     },
     "zh": {
         "supportive": "你好！告诉我目前学习中最困难的是什么。我们可以一起找一个力所能及的起点。",
@@ -32,6 +36,8 @@ TEXT = {
         "refusal": "我可以帮助你学习。告诉我你想弄懂什么，我们一步一步来。",
         "crisis": "听起来你现在非常难受。如果你可能伤害自己，请联系当地紧急救助服务，并请你信任的人陪在身边。你现在安全吗？",
         "contacts": "求助联系方式",
+        "plan_questions": "要制定计划，请告诉我：1）需要覆盖哪些科目和主题；2）最近的截止日期或考试；3）每天实际能投入多少分钟。之后我会给出计划草稿供你确认。",
+        "quality_policy": "我们以学习为主：我会提示步骤并提出检查问题，答案和结论由你完成。你想先分析题目还是先做计划？",
     },
 }
 

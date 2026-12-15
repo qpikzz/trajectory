@@ -1,6 +1,19 @@
 {
+  "description": "调整个人资料的外观，并决定通过链接分享哪些内容。",
   "display_name": "显示名称",
   "private": "私密个人资料",
+  "link_active": "通过链接分享",
+  "visibility": {
+    "private": "私密个人资料",
+    "link": "通过链接分享"
+  },
+  "display_name_invalid": "请输入 1 至 40 个字符的有效名称。",
+  "avatar_invalid": "请选择一个可用的头像。",
+  "theme_invalid": "该主题不可用。",
+  "theme_premium_required": "该主题需要付费计划。",
+  "background_unavailable": "此背景不适用于你的套餐，或尚未拥有。",
+  "frame_unavailable": "此边框不适用于你的套餐，或尚未拥有。",
+  "achievement_not_earned": "尚未获得此成就。",
   "save": "保存",
   "saved": "个人资料已保存",
   "retry": "重试",
@@ -9,12 +22,133 @@
     "plus": "Plus",
     "pro": "Pro"
   },
+  "identity": {
+    "title": "名称与头像",
+    "description": "其他学习者会这样看到你。"
+  },
   "avatar": {
     "title": "头像",
     "avatar_1": "指南针",
     "avatar_2": "轨道",
     "avatar_3": "月亮",
-    "avatar_4": "嫩芽"
+    "avatar_4": "嫩芽",
+    "alt": {
+      "1": "指南针头像",
+      "2": "轨道头像",
+      "3": "月亮头像",
+      "4": "嫩芽头像"
+    }
+  },
+  "username": {
+    "title": "用户名",
+    "label": "用户名",
+    "next_change": "下次可修改时间：{date}。",
+    "available_now": "现在可以修改用户名。",
+    "saved": "用户名已更新。",
+    "invalid": "用户名需以字母开头，长度 3–20，可使用 a–z、0–9 或 _。",
+    "unavailable": "该用户名已被占用。",
+    "reserved": "该用户名已被保留。",
+    "change_too_soon": "暂时无法修改用户名：等待期尚未结束。"
+  },
+  "interests": {
+    "title": "兴趣",
+    "description": "这些标签会出现在公开资料中。",
+    "empty": "尚未选择兴趣。",
+    "edit_in_onboarding": "在引导中修改兴趣"
+  },
+  "appearance": {
+    "title": "外观",
+    "description": "主题、背景和头像边框。"
+  },
+  "theme": {
+    "title": "主题",
+    "description": "高级主题在 Plus 和 Pro 计划中解锁。",
+    "default": "标准",
+    "current": "当前主题",
+    "mint": "薄荷",
+    "ocean": "海洋",
+    "forest": "森林",
+    "sunset": "日落",
+    "aurora": "极光",
+    "galaxy": "银河"
+  },
+  "background": {
+    "title": "背景",
+    "description": "叠加在主题上的额外图案。"
+  },
+  "frame": {
+    "title": "边框",
+    "description": "头像外圈装饰。"
+  },
+  "cosmetics": {
+    "default": "无图案",
+    "unavailable": "外观目录暂时不可用。可以恢复默认外观。",
+    "themes_unavailable": "主题目录暂时不可用，当前显示现有主题。",
+    "reset": "重置"
+  },
+  "showcase": {
+    "title": "成就展示",
+    "description": "最多选择 {limit} 个成就。",
+    "selected": "已选择 {count}/{limit}。",
+    "empty_title": "还没有成就",
+    "empty_description": "获得的成就会显示在这里。",
+    "load_failed": "无法加载成就。",
+    "earned": "获得于 {date}",
+    "order_title": "展示顺序",
+    "move_up": "上移",
+    "move_down": "下移",
+    "limit_exceeded": "展示最多只能添加 {limit} 个成就。",
+    "achievement_not_earned": "尚未获得该成就。"
+  },
+  "share": {
+    "title": "公开链接",
+    "description": "只向你信任的人开放个人资料。",
+    "active_label": "链接已启用",
+    "active": "公开链接已创建。",
+    "rotated": "链接已更新，旧链接不再有效。",
+    "revoked": "公开链接已撤销。",
+    "copied": "链接已复制。",
+    "copy_failed": "无法复制链接。",
+    "copy": "复制",
+    "rotate": "更新链接",
+    "revoke": "撤销",
+    "link_note": "仅展示选定的字段。你可以随时撤销链接。",
+    "private_description": "目前只有你能看到个人资料。",
+    "enable": "创建公开链接",
+    "privacy_settings": "隐私设置",
+    "confirm_title": "链接将展示的内容",
+    "confirm_intro": "链接将展示：",
+    "confirm_checkbox": "我了解通过链接可访问的数据。",
+    "confirm": "创建链接",
+    "confirmation_required": "请确认可见字段列表。",
+    "version": "同意版本：{version}。",
+    "version_loading": "正在加载同意版本…",
+    "version_unavailable": "创建链接时将记录同意版本。",
+    "revoke_title": "撤销公开链接？",
+    "revoke_description": "旧链接将立即失效，个人资料会重新变为私密。",
+    "field": {
+      "display_name": "名称",
+      "username": "用户名",
+      "avatar": "头像",
+      "interests": "兴趣标签",
+      "theme": "主题",
+      "background": "背景",
+      "frame": "边框",
+      "showcase": "成就展示",
+      "plan_badge": "计划徽章"
+    }
+  },
+  "public": {
+    "title": "公开资料",
+    "skip": "跳到个人资料",
+    "not_found": "资料不可用",
+    "not_found_description": "链接无效或已失效。",
+    "home": "返回首页",
+    "retry": "重试",
+    "retry_after": "请在 {seconds} 秒后重试。",
+    "rate_limited_description": "请求过多，请稍后再试。",
+    "server_error_description": "无法打开资料，请重试。",
+    "empty_showcase": "尚未选择成就。"
   },
   "tags": {
     "title": "兴趣标签",
@@ -24,6 +158,7 @@
     "title": "成就",
     "description": "坚持学习获得的奖励。",
     "hint": "已获得的成就会显示在这里。",
+    "generic": "成就",
     "items": {
       "course_defined": {
         "title": "目标已定",
@@ -50,6 +185,9 @@
   "error": {
     "display_name_invalid": "请输入 1 至 40 个字符的有效名称。",
     "avatar_invalid": "请选择一个可用的头像。",
+    "theme_invalid": "该主题不可用。",
+    "theme_premium_required": "该主题需要付费计划。",
+    "item_unavailable": "该外观元素不可用。",
     "save_failed": "无法保存个人资料，请重试。",
     "load_failed": "无法加载个人资料。"
   }

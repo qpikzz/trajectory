@@ -34,12 +34,12 @@ export function SubjectsPage() {
     </ManualForm>
   )
 
-  return <div className="mx-auto w-full max-w-reading space-y-5 px-4 py-6 sm:px-6">
-    <header className="flex flex-wrap items-center justify-between gap-3">
+  return <div className="study-page study-subjects">
+    <header className="study-heading flex flex-wrap items-center justify-between gap-3">
       <h1 className="type-h2 text-ink">{t('app.sections.subjects')}</h1>
       <Link to="/plan" className="focus-ring type-button text-teal-500">{t('schedule.planTitle')}</Link>
     </header>
-    <Card className="space-y-3 border border-border">
+    <Card className="study-panel space-y-3 border border-border">
       <h2 className="type-h3 text-ink">{t('schedule.addSubject')}</h2>
       {editor()}
     </Card>
@@ -48,8 +48,8 @@ export function SubjectsPage() {
       <Button variant="secondary" size="sm" onClick={refresh}>{t('schedule.retry')}</Button>
     </div>}
     {!subjects && !failed && <Skeleton className="h-16 w-full" />}
-    {subjects?.length === 0 && <p className="type-body-sm text-ink-2">{t('schedule.noSubjects')}</p>}
-    {subjects?.map((subject) => <Card key={subject.id} className="space-y-3 border border-border">
+    {subjects?.length === 0 && <p className="study-empty type-body-sm text-ink-2">{t('schedule.noSubjects')}</p>}
+    {subjects?.map((subject) => <Card key={subject.id} className="study-panel study-subject space-y-3 border border-border">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="break-all type-h3 text-ink">{subject.name}</h2>

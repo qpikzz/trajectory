@@ -5,7 +5,7 @@
 - Префикс: `/api/v1`. Формат: JSON, `Content-Type: application/json; charset=utf-8`.
 - Формат ошибки: `{"error": {"code": "CODE", "message": "auth.error.key", "fields": null}}`. `fields` заполняется только при `422`; перевод берётся из locale catalog.
 - Все `POST`, `PUT`, `PATCH`, `DELETE` требуют заголовок `X-CSRF-Token` и проходят проверку `Origin`/`Referer`. Токен выдаёт `GET /api/v1/auth/csrf`.
-- Cookie сессии: `__Host-sid` (в dev — `sid`); cookie CSRF: `__Host-csrf` (в dev — `csrf`). Cookie доверенного устройства `__Host-td` (в dev — `td`) зарезервирована, но в MVP не выдаётся.
+- Cookie сессии: `__Host-sid` (в dev — `sid`); cookie CSRF: `__Host-csrf` (в dev — `csrf`); cookie доверенного устройства: `__Host-td` (в dev — `td`).
 - `user_id` не передаётся клиентом ни в одном запросе; источник — сессия.
 - Схемы запросов: `extra=forbid`; поля `role`, `plan`, `user_id`, `type_id` запрещены.
 - Лимиты — из `security-baseline.md` (ключи `RATE_*`). Превышение — `429 RATE_LIMITED` с `Retry-After`.
@@ -113,15 +113,13 @@
   и username одного аккаунта учитывается вместе.
 - Назначение: шаг 1 входа по паролю.
 - Запрос: `identifier` string (email или username), `password` string.
-- Ответ `200`, когда требуется второй фактор (`AUTH_2FA_ENABLED=true` по
-  умолчанию или роль `admin`):
+- Ответ `200` при неподтверждённом 2FA:
 
 ```json
 {"status": "2fa_required", "challenge_id": "opaque-token", "expires_in": 600}
 ```
 
-- Ответ `200` без второго фактора (`AUTH_2FA_ENABLED=false` или dev-аккаунт
-  тестовой регистрации):
+- Ответ `200` при валидном доверенном устройстве (только `user`):
 
 ```json
 {"status": "authenticated", "user": {"id": "uuid", "username": "ivan", "display_name": "Иван", "role": "user", "plan": "free", "onboarding_completed": false}}
@@ -290,3 +288,7 @@
 - `work/modules/auth.md` — источник поведения и ограничений.
 - `security-baseline.md` — формат ошибок, CSRF, лимиты, валидация.
 - `CRITERIA.md` MVP-10, MVP-11.
+
+### Проверка публикации при регистрации
+
+В обычном режиме сервер проверяет наличие опубликованных политики, условий, обработки данных и, при явном выборе, документа ИИ-провайдера до создания пользователя. Если версия исчезла между открытием формы и отправкой, сервер возвращает `409 CONSENT_VERSION_OUTDATED`. Клиент запрашивает документы повторно и сбрасывает выбор.

@@ -148,3 +148,12 @@ Hard validator с постоянными rule IDs:
 - `CRITERIA.md`: MVP-02, MVP-03, MVP-05, MVP-06, MVP-11.
 - `QUALITY-RUBRIC.md`: QR-01—QR-06, QR-T01—QR-T04, QR-T10.
 - `LEGAL.md`: §§3.1, 3.3, 3.4, 5.
+
+## Реализация BE-12-11-003
+
+- `plan_task` — нормализованная задача с версией, pin, статусом, source и `actual_minutes`.
+- `plan_task_version` хранит снимки для rollback; rollback создаёт новую версию.
+- `PATCH /plan/tasks/{id}` проверяет H01–H04 (интервал/длительность, busy, ночь, дневная ёмкость).
+- `done` — самоотметка; `confirmed` требует evidence attempt и ждёт knowledge-check.
+- Месячное представление агрегирует `plan_task` и недельные бюджеты; отдельный месячный
+  генератор и `plan_proposal` остаются в следующих задачах.

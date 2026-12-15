@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
+import { PlanBadge } from './PlanBadge'
 import { clearStoredTabs } from '../../app/tabs'
 import { logout } from '../../auth/api'
 import { clearDevAuth } from '../../auth/dev-auth'
@@ -171,7 +172,7 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
             {user.displayName}
           </span>
           <span className="block truncate type-caption text-ink-2">
-            @{user.username}
+            @{user.username} <PlanBadge plan={user.plan} />
           </span>
         </span>
         <Icon
@@ -204,7 +205,7 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
                 {user.displayName}
               </span>
               <span className="block truncate type-caption text-ink-2">
-                @{user.username}
+                @{user.username} <PlanBadge plan={user.plan} />
               </span>
             </span>
           </div>

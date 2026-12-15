@@ -44,6 +44,8 @@
     "newChat": "新建聊天"
   },
   "sidebar": {
+    "study": "学习",
+    "results": "学习成果",
     "tabs": {
       "label": "导航模式",
       "elements": "项目",
@@ -60,7 +62,10 @@
       "retry": "重试",
       "empty": "存储为空",
       "expand": "展开文件夹",
-      "collapse": "收起文件夹"
+      "collapse": "收起文件夹",
+      "removeFile": "删除 {name}",
+      "actions": "文件操作",
+      "actionsFor": "{name} 的操作"
     },
     "chats": {
       "title": "我的聊天",
@@ -112,5 +117,10 @@
   },
   "onboarding": {
     "description": "问卷将在引导模块中添加。"
+  },
+  "studio": {
+    "workspace": "学习工作室",
+    "dock": "快捷导航",
+    "open": "前往{name}"
   }
 }

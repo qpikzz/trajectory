@@ -54,8 +54,8 @@ export default defineConfig({
         description: 'Персональный ИИ-наставник по обучению',
         start_url: '/',
         display: 'standalone',
-        background_color: '#F8F2EA',
-        theme_color: '#F8F2EA',
+        background_color: '#FFFFFF',
+        theme_color: '#FFFFFF',
         icons: [
           {
             src: '/brand/logo-icon.svg',

@@ -9,11 +9,13 @@ from pydantic import BaseModel
 from sqlalchemy import case, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from ..auth_models import Consent, User
+from ..auth_models import User
 from ..config import Settings
 from ..db import set_database_owner
 from ..errors import ApiError, not_found
 from ..models import new_id, utcnow
+from ..services.billing import plan_config
+from ..services.consents import has_active_consent
 from ..usage_models import Usage, UsagePreference
 
 
@@ -58,9 +60,9 @@ class TokenUsage:
             user = await session.get(User, user_id)
             if user is None:
                 raise not_found()
-            return await self._summary(session, user, utcnow())
+            return await self.summary_for(session, user, utcnow())
 
-    async def _summary(self, session: AsyncSession, user: User, now: datetime) -> UsageSummary:
+    async def summary_for(self, session: AsyncSession, user: User, now: datetime) -> UsageSummary:
         preference = await session.get(UsagePreference, user.id)
         zone, (day_start, day_end, month_start, month_end) = usage_windows(
             now, preference.timezone if preference else None,
@@ -74,6 +76,7 @@ class TokenUsage:
                 Usage.user_id == user.id,
                 Usage.ts >= month_start.astimezone(UTC),
                 Usage.ts < month_end.astimezone(UTC),
+                Usage.purpose != "indexing",
                 or_(Usage.expires_at.is_(None), Usage.expires_at > now),
             )
         )).one()
@@ -84,12 +87,11 @@ class TokenUsage:
                 tokens_limit=limit, tokens_remaining=max(0, limit - used),
             )
 
-        daily_limit = getattr(self.settings, f"llm_daily_tokens_{user.plan}")
-        monthly_limit = getattr(self.settings, f"llm_monthly_tokens_{user.plan}")
+        limits = plan_config(self.settings, user.plan)
         return UsageSummary(
             plan=user.plan, timezone=zone.key,
-            monthly=period(month_start, month_end, monthly, monthly_limit),
-            **period(day_start, day_end, daily, daily_limit).model_dump(),
+            monthly=period(month_start, month_end, monthly, limits.monthly_tokens),
+            **period(day_start, day_end, daily, limits.daily_tokens).model_dump(),
         )
 
     async def reserve(
@@ -101,16 +103,24 @@ class TokenUsage:
                 raise not_found()
             await set_database_owner(session, user_id)
             await self._require_consent(session, user_id)
+            scope = provider.lower()
+            if scope in {"openrouter", "claude"} and not await has_active_consent(
+                session, user_id, "cross_border_transfer", self.settings.privacy_cross_border_versions.get(scope), scope,
+            ):
+                raise ApiError(403, "CROSS_BORDER_CONSENT_REQUIRED", "privacy.cross_border_required")
             now = utcnow()
-            summary = await self._summary(session, user, now)
-            exceeded = [p for p in (summary, summary.monthly) if tokens > p.tokens_remaining]
-            if exceeded:
-                reset = max(p.reset_at for p in exceeded)
-                raise ApiError(
-                    429, "LLM_LIMIT_EXCEEDED", "llm.limit_exceeded",
-                    fields={"reset_at": reset.isoformat()},
-                    headers={"Retry-After": str(max(1, math.ceil((reset - now).total_seconds())))},
-                )
+            if purpose == "indexing":
+                await self._require_indexing_budget(session, user, now, tokens)
+            else:
+                summary = await self.summary_for(session, user, now)
+                exceeded = [p for p in (summary, summary.monthly) if tokens > p.tokens_remaining]
+                if exceeded:
+                    reset = max(p.reset_at for p in exceeded)
+                    raise ApiError(
+                        429, "LLM_LIMIT_EXCEEDED", "llm.limit_exceeded",
+                        fields={"reset_at": reset.isoformat()},
+                        headers={"Retry-After": str(max(1, math.ceil((reset - now).total_seconds())))},
+                    )
             await session.execute(delete(Usage).where(Usage.user_id == user_id, Usage.expires_at <= now))
             request_id = new_id()
             model = model_for(user.plan)
@@ -134,13 +144,35 @@ class TokenUsage:
             )
         return await session.scalar(select(User).where(User.id == user_id).with_for_update())
 
+    async def _require_indexing_budget(
+        self, session: AsyncSession, user: User, now: datetime, tokens: int,
+    ) -> None:
+        preference = await session.get(UsagePreference, user.id)
+        _, (day_start, day_end, _, _) = usage_windows(
+            now, preference.timezone if preference else None,
+        )
+        used = await session.scalar(
+            select(func.coalesce(func.sum(Usage.reserved + func.coalesce(Usage.tokens_in + Usage.tokens_out, 0)), 0))
+            .where(
+                Usage.user_id == user.id,
+                Usage.purpose == "indexing",
+                Usage.ts >= day_start.astimezone(UTC),
+                Usage.ts < day_end.astimezone(UTC),
+                or_(Usage.expires_at.is_(None), Usage.expires_at > now),
+            )
+        )
+        limit = plan_config(self.settings, user.plan).indexing_budget
+        if (used or 0) + tokens > limit:
+            reset = day_end
+            raise ApiError(
+                429, "LLM_LIMIT_EXCEEDED", "llm.limit_exceeded",
+                fields={"reset_at": reset.isoformat()},
+                headers={"Retry-After": str(max(1, math.ceil((reset - now).total_seconds())))},
+            )
+
     async def _require_consent(self, session: AsyncSession, user_id: str) -> None:
         version = self.settings.auth_ai_provider_document_version
-        consent = version and await session.scalar(select(Consent.id).where(
-            Consent.user_id == user_id, Consent.consent_type == "ai_provider_processing",
-            Consent.document_version == version,
-        ))
-        if not consent:
+        if not await has_active_consent(session, user_id, "ai_provider_processing", version):
             raise ApiError(403, "AI_PROVIDER_CONSENT_REQUIRED", "privacy.ai_provider_required")
 
     async def settle(

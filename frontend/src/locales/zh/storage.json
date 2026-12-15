@@ -1,28 +1,36 @@
 {
   "upload": "上传文件",
-  "quota": "存储空间",
-  "used": "已用 {used}，共 {total}",
+  "quota": {
+    "downgrade": "当前套餐上限低于已用空间。上传已禁用；仍可读取和删除。"
+  },
+  "used": "{used} / {total}",
   "path": "文件夹路径",
   "root": "所有文件",
   "retry": "重试",
-  "empty": "文件夹为空",
+  "empty": "此文件夹为空",
+  "emptyHint": "创建文件夹、添加笔记或上传学习文件。",
   "download": "下载",
   "downloadFile": "下载 {name}",
+  "untitled": "未命名",
+  "openSelected": "打开所选",
   "system": {
     "name": "系统文件",
-    "my_data": "我的数据"
+    "my_data": "我的数据",
+    "description": "学习类型、个性化设置和计划快照的只读说明。",
+    "empty": "暂无系统文件。",
+    "readonly": "这些文件为只读。"
   },
   "status": {
     "uploaded": "已上传",
-    "scanning": "正在扫描",
-    "parsing": "正在提取文本",
+    "scanning": "检查中",
+    "parsing": "提取文本",
     "ready": "就绪",
     "failed": "处理失败",
     "quarantined": "已隔离"
   },
   "error": {
     "quota": "存储空间不足。",
-    "size": "文件超出大小限制。",
+    "size": "文件超过大小限制。",
     "type": "请选择 PDF、DOCX 或 Markdown 文件。",
     "load": "无法加载存储空间。",
     "upload": "无法上传文件，请重试。"
@@ -31,14 +39,34 @@
   "newNote": "新建笔记",
   "rename": "重命名",
   "remove": "删除",
+  "move": {
+    "title": "移动",
+    "target": "目标文件夹",
+    "root": "所有文件"
+  },
   "folderPath": "文件夹路径",
   "name": "名称",
   "confirm": "保存",
-  "confirmRemove": "删除“{name}”？删除文件夹时也会删除其中的内容。",
+  "confirmRemove": "删除“{name}”？删除文件夹会同时删除其中的内容。",
+  "open": "打开",
+  "actions": "操作",
+  "actionsFor": "“{name}”的操作",
+  "search": "搜索",
+  "searchEmpty": "未找到内容",
+  "searchEmptyHint": "尝试其他名称或清除搜索。",
+  "clearSearch": "清除搜索",
+  "dropHint": "将文件拖放到此处上传",
   "kind": {
     "folder": "文件夹",
     "note": "笔记",
     "document": "文档"
+  },
+  "documentType": {
+    "plan": "教学计划",
+    "rpd": "课程大纲",
+    "textbook": "教材",
+    "schedule_image": "课程表截图",
+    "other": "其他文件"
   },
   "dialog": {
     "new-folder": "新建文件夹",
@@ -46,12 +74,143 @@
     "rename": "重命名",
     "remove": "删除"
   },
+  "details": {
+    "title": "详情",
+    "readonly": "只读",
+    "type": "类型",
+    "size": "大小",
+    "status": "状态",
+    "date": "更新时间",
+    "indexed": "搜索索引",
+    "indexedYes": "已包含",
+    "indexedNo": "已排除",
+    "source": "来源",
+    "tags": "标签",
+    "tagsHint": "用逗号分隔，最多 20 个标签",
+    "subjects": "科目",
+    "subjectsEmpty": "暂无科目。请先在“科目”中添加。",
+    "progress": "处理进度",
+    "excludeIndex": "从索引中排除",
+    "includeIndex": "加入索引",
+    "reason": {
+      "quarantined": "文件已被安全检查隔离，无法打开。",
+      "failed": "文本提取失败。请下载原文件或重新上传。"
+    }
+  },
+  "icons": {
+    "title": "文件图标",
+    "hint": "十个基础图标免费。高级图标可用金币永久解锁。",
+    "base": "基础图标",
+    "premium": "高级图标",
+    "balance": "金币：{count}",
+    "owned": "已拥有",
+    "priceLabel": "{name}，{count} 金币",
+    "purchaseTitle": "解锁图标",
+    "purchaseConfirm": "花费 {count} 金币购买“{name}”？",
+    "insufficient": "金币不足，无法购买此图标。",
+    "buy": "购买图标",
+    "item": {
+      "fileText": "文档",
+      "notes": "笔记",
+      "book": "书籍",
+      "flask": "科学",
+      "calculator": "数学",
+      "globe": "语言",
+      "code": "代码",
+      "palette": "艺术",
+      "music": "音乐",
+      "atom": "物理",
+      "star": "星星",
+      "crown": "皇冠",
+      "rocket": "火箭",
+      "gem": "宝石",
+      "flame": "火焰"
+    }
+  },
+  "uploads": {
+    "title": "上传队列",
+    "cancel": "取消",
+    "retry": "重试",
+    "dismiss": "忽略",
+    "state": {
+      "queued": "排队中",
+      "uploading": "上传中",
+      "done": "已上传",
+      "failed": "失败",
+      "canceled": "已取消"
+    }
+  },
+  "selection": {
+    "all": "全选",
+    "item": "选择“{name}”",
+    "count": "已选择 {count} 项",
+    "move": "移动所选",
+    "delete": "删除所选",
+    "confirmRemove": "删除所选的 {count} 项？文件夹将连同内容一起删除。"
+  },
+  "sort": {
+    "label": "排序",
+    "name": "名称",
+    "type": "类型",
+    "status": "状态",
+    "date": "日期"
+  },
+  "notice": {
+    "indexed": "文件已加入搜索索引。",
+    "excluded": "文件已从搜索索引中排除，原文件保留。",
+    "saved": "更改已保存。"
+  },
   "errors": {
     "request": "请求失败。",
-    "missing": "找不到此项目。",
-    "session": "请登录以访问个人存储。",
-    "rate": "请求过多，请稍后重试。",
-    "name": "请检查名称。"
+    "missing": "未找到该项。",
+    "session": "请登录以打开个人存储空间。",
+    "rate": "请求过多，请稍后再试。",
+    "name": "请检查名称。",
+    "readonly": "系统文件为只读。",
+    "move": "不能将文件夹移动到自身或其子文件夹中。",
+    "notReady": "文档仍在处理中。",
+    "quarantined": "文档已被隔离，无法使用。"
   },
-  "open": "打开"
+  "export": {
+    "open": "导出",
+    "title": "导出数据",
+    "description": "压缩包包含笔记、已就绪文档、聊天、个人资料、计划、成就和系统文件。",
+    "create": "创建压缩包",
+    "status": "状态",
+    "size": "大小",
+    "expires": "链接有效期至",
+    "password": "当前密码",
+    "passwordHint": "再次输入密码以获取一次性链接。",
+    "getLink": "获取一次性链接",
+    "linkReady": "链接已就绪，有效期至 {expires}。",
+    "download": "下载压缩包",
+    "linkOnce": "链接仅可使用一次，且不会被保存。",
+    "state": {
+      "queued": "排队中",
+      "processing": "正在打包",
+      "ready": "就绪",
+      "failed": "失败",
+      "expired": "已过期"
+    },
+    "error": {
+      "request": "无法准备导出。",
+      "reauth": "请检查密码后重试。",
+      "rate": "最近已启动过导出，请稍后再试。",
+      "notReady": "压缩包仍在生成中。",
+      "expired": "导出已过期，请重新创建。",
+      "tooLarge": "压缩包超过套餐限制。",
+      "failed": "无法生成压缩包。"
+    }
+  },
+  "graph": {
+    "view": "存储视图",
+    "list": "列表",
+    "title": "笔记关系图",
+    "empty": "此文件夹还没有笔记。",
+    "error": "无法加载笔记链接。",
+    "summary": "笔记：{notes} · 链接：{links}",
+    "limited": "显示此文件夹中的前 {count} 条笔记。",
+    "zoomOut": "缩小关系图",
+    "zoomIn": "放大关系图"
+  }
 }

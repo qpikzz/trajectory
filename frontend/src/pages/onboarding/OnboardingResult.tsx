@@ -32,12 +32,12 @@ export function OnboardingResult({
   const completedAt = formatDate(summary.completed_at, locale)
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="public-onboarding-result flex flex-col gap-5">
       <p className="type-body text-ink-2">
         {t(completed ? 'onboarding.result.completedHint' : 'onboarding.result.completeHint')}
       </p>
 
-      <section className="rounded-sm border border-border-subtle bg-bg-raised p-4">
+      <section className="public-result-section">
         <div className="mb-2 flex items-start justify-between gap-3">
           <h3 className="type-body font-medium text-ink">
             {t('onboarding.result.goal')}
@@ -60,7 +60,7 @@ export function OnboardingResult({
         </p>
       </section>
 
-      <section className="rounded-sm border border-border-subtle bg-bg-raised p-4">
+      <section className="public-result-section">
         <div className="mb-2 flex items-start justify-between gap-3">
           <h3 className="type-body font-medium text-ink">
             {t('onboarding.result.interests')}
@@ -98,7 +98,7 @@ export function OnboardingResult({
         )}
       </section>
 
-      <section className="grid gap-3 rounded-sm border border-border-subtle bg-bg-raised p-4">
+      <section className="public-result-section grid gap-3">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h3 className="type-body font-medium text-ink">

@@ -159,19 +159,8 @@ DNS-чек-лист — в `openspec/work/ops/mail.md`.
 - `GET /api/v1/auth/csrf` выдаёт токен и cookie. Изменяющие запросы должны
   передавать токен в `X-CSRF-Token` и доверенный `Origin` или `Referer`.
 - `POST /api/v1/auth/age-check`, `POST /api/v1/auth/register`,
-  `POST /api/v1/auth/register/verify-email`,
-  `POST /api/v1/auth/register/resend-code`,
   `GET /api/v1/auth/username-availability`, `POST /api/v1/auth/login`,
-  `POST /api/v1/auth/login/verify`, `POST /api/v1/auth/login/resend-code`,
   `GET /api/v1/auth/me` и `POST /api/v1/auth/logout`.
-- Регистрация создаёт `pending`-аккаунт и отправляет 6-значный код; код хранится
-  только как HMAC-SHA256, действует 10 минут, имеет 5 попыток и одноразовый.
-  Подтверждение активирует аккаунт, pending-аккаунты старше 24 часов удаляются
-  фоновой задачей.
-- При `AUTH_2FA_ENABLED=true` (по умолчанию) и для admin вход после пароля
-  возвращает `2fa_required`; код проверяется через `/auth/login/verify`.
-  `trust_device` принимается по контракту, но доверенные устройства в MVP не
-  создаются.
 - `GET /api/v1/onboarding/catalogs` (ETag, `304`) и справочник 26 областей
   интересов, типов «Кто ты», времени, состояния учёбы и тона.
 - `GET /api/v1/onboarding/state`, `PUT /api/v1/onboarding/answers`,
@@ -225,6 +214,3 @@ DNS-чек-лист — в `openspec/work/ops/mail.md`.
 - Прод-провайдер, домен отправки и DNS-записи не утверждены; реализован только
   универсальный SMTP-конфиг. Постоянная очередь повторной доставки отложенных
   писем не реализована: `deferred` журналируется и не повторяется автоматически.
-- Доверенные устройства и список сессий не входят в MVP: поле `trust_device`
-  принимается, но cookie `__Host-td` не выдаётся. 2FA-код для обычного
-  пользователя отправляется при каждом входе.

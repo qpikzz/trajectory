@@ -31,7 +31,7 @@ describe('chat api streaming', () => {
       return streamResponse([
         'data: {"type":"delta","text":"Hel"}\n\n',
         'data: {"type":"delta","text":"lo"}\n\n',
-        'data: {"type":"done","message_id":"m1","remaining_tokens":42,"reset_at":"2026-12-10T00:00:00Z"}\n\n',
+        'data: {"type":"done","message_id":"m1","remaining_tokens":42,"reset_at":"2026-12-10T00:00:00Z","agent_action":{"id":"a1","tool":"create_note","status":"proposed","tainted":true,"before":null,"after":{"title":"Plan"},"confirmation_required":true,"rollback_available":false}}\n\n',
       ])
     }))
 
@@ -47,5 +47,15 @@ describe('chat api streaming', () => {
     })
     expect(result.remainingTokens).toBe(42)
     expect(result.resetAt).toBe('2026-12-10T00:00:00Z')
+    expect(result.agentAction).toMatchObject({
+      id: 'a1',
+      tool: 'create_note',
+      status: 'proposed',
+      tainted: true,
+      before: null,
+      after: { title: 'Plan' },
+      confirmation_required: true,
+      rollback_available: false,
+    })
   })
 })

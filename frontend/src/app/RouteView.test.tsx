@@ -71,7 +71,14 @@ describe('RouteView', () => {
     const user = userEvent.setup()
     const initialProfile = {
       display_name: 'Student', username: 'student', avatar_id: 'avatar_1',
-      privacy_mode: 'private', plan: 'free', plan_badge: null,
+      theme_id: 'theme_default', background_id: null, frame_id: null,
+      privacy_mode: 'private', share_url: null, plan: 'free', plan_badge: null,
+      interests: [{
+        interest_area_id: 'interest-1', slug: 'math', name_key: 'catalog.interest.math',
+        group: 'stem', is_primary: true, custom_text: null,
+      }],
+      primary_interest_area_id: 'interest-1', showcase: [], achievements_available_count: 0,
+      username_next_change_at: null,
     }
     const updatedProfile = { ...initialProfile, display_name: 'Мария Ли', avatar_id: 'avatar_3' }
     clearCsrfToken()
@@ -80,26 +87,45 @@ describe('RouteView', () => {
       if (path === '/api/v1/profile/me') {
         return Response.json(options?.method === 'PATCH' ? updatedProfile : initialProfile)
       }
+      if (path === '/api/v1/profile/themes') {
+        return Response.json({ themes: [{
+          id: 'theme_default', name_key: 'profile.theme.default',
+          background_token: 'profile.bg.default', accent_token: 'profile.accent.default',
+          frame_token: 'profile.frame.default', required_plan: null,
+        }] })
+      }
+      if (path === '/api/v1/profile/avatars') {
+        return Response.json({ avatars: [1, 2, 3, 4].map((index) => ({
+          id: 'avatar_' + index, asset_path: '/avatars/avatar_' + index + '.svg',
+          alt_text_key: 'profile.avatar.' + index + '.alt',
+        })) })
+      }
+      if (path === '/api/v1/profile/me/achievements') return Response.json({ achievements: [] })
+      if (typeof path === 'string' && path.startsWith('/api/v1/wallet/catalog')) {
+        return Response.json({ error: 'not_found' }, { status: 404 })
+      }
       throw new Error('Unexpected request: ' + path)
     })
     try {
       renderRoute('/profile', authenticatedUser)
       expect(await screen.findByText('Приватный профиль')).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: 'Достижения' })).toBeInTheDocument()
-      expect(screen.getByText('Первая тема')).toBeInTheDocument()
-      expect(screen.getAllByRole('radio')).toHaveLength(4)
+      expect(screen.getByRole('heading', { name: 'Имя и аватар' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Витрина достижений' })).toBeInTheDocument()
+      expect(screen.getByText('Математика')).toBeInTheDocument()
+      const form = screen.getByRole('form', { name: 'Имя и аватар' })
+      expect(within(form).getAllByRole('radio')).toHaveLength(4)
       expect(screen.getByText('Бесплатный')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled()
-      const name = screen.getByRole('textbox', { name: 'Имя' })
+      expect(within(form).getByRole('button', { name: 'Сохранить' })).toBeDisabled()
+      const name = within(form).getByRole('textbox', { name: 'Имя' })
       await user.clear(name)
       await user.type(name, 'Мария Ли')
-      await user.click(screen.getByRole('radio', { name: 'Луна' }))
-      await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+      await user.click(within(form).getByRole('radio', { name: 'Луна' }))
+      await user.click(within(form).getByRole('button', { name: 'Сохранить' }))
 
-      expect(await screen.findByText('Профиль сохранён')).toBeInTheDocument()
+      expect(await within(form).findByText('Профиль сохранён')).toBeInTheDocument()
       expect(name).toHaveValue('Мария Ли')
-      expect(screen.getByRole('radio', { name: 'Луна' })).toBeChecked()
-      expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled()
+      expect(within(form).getByRole('radio', { name: 'Луна' })).toBeChecked()
+      expect(within(form).getByRole('button', { name: 'Сохранить' })).toBeDisabled()
       const request = requests.mock.calls.find(([, options]) => options?.method === 'PATCH')
       if (!request) throw new Error('Profile PATCH was not sent')
       const [path, options] = request
@@ -149,11 +175,71 @@ describe('RouteView', () => {
       await user.click(within(main).getByRole('button', { name: 'Открыть' }))
       expect(await within(main).findByText('Папка пуста')).toBeInTheDocument()
       await user.upload(within(main).getByLabelText('Загрузить файл'), new File(['# Topic'], 'lecture.md', { type: 'text/markdown' }))
-      expect(await within(main).findByText('lecture.md')).toBeInTheDocument()
-      expect(within(main).getByText('Извлекается текст')).toBeInTheDocument()
+      expect((await within(main).findAllByText('lecture.md')).length).toBeGreaterThan(0)
+      expect(within(main).getAllByText('Извлекается текст').length).toBeGreaterThan(0)
     } finally {
       clearCsrfToken()
       fetches.mockRestore()
+    }
+  })
+
+  it('renders a public profile by share link without private fields', async () => {
+    const requests = vi.spyOn(globalThis, 'fetch').mockImplementation(async (path) => {
+      if (path === '/api/v1/public/profiles/share-token') {
+        return Response.json({
+          avatar_id: 'avatar_2',
+          display_name: 'Мария Ли',
+          username: 'student',
+          interests: [{ slug: 'math', name_key: 'catalog.interest.math', is_primary: true, custom_text: null }],
+          theme_id: 'theme_ocean',
+          background_id: null,
+          frame_id: null,
+          showcase: [{
+            achievement_id: 'achievement-1',
+            title_key: 'profile.achievements.items.first_topic_mastered.title',
+            icon: 'star',
+            earned_at: '2026-02-01T10:00:00Z',
+          }],
+          plan_badge: 'plus',
+        })
+      }
+      if (path === '/api/v1/profile/themes') {
+        return Response.json({ themes: [{
+          id: 'theme_ocean', name_key: 'profile.theme.ocean',
+          background_token: 'profile.bg.ocean', accent_token: 'profile.accent.ocean',
+          frame_token: 'profile.frame.default', required_plan: null,
+        }] })
+      }
+      throw new Error('Unexpected request: ' + path)
+    })
+    try {
+      renderRoute('/p/share-token')
+      expect(await screen.findByRole('heading', { name: 'Мария Ли' })).toBeInTheDocument()
+      expect(screen.getByText('@student')).toBeInTheDocument()
+      expect(screen.getByText('Plus')).toBeInTheDocument()
+      expect(screen.getByText('Математика')).toBeInTheDocument()
+      expect(screen.getByText('Первая тема')).toBeInTheDocument()
+      expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex,nofollow')
+      expect(screen.queryByText(/@example\.com/)).not.toBeInTheDocument()
+    } finally {
+      requests.mockRestore()
+    }
+  })
+
+  it('shows the same not found state for an unavailable share link', async () => {
+    const requests = vi.spyOn(globalThis, 'fetch').mockImplementation(async (path) => {
+      if (path === '/api/v1/profile/themes') return Response.json({ themes: [] })
+      if (path === '/api/v1/public/profiles/revoked-token') {
+        return Response.json({ error: 'not_found', code: 'PUBLIC_PROFILE_NOT_FOUND' }, { status: 404 })
+      }
+      throw new Error('Unexpected request: ' + path)
+    })
+    try {
+      renderRoute('/p/revoked-token')
+      expect(await screen.findByRole('heading', { name: 'Профиль недоступен' })).toBeInTheDocument()
+      expect(screen.getByText('Ссылка недействительна или больше не работает.')).toBeInTheDocument()
+    } finally {
+      requests.mockRestore()
     }
   })
 

@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+from datetime import time
 from typing import Literal
 
-from pydantic import PositiveFloat, PositiveInt, SecretStr
+from pydantic import Field, PositiveFloat, PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,18 +17,9 @@ class Settings(BaseSettings):
     allowed_origins: list[str] = []
 
     auth_hmac_key: SecretStr = SecretStr("")
-    auth_code_hmac_key: SecretStr = SecretStr("")
-    auth_2fa_enabled: bool = True
+    auth_2fa_enabled: bool = False
     auth_enable_test_registration: bool = False
-    auth_code_length: PositiveInt = 6
-    auth_code_ttl_min: PositiveInt = 10
-    auth_code_max_attempts: PositiveInt = 5
-    auth_code_resend_seconds: PositiveInt = 60
-    auth_code_max_per_hour: PositiveInt = 5
-    auth_pending_ttl_hours: PositiveInt = 24
-    auth_login_challenge_ttl_min: PositiveInt = 10
-    rate_code_verify: PositiveInt = 20
-    rate_code_send: PositiveInt = 5
+    auth_public_signup_without_email: bool = False
     auth_session_idle_days: int = 7
     auth_session_absolute_days: int = 30
     auth_admin_idle_min: int = 30
@@ -44,6 +36,18 @@ class Settings(BaseSettings):
     rate_username_check: PositiveInt = 20
     rate_username_account_minute: PositiveInt = 60
     rate_code_verify: PositiveInt = 20
+    privacy_documents_dir: Path = Path("legal-documents")
+    privacy_policy_document_version: str = "v0.1"
+    privacy_public_profile_document_version: str | None = None
+    privacy_cross_border_versions: dict[Literal["openrouter", "claude"], str] = Field(default_factory=dict)
+    rate_privacy_read: PositiveInt = 60
+    rate_privacy_write: PositiveInt = 10
+    rate_email_change: PositiveInt = 3
+    rate_settings_read: PositiveInt = 60
+    rate_settings_write: PositiveInt = 30
+    rate_session_read: PositiveInt = 60
+    rate_guide_read: PositiveInt = 80
+    rate_guide_write: PositiveInt = 40
     auth_code_ttl_min: PositiveInt = 10
     auth_code_max_attempts: PositiveInt = 5
     auth_code_resend_seconds: PositiveInt = 60
@@ -129,8 +133,26 @@ class Settings(BaseSettings):
     )
     rate_onboarding_save: PositiveInt = 60
     rate_profile_patch: PositiveInt = 30
+    rate_profile_read: PositiveInt = 60
+    rate_public_profile: PositiveInt = 60
+    profile_showcase_max: PositiveInt = 6
+    profile_username_change_days: PositiveInt = 30
+    profile_username_reserve_days: PositiveInt = 90
+    profile_background_default_id: str | None = None
+    profile_frame_default_id: str | None = None
     rate_llm_onboarding: PositiveInt = 20
     llm_cache_ttl_days: PositiveInt = 30
+
+    plan_config_version: str = Field(default="v0.1", min_length=1, max_length=32)
+    plan_free_model_class: str = "basic"
+    plan_plus_model_class: str = "standard"
+    plan_pro_model_class: str = "advanced"
+    plan_free_max_file_bytes: PositiveInt | None = None
+    plan_plus_max_file_bytes: PositiveInt | None = None
+    plan_pro_max_file_bytes: PositiveInt | None = None
+    rate_billing_read: PositiveInt = 60
+    rate_admin_reauth: PositiveInt = 10
+    rate_admin_mutation: PositiveInt = 30
 
     llm_model_free: str = ""
     llm_model_plus: str = ""
@@ -154,8 +176,34 @@ class Settings(BaseSettings):
     chat_message_max_chars: PositiveInt = 4000
     chat_context_window: PositiveInt = 12
     chat_max_output_tokens: PositiveInt = 800
+    chat_summary_max_chars: PositiveInt = 1200
+    chat_name_max: PositiveInt = 80
+    chat_active_limit_free: PositiveInt = 3
+    chat_active_limit_plus: PositiveInt = 10
+    chat_active_limit_pro: PositiveInt = 30
+    rate_chat_create: PositiveInt = 10
     rate_chat_message: PositiveInt = 20
     chat_crisis_contacts: dict[str, tuple[str, ...]] = {}
+
+    gigachat_embeddings_url: str = "https://gigachat.devices.sberbank.ru/api/v1/embeddings"
+    gigachat_embedding_model: str = "EmbeddingsGigaR"
+    indexing_budget_free: PositiveInt = 200_000
+    indexing_budget_plus: PositiveInt = 600_000
+    indexing_budget_pro: PositiveInt = 1_000_000
+    rag_fragment_limit: PositiveInt = 6
+    rag_candidate_limit: PositiveInt = 2000
+    rag_max_chunks_per_document: PositiveInt = 3
+    rag_index_max_chunks: PositiveInt = 64
+    rag_min_score: float = Field(default=0.05, ge=0.0, le=1.0)
+
+    agent_tools_enabled: bool = True
+    tools_calls_per_message: PositiveInt = 1
+    tool_rate_per_hour: PositiveInt = 60
+    tool_write_rate_per_hour: PositiveInt = 20
+    plan_agent_immediate_edit_limit: PositiveInt = 3
+    personalization_tokens: PositiveInt = 200
+    description_max_tokens: PositiveInt = 120
+    agent_action_ttl_hours: PositiveInt = 24
 
     schedule_timezone: str = "Europe/Moscow"
     schedule_max_range_days: PositiveInt = 31
@@ -170,9 +218,40 @@ class Settings(BaseSettings):
     plan_focus_block_minutes: PositiveInt = 30
     plan_break_minutes: PositiveInt = 10
     plan_light_day_max_minutes: PositiveInt = 30
+    plan_max_horizon_days: PositiveInt = 42
+    plan_actual_minutes_max: PositiveInt = 600
+    plan_tasks_max: PositiveInt = 500
+    plan_duration_tolerance_minutes: PositiveInt = 10
+    plan_night_start: time = time(23, 0)
+    plan_night_end: time = time(7, 0)
     rate_plan_read: PositiveInt = 120
     rate_plan_generate: PositiveInt = 12
     rate_plan_write: PositiveInt = 30
+
+    rate_knowledge_read: PositiveInt = 120
+    rate_knowledge_write: PositiveInt = 30
+    knowledge_page_size: int = Field(default=30, ge=1, le=100)
+    knowledge_session_questions_min: int = Field(default=5, ge=2, le=10)
+    knowledge_session_questions_max: int = Field(default=10, ge=2, le=10)
+    knowledge_topics_per_session_max: int = Field(default=3, ge=1, le=5)
+    knowledge_topic_ids_max: int = Field(default=20, ge=1, le=50)
+    knowledge_answer_max_chars: int = Field(default=2000, ge=1, le=4000)
+    knowledge_question_generation_max_tokens: PositiveInt = 2400
+    knowledge_explanation_max_tokens: PositiveInt = 500
+    knowledge_explanation_evals_daily_limit: PositiveInt = 12
+    knowledge_cache_ttl: PositiveInt = 86400
+    knowledge_session_ttl_hours: PositiveInt = 24
+    mastery_initial: float = Field(default=0.0, ge=0, le=1)
+    mastery_threshold: float = Field(default=0.8, ge=0, le=1)
+    mastery_min_checks: PositiveInt = 2
+    mastery_min_spacing_days: PositiveInt = 2
+    knowledge_review_pass_score: float = Field(default=0.8, ge=0, le=1)
+    knowledge_alpha_choice: float = Field(default=0.25, ge=0, le=1)
+    knowledge_alpha_short_answer: float = Field(default=0.35, ge=0, le=1)
+    knowledge_alpha_explanation: float = Field(default=0.45, ge=0, le=1)
+    knowledge_repeat_weight_second: float = Field(default=0.5, ge=0, le=1)
+    knowledge_repeat_weight_decay: float = Field(default=0.5, ge=0, le=1)
+    knowledge_review_intervals_days: tuple[PositiveInt, PositiveInt, PositiveInt, PositiveInt, PositiveInt] = (1, 3, 7, 14, 30)
 
     storage_document_root: Path = Path("storage-documents")
     storage_max_file_bytes: PositiveInt = 25 * 1024 * 1024
@@ -180,6 +259,16 @@ class Settings(BaseSettings):
     storage_quota_plus: PositiveInt = 300 * 1024 * 1024
     storage_quota_pro: PositiveInt = 2 * 1024 * 1024 * 1024
     rate_storage_upload: PositiveInt = 10
+    rate_storage_index: PositiveInt = 30
+    rate_export_link: PositiveInt = 5
+    storage_chunk_target_tokens: int = Field(default=256, ge=32, le=2048)
+    storage_chunk_overlap_tokens: PositiveInt = 32
+    storage_export_rate_per_hour: PositiveInt = 1
+    storage_export_ttl_hours: PositiveInt = 48
+    storage_export_max_bytes: PositiveInt = 100 * 1024 * 1024
+    storage_export_max_bytes_free: PositiveInt = 20 * 1024 * 1024
+    storage_export_max_bytes_plus: PositiveInt = 60 * 1024 * 1024
+    storage_export_max_bytes_pro: PositiveInt = 100 * 1024 * 1024
 
     storage_node_name_max: int = 255
     storage_max_depth: int = 32

@@ -33,33 +33,20 @@ def auth_digest(settings: Settings, namespace: str, value: str) -> str:
     return hmac.new(key.encode(), f"{namespace}\0{value}".encode(), hashlib.sha256).hexdigest()
 
 
-async def increment(
-    request: Request,
-    bucket: str,
-    subject: str,
-    seconds: int,
-    *,
-    session: AsyncSession | None = None,
-) -> tuple[int, int]:
+async def increment(request: Request, bucket: str, subject: str, seconds: int) -> tuple[int, int]:
     now = time.time()
     start = int(now // seconds) * seconds
     subject_hash = auth_digest(request.app.state.settings, bucket, subject)
-
-    def statement_for(target: AsyncSession):
+    async with request.app.state.sessionmaker.begin() as session:
         counter = AuthRateCounter.__table__
-        statement = insert_with_conflict_handling(target, counter).values(
+        statement = insert_with_conflict_handling(session, counter).values(
             bucket=bucket, subject_hash=subject_hash, window_start=start, count=1,
         )
-        return statement.on_conflict_do_update(
+        statement = statement.on_conflict_do_update(
             index_elements=[counter.c.bucket, counter.c.subject_hash, counter.c.window_start],
             set_={"count": counter.c.count + 1},
         ).returning(counter.c.count)
-
-    if session is not None:
-        count = (await session.execute(statement_for(session))).scalar_one()
-    else:
-        async with request.app.state.sessionmaker.begin() as own_session:
-            count = (await own_session.execute(statement_for(own_session))).scalar_one()
+        count = (await session.execute(statement)).scalar_one()
     return count, math.ceil(start + seconds - now)
 
 
@@ -69,10 +56,8 @@ async def rate_limit(
     subject: str,
     maximum: int,
     seconds: int,
-    *,
-    session: AsyncSession | None = None,
 ) -> None:
-    count, retry_after = await increment(request, bucket, subject, seconds, session=session)
+    count, retry_after = await increment(request, bucket, subject, seconds)
     if count > maximum:
         raise ApiError(
             429,

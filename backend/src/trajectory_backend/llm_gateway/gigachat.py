@@ -16,7 +16,7 @@ from .errors import (
     LLMTimeoutError,
 )
 from .provider import ProviderCall
-from .schemas import LLMMessage, LLMText
+from .schemas import LLMEmbedding, LLMMessage, LLMText
 from .scrubber import SecretScrubber
 
 _TOKEN_REFRESH_MARGIN_SECONDS = 30.0
@@ -33,6 +33,7 @@ class GigaChatProvider:
         auth_url: str,
         api_url: str,
         timeout_seconds: float,
+        embeddings_url: str = "https://gigachat.devices.sberbank.ru/api/v1/embeddings",
         ca_bundle: Path | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
@@ -44,6 +45,7 @@ class GigaChatProvider:
         self._scope = scope
         self._auth_url = auth_url
         self._api_url = api_url
+        self._embeddings_url = embeddings_url
         self._timeout_seconds = timeout_seconds
         self._ca_bundle = ca_bundle
         self._transport = transport
@@ -60,6 +62,7 @@ class GigaChatProvider:
             scope=settings.gigachat_scope,
             auth_url=settings.gigachat_auth_url,
             api_url=settings.gigachat_api_url,
+            embeddings_url=settings.gigachat_embeddings_url,
             timeout_seconds=settings.gigachat_timeout_seconds,
             ca_bundle=settings.gigachat_ca_bundle,
             transport=transport,
@@ -91,6 +94,15 @@ class GigaChatProvider:
             response = await self._post_completion(call, token)
         self._raise_for_status(response, authenticated=False)
         return self._parse_completion(response, call.model)
+
+    async def embed(self, *, model: str, text: str) -> LLMEmbedding:
+        token = await self._get_token()
+        response = await self._post_embeddings(model, text, token)
+        if response.status_code == 401:
+            token = await self._get_token(force_refresh=True)
+            response = await self._post_embeddings(model, text, token)
+        self._raise_for_status(response, authenticated=False)
+        return self._parse_embedding(response, model)
 
     async def _get_token(self, *, force_refresh: bool = False) -> str:
         if (
@@ -141,6 +153,17 @@ class GigaChatProvider:
                 "Authorization": f"Bearer {token}",
             },
             json=body,
+        )
+
+    async def _post_embeddings(self, model: str, text: str, token: str) -> httpx.Response:
+        return await self._request(
+            "POST",
+            self._embeddings_url,
+            headers={
+                "Accept": "application/json",
+                "Authorization": f"Bearer {token}",
+            },
+            json={"model": model, "input": [text]},
         )
 
     async def _request(self, method: str, url: str, **kwargs: object) -> httpx.Response:
@@ -227,6 +250,29 @@ class GigaChatProvider:
             provider=self.provider_name,
             tokens_in=tokens_in,
             tokens_out=tokens_out,
+        )
+
+    def _parse_embedding(self, response: httpx.Response, requested_model: str) -> LLMEmbedding:
+        payload = self._json_object(response, "GigaChat embeddings")
+        data = payload.get("data")
+        if not isinstance(data, list) or not data or not isinstance(data[0], dict):
+            raise LLMProviderUnavailableError("GigaChat embeddings have no data")
+        raw_vector = data[0].get("embedding")
+        if not isinstance(raw_vector, list) or not raw_vector:
+            raise LLMProviderUnavailableError("GigaChat embeddings have no vector")
+        vector: list[float] = []
+        for value in raw_vector:
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise LLMProviderUnavailableError("GigaChat embeddings are malformed")
+            vector.append(float(value))
+        usage = payload.get("usage")
+        tokens_in = _non_negative_int(usage.get("prompt_tokens")) if isinstance(usage, dict) else 0
+        model = payload.get("model")
+        return LLMEmbedding(
+            vector=vector,
+            model=model if isinstance(model, str) and model else requested_model,
+            provider=self.provider_name,
+            tokens_in=tokens_in,
         )
 
 

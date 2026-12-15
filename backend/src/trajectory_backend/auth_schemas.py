@@ -31,17 +31,6 @@ class LoginRequest(AuthRequest):
     password: str = Field(max_length=128, repr=False)
 
 
-class CodeVerifyRequest(AuthRequest):
-    challenge_id: str = Field(min_length=16, max_length=128, repr=False)
-    code: str = Field(min_length=1, max_length=32, repr=False)
-
-
-class LoginVerifyRequest(CodeVerifyRequest):
-    trust_device: bool = False
-
-
-class ResendCodeRequest(AuthRequest):
-    challenge_id: str = Field(min_length=16, max_length=128, repr=False)
 class ChallengeRequest(AuthRequest):
     challenge_id: str = Field(min_length=1, max_length=128, repr=False)
 

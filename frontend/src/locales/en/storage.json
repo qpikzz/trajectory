@@ -1,16 +1,24 @@
 {
   "upload": "Upload file",
-  "quota": "Storage space",
+  "quota": {
+    "downgrade": "The current plan limit is below the used space. Uploads are blocked; reading and deleting still work."
+  },
   "used": "{used} of {total}",
   "path": "Folder path",
   "root": "All files",
   "retry": "Try again",
   "empty": "This folder is empty",
+  "emptyHint": "Create a folder, add a note, or upload a study file.",
   "download": "Download",
   "downloadFile": "Download {name}",
+  "untitled": "Untitled",
+  "openSelected": "Open selected",
   "system": {
     "name": "System files",
-    "my_data": "My data"
+    "my_data": "My data",
+    "description": "Read-only description of your study type, personalization, and plan snapshots.",
+    "empty": "There are no system files yet.",
+    "readonly": "These files are read-only."
   },
   "status": {
     "uploaded": "Uploaded",
@@ -31,14 +39,35 @@
   "newNote": "New note",
   "rename": "Rename",
   "remove": "Delete",
+  "move": {
+    "title": "Move",
+    "target": "Destination folder",
+    "root": "All files"
+  },
+  "cancel": "Cancel",
   "folderPath": "Folder path",
   "name": "Name",
   "confirm": "Save",
   "confirmRemove": "Delete “{name}”? Deleting a folder also deletes its contents.",
+  "open": "Open",
+  "actions": "Actions",
+  "actionsFor": "Actions for {name}",
+  "search": "Search",
+  "searchEmpty": "Nothing found",
+  "searchEmptyHint": "Try another name or clear the search.",
+  "clearSearch": "Clear search",
+  "dropHint": "Drop files to upload them here",
   "kind": {
     "folder": "Folder",
     "note": "Note",
     "document": "Document"
+  },
+  "documentType": {
+    "plan": "Curriculum plan",
+    "rpd": "Course program",
+    "textbook": "Textbook",
+    "schedule_image": "Schedule image",
+    "other": "Other file"
   },
   "dialog": {
     "new-folder": "New folder",
@@ -46,12 +75,143 @@
     "rename": "Rename",
     "remove": "Delete"
   },
+  "details": {
+    "title": "Details",
+    "readonly": "Read-only",
+    "type": "Type",
+    "size": "Size",
+    "status": "Status",
+    "date": "Updated",
+    "indexed": "Search index",
+    "indexedYes": "Included",
+    "indexedNo": "Excluded",
+    "source": "Source",
+    "tags": "Tags",
+    "tagsHint": "Comma-separated, up to 20 tags",
+    "subjects": "Subjects",
+    "subjectsEmpty": "No subjects yet. Add them in Subjects.",
+    "progress": "Processing progress",
+    "excludeIndex": "Exclude from index",
+    "includeIndex": "Include in index",
+    "reason": {
+      "quarantined": "The file was quarantined by the security check and cannot be opened.",
+      "failed": "Text extraction failed. Download your original file or upload it again."
+    }
+  },
+  "icons": {
+    "title": "File icon",
+    "hint": "Ten base icons are free. Premium icons unlock permanently for coins.",
+    "base": "Base icons",
+    "premium": "Premium icons",
+    "balance": "Coins: {count}",
+    "owned": "Owned",
+    "priceLabel": "{name}, {count} coins",
+    "purchaseTitle": "Unlock icon",
+    "purchaseConfirm": "Buy \"{name}\" for {count} coins?",
+    "insufficient": "Not enough coins for this icon.",
+    "buy": "Buy icon",
+    "item": {
+      "fileText": "Document",
+      "notes": "Note",
+      "book": "Book",
+      "flask": "Science",
+      "calculator": "Math",
+      "globe": "Language",
+      "code": "Code",
+      "palette": "Art",
+      "music": "Music",
+      "atom": "Physics",
+      "star": "Star",
+      "crown": "Crown",
+      "rocket": "Rocket",
+      "gem": "Gem",
+      "flame": "Flame"
+    }
+  },
+  "uploads": {
+    "title": "Upload queue",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "dismiss": "Dismiss",
+    "state": {
+      "queued": "Queued",
+      "uploading": "Uploading",
+      "done": "Uploaded",
+      "failed": "Failed",
+      "canceled": "Canceled"
+    }
+  },
+  "selection": {
+    "all": "Select all",
+    "item": "Select {name}",
+    "count": "{count} selected",
+    "move": "Move selected",
+    "delete": "Delete selected",
+    "confirmRemove": "Delete {count} selected items? Folders are deleted with their contents."
+  },
+  "sort": {
+    "label": "Sort by",
+    "name": "Name",
+    "type": "Type",
+    "status": "Status",
+    "date": "Date"
+  },
+  "notice": {
+    "indexed": "The file is included in the search index.",
+    "excluded": "The file is excluded from the search index. The original is kept.",
+    "saved": "Changes saved."
+  },
   "errors": {
     "request": "The request failed.",
     "missing": "Item not found.",
     "session": "Sign in to open your private storage.",
     "rate": "Too many requests. Try again later.",
-    "name": "Check the name."
+    "name": "Check the name.",
+    "readonly": "System files are read-only.",
+    "move": "A folder cannot be moved into itself or its child.",
+    "notReady": "The document is still processing.",
+    "quarantined": "The document is quarantined and unavailable."
   },
-  "open": "Open"
+  "export": {
+    "open": "Export",
+    "title": "Export data",
+    "description": "The archive includes notes, ready documents, chats, profile, plan, achievements, and system files.",
+    "create": "Create archive",
+    "status": "Status",
+    "size": "Size",
+    "expires": "Link expires",
+    "password": "Current password",
+    "passwordHint": "Enter your password again to receive a one-time link.",
+    "getLink": "Get one-time link",
+    "linkReady": "The link is ready and expires {expires}.",
+    "download": "Download archive",
+    "linkOnce": "The link works once and is not saved.",
+    "state": {
+      "queued": "Queued",
+      "processing": "Building archive",
+      "ready": "Ready",
+      "failed": "Failed",
+      "expired": "Expired"
+    },
+    "error": {
+      "request": "Couldn’t prepare the export.",
+      "reauth": "Check the password and try again.",
+      "rate": "An export was started recently. Try again later.",
+      "notReady": "The archive is still being built.",
+      "expired": "The export has expired. Create a new one.",
+      "tooLarge": "The archive is too large for your plan.",
+      "failed": "The archive could not be built."
+    }
+  },
+  "graph": {
+    "view": "Storage view",
+    "list": "List",
+    "title": "Note graph",
+    "empty": "This folder has no notes yet.",
+    "error": "Could not load note connections.",
+    "summary": "Notes: {notes} · links: {links}",
+    "limited": "Showing the first {count} notes in this folder.",
+    "zoomOut": "Zoom graph out",
+    "zoomIn": "Zoom graph in"
+  }
 }

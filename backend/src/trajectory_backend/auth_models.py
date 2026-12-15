@@ -25,6 +25,7 @@ class User(Base):
     password_algo: Mapped[str] = mapped_column(String(16), default="argon2id")
     role: Mapped[str] = mapped_column(String(8), default="user")
     plan: Mapped[str] = mapped_column(String(8), default="free")
+    plan_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(8), default="pending")
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -57,15 +58,10 @@ class EmailVerificationChallenge(Base):
 
     id_hmac: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    purpose: Mapped[str] = mapped_column(String(16), default="register")
     code_hmac: Mapped[str] = mapped_column(String(64), default="")
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=utcnow)
-    ip_truncated: Mapped[str] = mapped_column(String(48), default="")
-    user_agent_hash: Mapped[str | None] = mapped_column(String(64))
 
 
 class LoginChallenge(Base):
@@ -77,10 +73,6 @@ class LoginChallenge(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-      
-    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    ip_truncated: Mapped[str] = mapped_column(String(48), default="")
 
 
 class TrustedDevice(Base):

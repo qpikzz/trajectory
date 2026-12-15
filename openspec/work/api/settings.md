@@ -7,7 +7,7 @@
 ## GET /api/v1/settings/me
 
 - Доступ: auth; лимит `RATE_SETTINGS_READ`.
-- Ответ `200`: `{theme: enum, locale: enum, timezone: IANA string, tone: onboarding enum, study_time: onboarding value, updated_at: ISO-8601}`. `tone` и `study_time` читаются из единственного источника `goals-onboarding`.
+- Ответ `200`: `{theme: enum, locale: enum, timezone: IANA string, tone: onboarding enum|null, study_time: onboarding value|null, updated_at: ISO-8601}`. `tone` и `study_time` читаются из единственного источника `goals-onboarding` и равны `null`, если пользователь их ещё не задал.
 - Ошибки: `401 UNAUTHENTICATED`, `429 RATE_LIMITED`.
 
 ## PATCH /api/v1/settings/me
@@ -23,14 +23,14 @@
 - Доступ: auth + CSRF; current password; лимит `RATE_EMAIL_CHANGE`.
 - Body: `new_email`, `current_password`.
 - Действие: отправляет отдельный 6-digit code на текущий и новый email; эти два независимых proof заменяют отдельный email second-factor code. Email не меняется до успешного подтверждения обоих.
-- Ответ `202`: `{"change_id":"opaque","expires_in":600}`. Нейтральный response не сообщает занятость нового email.
+- Ответ `202`: `{"change_id":"opaque","expires_in":600}`. Нейтральный ответ не сообщает занятость нового email. Если у аккаунта нет подтверждённого старого адреса, ответ `409 EMAIL_CHANGE_REQUIRES_VERIFIED_EMAIL`. Подключение первого адреса требует отдельного сценария.
 - Ошибки: `422 EMAIL_INVALID`, `400 INVALID_CREDENTIALS`, `400 CODE_INVALID`, `429 RATE_LIMITED`.
 
 ## POST /api/v1/settings/email-change/confirm
 
 - Доступ: auth + CSRF; лимит `RATE_CODE_VERIFY`.
 - Body: `change_id`, `old_email_code` и `new_email_code` (ровно 6 цифр каждый).
-- Ответ `200`: `{"status":"email_changed","email_masked":"..."}`. Отправляются уведомления на оба адреса; все активные сессии, кроме подтверждающей, отзываются.
+- Ответ `200`: `{"status":"email_changed","email_masked":"..."}`. Отправляются уведомления на оба адреса; все активные сессии, кроме подтверждающей, отзываются. Старые коды входа и восстановления пароля и доверенные устройства аннулируются.
 - Ошибки: `400 EMAIL_CHANGE_CODE_INVALID`, `409 EMAIL_UNAVAILABLE`, `410 EMAIL_CHANGE_EXPIRED`, `429 CODE_ATTEMPTS_EXCEEDED`, `429 RATE_LIMITED`.
 
 ## Повторно используемые контракты

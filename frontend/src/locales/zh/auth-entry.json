@@ -85,19 +85,6 @@
         "backToLogin": "返回登录"
       }
     },
-    "codeEntry": {
-      "title": "输入验证码",
-      "verifyTitle": "验证邮箱",
-      "loginTitle": "确认登录",
-      "hint": "我们已向 {email} 发送 6 位验证码",
-      "label": "邮件中的验证码",
-      "submit": "确认",
-      "resend": "重新发送验证码",
-      "resendIn": "{seconds} 秒后可重新发送",
-      "sent": "验证码已重新发送",
-      "verified": "邮箱已验证",
-      "trustDevice": "信任此设备 30 天"
-    },
     "legal": {
       "privacy": "隐私政策",
       "terms": "用户协议",
@@ -126,10 +113,6 @@
       "consent_version_outdated": "文件已更新，请重新阅读并确认同意",
       "invalid_credentials": "用户名、电子邮箱或密码不正确",
       "login_locked": "尝试次数过多，请稍后再试",
-      "code_invalid": "验证码错误或已过期",
-      "code_attempts_exceeded": "尝试次数过多，请获取新的验证码",
-      "resend_too_soon": "验证码已发送，请在 60 秒后重试",
-      "challenge_invalid": "验证会话已过期，请重新开始",
       "rate_limited": "请求次数过多，请稍后再试",
       "unavailable": "服务暂不可用，请稍后再试",
       "network": "无法连接到服务器，请检查网络后重试",

@@ -3,7 +3,6 @@ from __future__ import annotations
 import secrets
 import uuid
 from datetime import timedelta
-from email.message import EmailMessage
 
 import pytest
 from fastapi.testclient import TestClient
@@ -45,12 +44,24 @@ def client(tmp_path):
         database_url=f"sqlite+aiosqlite:///{tmp_path / 'test.db'}",
         argon2_memory_kib=1024,
         note_max_bytes=4096,
-        auth_2fa_enabled=False,
+        storage_document_root=tmp_path / "objects-root",
     )
     app = create_app(settings)
     app.state.mail_sender = RecordingMail()
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def registration_documents(client, tmp_path):
+    root = tmp_path / "legal-documents"
+    client.app.state.settings.privacy_documents_dir = root
+    for kind in ("privacy_policy", "terms", "pd_processing"):
+        folder = root / kind / "_" / "v0.1"
+        folder.mkdir(parents=True)
+        (folder / "metadata.json").write_text('{"effective_at":"2020-01-01T00:00:00Z"}', encoding="utf-8")
+        (folder / "ru.md").write_text("Synthetic registration fixture.", encoding="utf-8")
+    return root
 
 
 @pytest.fixture

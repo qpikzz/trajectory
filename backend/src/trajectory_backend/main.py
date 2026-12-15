@@ -18,20 +18,28 @@ from .errors import ApiError
 from .llm_gateway import GigaChatProvider, LLMGateway, ModelRegistry
 from .llm_gateway.usage import TokenUsage
 from .routers import auth as auth_router
+from .routers import billing as billing_router
 from .routers import chats as chats_router
 from .routers import documents as documents_router
+from .routers import exports as exports_router
+from .routers import guide as guide_router
+from .routers import knowledge as knowledge_router
 from .routers import notes as notes_router
 from .routers import onboarding as onboarding_router
+from .routers import privacy as privacy_router
 from .routers import profile as profile_router
 from .routers import schedule as schedule_router
+from .routers import settings as settings_router
 from .routers import storage as storage_router
+from .routers import system_files as system_files_router
 from .routers import usage as usage_router
 from .routers import weekly_plan as weekly_plan_router
 from .services.accounts import password_hasher
-from .services.auth_maintenance import maintain_auth
 from .services.documents import maintain_documents
+from .services.exports import maintain_exports
 from .services.mail import create_mail_sender
 from .services.onboarding_seed import seed_onboarding
+from .services.profile import seed_profile_catalogs
 from .services.verification import maintain_auth
 
 logger = logging.getLogger(__name__)
@@ -51,8 +59,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await init_models(engine)
         async with sessionmaker.begin() as session:
             await seed_onboarding(session)
+            await seed_profile_catalogs(session)
         maintenance = asyncio.create_task(maintain_documents(sessionmaker, settings.storage_document_root))
         auth_maintenance = asyncio.create_task(maintain_auth(sessionmaker, settings))
+        export_maintenance = asyncio.create_task(maintain_exports(sessionmaker, settings))
         provider = None
         try:
             if settings.gigachat_credentials.get_secret_value():
@@ -64,10 +74,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 await provider.aclose()
             maintenance.cancel()
             auth_maintenance.cancel()
-            with suppress(asyncio.CancelledError):
-                await maintenance
-            with suppress(asyncio.CancelledError):
-                await auth_maintenance
+            export_maintenance.cancel()
+            for task in (maintenance, auth_maintenance, export_maintenance):
+                with suppress(asyncio.CancelledError):
+                    await task
             if onboarding_provider is not None:
                 await onboarding_provider.aclose()
             await engine.dispose()
@@ -90,7 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_origins=settings.allowed_origins,
             allow_credentials=True,
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-            allow_headers=["Content-Type", "X-CSRF-Token", "If-Match", "X-Document-Size"],
+            allow_headers=["Content-Type", "X-CSRF-Token", "X-Reauth-Token", "If-Match", "X-Document-Size"],
         )
 
     @app.middleware("http")
@@ -146,16 +156,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(auth_router.router)
+    app.include_router(billing_router.router)
+    app.include_router(settings_router.router)
     app.include_router(storage_router.router)
+    app.include_router(system_files_router.router)
     app.include_router(documents_router.router)
+    app.include_router(exports_router.router)
+    app.include_router(guide_router.router)
+    app.include_router(knowledge_router.router)
     app.include_router(notes_router.router)
     app.include_router(chats_router.router)
     app.include_router(onboarding_router.router)
+    app.include_router(privacy_router.router)
     app.include_router(profile_router.router)
+    app.include_router(profile_router.public_router)
     app.include_router(schedule_router.router)
     app.include_router(weekly_plan_router.router)
     app.include_router(usage_router.router)
     return app
 
 
+logging.getLogger("uvicorn.access").addFilter(exports_router.SuppressDownloadAccess())
 app = create_app()

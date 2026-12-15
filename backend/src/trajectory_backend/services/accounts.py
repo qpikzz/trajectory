@@ -4,7 +4,6 @@ import logging
 import secrets
 import time
 import unicodedata
-from dataclasses import dataclass
 from datetime import timedelta
 
 from argon2 import PasswordHasher, Type
@@ -14,14 +13,14 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from ..auth_models import AgeVerificationToken, Consent, User
+from ..auth_models import AgeVerificationToken, Consent, EmailVerificationChallenge, User
 from ..auth_schemas import RegisterRequest
 from ..config import Settings
 from ..db import insert_with_conflict_handling, set_database_owner
 from ..errors import ApiError
 from ..models import new_id, utcnow
-from .auth_challenges import issue_email_challenge
 from .auth_rate import attempt_state, auth_digest, fail_attempt, subject_ip
+from .consents import registration_documents_available
 from .verification import EMAIL, MailJob, code_mail, create_challenge, send_budget
 from .auth_validation import (
     auth_error,
@@ -33,15 +32,13 @@ from .auth_validation import (
 )
 
 AGE_TOKEN_TTL = 15 * 60
+SIGNUP_ADDRESS_SUFFIX = "@registration.invalid"
+SIGNUP_DOCUMENT_VERSION = "demo-draft"
 logger = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True)
-class RegistrationResult:
-    challenge_id: str
-    mail_template: str | None = None
-    mail_to: str | None = None
-    mail_payload: dict[str, str | int] | None = None
+def is_password_only_account(user: User) -> bool:
+    return user.role == "user" and user.email_normalized.endswith(SIGNUP_ADDRESS_SUFFIX)
 
 
 def password_hasher(settings: Settings) -> PasswordHasher:
@@ -72,7 +69,7 @@ async def create_age_token(session: AsyncSession, settings: Settings) -> str:
     return token
 
 
-def consent_versions(payload: RegisterRequest, settings: Settings) -> dict[str, str]:
+def consent_versions(payload: RegisterRequest, settings: Settings, *, password_only: bool) -> dict[str, str]:
     if not payload.pd_consent:
         raise auth_error(422, "CONSENT_REQUIRED")
     if not payload.terms_accepted:
@@ -83,11 +80,11 @@ def consent_versions(payload: RegisterRequest, settings: Settings) -> dict[str, 
         "terms_acceptance": payload.terms_document_version,
     }
     current = {
-        "pd_processing": settings.auth_pd_document_version,
-        "terms_acceptance": settings.auth_terms_document_version,
+        "pd_processing": SIGNUP_DOCUMENT_VERSION if password_only else settings.auth_pd_document_version,
+        "terms_acceptance": SIGNUP_DOCUMENT_VERSION if password_only else settings.auth_terms_document_version,
     }
     if payload.ai_provider_consent:
-        if not payload.ai_provider_document_version:
+        if password_only or not payload.ai_provider_document_version:
             raise auth_error(422, "CONSENT_REQUIRED")
         submitted["ai_provider_processing"] = payload.ai_provider_document_version
         current["ai_provider_processing"] = settings.auth_ai_provider_document_version
@@ -103,12 +100,16 @@ async def register_account(
     payload: RegisterRequest,
     email: str,
     request: Request,
-) -> tuple[str, MailJob | None]:
-    """Create a pending account. The response never shows whether the address was already known."""
+    *,
+    password_only: bool,
+) -> tuple[str, MailJob | None, str | None]:
+    """Create the account and return the ID only when this request inserted a row."""
+    immediate = payload.test_registration or password_only
     if not payload.age_token:
         raise auth_error(403, "AGE_RESTRICTED")
+    challenge = secrets.token_urlsafe(32)
     if payload.honeypot:
-        return challenge, None
+        return challenge, None, None
 
     username = normalize_username(payload.username)
     if username_reserved(username, settings):
@@ -117,7 +118,10 @@ async def register_account(
     if payload.password != payload.password_confirm:
         raise auth_error(422, "PASSWORD_MISMATCH")
     validate_password(payload.password, username, email)
-    consents = {} if payload.test_registration else consent_versions(payload, settings)
+    consents = {} if payload.test_registration else consent_versions(payload, settings, password_only=password_only)
+
+    if not immediate and not await run_in_threadpool(registration_documents_available, settings, consents):
+        raise auth_error(409, "CONSENT_VERSION_OUTDATED")
 
     password_hash = await run_in_threadpool(hasher.hash, payload.password)
     now = utcnow()
@@ -138,7 +142,7 @@ async def register_account(
         username=username,
         display_name=display_name,
         password_hash=password_hash,
-        status="active" if payload.test_registration else "pending",
+        status="active" if immediate else "pending",
     )
     user_id = (await session.execute(
         statement.on_conflict_do_nothing().returning(User.id)
@@ -150,21 +154,21 @@ async def register_account(
             for kind, version in consents.items()
         )
         job = None
-        if not payload.test_registration:
+        if not immediate:
             _, code = create_challenge(session, settings, EMAIL, user_id, challenge)
             job = code_mail(settings, EMAIL, email, code)
         await session.commit()
         if job is not None:
             # The first email counts toward the hourly limit of the account.
             await send_budget(request, settings, EMAIL, user_id)
-        return challenge, job
+        return challenge, job, user_id
     if await session.scalar(select(User.id).where(User.username == username)):
         raise auth_error(409, "USERNAME_UNAVAILABLE")
     if payload.test_registration:
         raise auth_error(409, "EMAIL_UNAVAILABLE")
     # The address belongs to an existing account. Answer exactly as for a new one.
     await session.commit()
-    return challenge, await known_address_mail(request, session, settings, email, challenge)
+    return challenge, await known_address_mail(request, session, settings, email, challenge), None
 
 
 async def known_address_mail(
@@ -235,7 +239,11 @@ async def authenticate(
     valid = await run_in_threadpool(verify_password, hasher, stored_hash, password)
     if (
         user is None or stored_hash != user.password_hash or not valid or user.status != "active"
-        or (user.email_verified_at is None and not settings.allows_test_registration(ip))
+        or (
+            user.email_verified_at is None
+            and not is_password_only_account(user)
+            and not settings.allows_test_registration(ip)
+        )
     ):
         for state in (ip_state, account_state):
             fail_attempt(

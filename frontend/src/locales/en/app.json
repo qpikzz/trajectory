@@ -44,6 +44,8 @@
     "newChat": "New chat"
   },
   "sidebar": {
+    "study": "Study",
+    "results": "Results",
     "tabs": {
       "label": "Navigation modes",
       "elements": "Elements",
@@ -60,7 +62,10 @@
       "retry": "Retry",
       "empty": "Storage is empty",
       "expand": "Expand folder",
-      "collapse": "Collapse folder"
+      "collapse": "Collapse folder",
+      "removeFile": "Delete {name}",
+      "actions": "File actions",
+      "actionsFor": "Actions for {name}"
     },
     "chats": {
       "title": "My chats",
@@ -112,5 +117,10 @@
   },
   "onboarding": {
     "description": "The onboarding form will be added in the onboarding block."
+  },
+  "studio": {
+    "workspace": "Learning studio",
+    "dock": "Quick navigation",
+    "open": "Go to {name}"
   }
 }

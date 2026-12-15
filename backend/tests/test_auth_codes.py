@@ -20,6 +20,8 @@ from trajectory_backend.models import utcnow
 from trajectory_backend.services import verification
 from trajectory_backend.services.verification import EMAIL, LOGIN, code_digest
 
+pytestmark = pytest.mark.usefixtures("registration_documents")
+
 API = "/api/v1/auth"
 CODE = re.compile(r"[0-9]{6}")
 
