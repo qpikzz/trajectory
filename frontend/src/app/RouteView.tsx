@@ -16,6 +16,7 @@ import { VerifyEmailPage } from '../pages/auth/VerifyEmailPage'
 import { OnboardingPage } from '../pages/onboarding/OnboardingPage'
 import { PlanPage } from '../pages/plan/PlanPage'
 import { ProfilePage } from '../pages/profile/ProfilePage'
+import { PublicProfilePage } from '../pages/profile/PublicProfilePage'
 import { SchedulePage } from '../pages/schedule/SchedulePage'
 import { SubjectsPage } from '../pages/schedule/SubjectsPage'
 import { CancellationLink, DeletionGuard } from '../pages/settings/Deletion'
@@ -33,9 +34,21 @@ import {
 const SettingsPage = lazy(() => import('../pages/settings/SettingsPage'))
 const LegalDocumentPage = lazy(() => import('../pages/auth/LegalDocumentPage'))
 
+function shareToken(pathname: string): string {
+  const raw = pathname.replace(/^\/p\/?/, '').replace(/\/+$/, '')
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
+
 function RouteContent({ route }: { route: RouteDefinition }) {
   const { location } = useRouter()
   const settings = route.id === 'settings' || route.id.startsWith('settings-')
+  if (route.id === 'profile-public') {
+    return <PublicProfilePage token={shareToken(location.pathname)} />
+  }
   if (route.access === 'auth' && route.id !== 'onboarding') {
     return (
       <AppShell>

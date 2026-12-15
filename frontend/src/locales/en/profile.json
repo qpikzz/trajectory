@@ -1,6 +1,19 @@
 {
+  "description": "Tune how your profile looks and choose what to share by link.",
   "display_name": "Display name",
   "private": "Private profile",
+  "link_active": "Shared by link",
+  "visibility": {
+    "private": "Private profile",
+    "link": "Shared by link"
+  },
+  "display_name_invalid": "Enter a valid name between 1 and 40 characters.",
+  "avatar_invalid": "Choose one of the available avatars.",
+  "theme_invalid": "This theme is unavailable.",
+  "theme_premium_required": "This theme requires a paid plan.",
+  "background_unavailable": "This background isn’t available for your plan or isn’t owned.",
+  "frame_unavailable": "This frame isn’t available for your plan or isn’t owned.",
+  "achievement_not_earned": "This achievement hasn’t been earned yet.",
   "save": "Save",
   "saved": "Profile saved",
   "retry": "Try again",
@@ -9,12 +22,133 @@
     "plus": "Plus",
     "pro": "Pro"
   },
+  "identity": {
+    "title": "Name and avatar",
+    "description": "This is how other learners see you."
+  },
   "avatar": {
     "title": "Avatar",
     "avatar_1": "Compass",
     "avatar_2": "Orbit",
     "avatar_3": "Moon",
-    "avatar_4": "Sprout"
+    "avatar_4": "Sprout",
+    "alt": {
+      "1": "Compass avatar",
+      "2": "Orbit avatar",
+      "3": "Moon avatar",
+      "4": "Sprout avatar"
+    }
+  },
+  "username": {
+    "title": "Username",
+    "label": "Username",
+    "next_change": "You can change it again on {date}.",
+    "available_now": "You can change your username now.",
+    "saved": "Username updated.",
+    "invalid": "Username must start with a letter and use 3–20 characters: a–z, 0–9 or _.",
+    "unavailable": "This username is already taken.",
+    "reserved": "This username is reserved.",
+    "change_too_soon": "You can’t change your username yet: the waiting period is still active."
+  },
+  "interests": {
+    "title": "Interests",
+    "description": "These tags appear in your public profile.",
+    "empty": "No interests selected yet.",
+    "edit_in_onboarding": "Edit interests in onboarding"
+  },
+  "appearance": {
+    "title": "Appearance",
+    "description": "Theme, background and avatar frame."
+  },
+  "theme": {
+    "title": "Theme",
+    "description": "Premium themes unlock on Plus and Pro plans.",
+    "default": "Standard",
+    "current": "Current theme",
+    "mint": "Mint",
+    "ocean": "Ocean",
+    "forest": "Forest",
+    "sunset": "Sunset",
+    "aurora": "Aurora",
+    "galaxy": "Galaxy"
+  },
+  "background": {
+    "title": "Background",
+    "description": "An extra pattern over the theme."
+  },
+  "frame": {
+    "title": "Frame",
+    "description": "The ring around your avatar."
+  },
+  "cosmetics": {
+    "default": "No pattern",
+    "unavailable": "The cosmetics catalog is temporarily unavailable. You can reset the look to default.",
+    "themes_unavailable": "The theme catalog is temporarily unavailable — showing the current theme.",
+    "reset": "Reset"
+  },
+  "showcase": {
+    "title": "Achievement showcase",
+    "description": "Choose up to {limit} achievements.",
+    "selected": "{count} of {limit} selected.",
+    "empty_title": "No achievements yet",
+    "empty_description": "Earned achievements will appear here.",
+    "load_failed": "Couldn’t load achievements.",
+    "earned": "Earned {date}",
+    "order_title": "Showcase order",
+    "move_up": "Move up",
+    "move_down": "Move down",
+    "limit_exceeded": "You can add at most {limit} achievements.",
+    "achievement_not_earned": "This achievement hasn’t been earned yet."
+  },
+  "share": {
+    "title": "Public link",
+    "description": "Open your profile only to people you trust.",
+    "active_label": "Link is active",
+    "active": "Public link created.",
+    "rotated": "Link refreshed; the old one no longer works.",
+    "revoked": "Public link revoked.",
+    "copied": "Link copied.",
+    "copy_failed": "Couldn’t copy the link.",
+    "copy": "Copy",
+    "rotate": "Refresh link",
+    "revoke": "Revoke",
+    "link_note": "Only the selected fields are visible. You can revoke the link at any time.",
+    "private_description": "Right now only you can see your profile.",
+    "enable": "Create public link",
+    "privacy_settings": "Privacy settings",
+    "confirm_title": "What the link will show",
+    "confirm_intro": "The link will show:",
+    "confirm_checkbox": "I understand what data will be available by link.",
+    "confirm": "Create link",
+    "confirmation_required": "Confirm the list of visible fields.",
+    "version": "Consent version: {version}.",
+    "version_loading": "Loading the consent version…",
+    "version_unavailable": "The consent version will be recorded when the link is created.",
+    "revoke_title": "Revoke the public link?",
+    "revoke_description": "The old link will stop working immediately. Your profile becomes private again.",
+    "field": {
+      "display_name": "Name",
+      "username": "Username",
+      "avatar": "Avatar",
+      "interests": "Interest tags",
+      "theme": "Theme",
+      "background": "Background",
+      "frame": "Frame",
+      "showcase": "Achievement showcase",
+      "plan_badge": "Plan badge"
+    }
+  },
+  "public": {
+    "title": "Public profile",
+    "skip": "Skip to profile",
+    "not_found": "Profile unavailable",
+    "not_found_description": "The link is invalid or no longer works.",
+    "home": "Go home",
+    "retry": "Try again",
+    "retry_after": "Try again in {seconds}s.",
+    "rate_limited_description": "Too many requests. Try again later.",
+    "server_error_description": "Couldn’t open the profile. Try again.",
+    "empty_showcase": "No achievements selected yet."
   },
   "tags": {
     "title": "Interest tags",
@@ -24,6 +158,7 @@
     "title": "Achievements",
     "description": "Rewards for consistent learning.",
     "hint": "Earned achievements will appear here.",
+    "generic": "Achievement",
     "items": {
       "course_defined": {
         "title": "Course defined",
@@ -50,6 +185,9 @@
   "error": {
     "display_name_invalid": "Enter a valid name between 1 and 40 characters.",
     "avatar_invalid": "Choose one of the available avatars.",
+    "theme_invalid": "This theme is unavailable.",
+    "theme_premium_required": "This theme requires a paid plan.",
+    "item_unavailable": "This appearance item is unavailable.",
     "save_failed": "Couldn’t save your profile. Try again.",
     "load_failed": "Couldn’t load your profile."
   }

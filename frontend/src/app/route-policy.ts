@@ -186,6 +186,15 @@ export const routeDefinitions: RouteDefinition[] = [
     nav: false,
   },
   {
+    id: 'profile-public',
+    path: '/p',
+    labelKey: 'profile.public.title',
+    access: 'public',
+    onboardingRequired: false,
+    nav: false,
+    prefix: true,
+  },
+  {
     id: 'settings',
     path: '/settings',
     labelKey: 'app.sections.settings',
