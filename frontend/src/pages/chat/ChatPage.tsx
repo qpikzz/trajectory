@@ -12,6 +12,7 @@ import { BrandLogo, Button, Icon } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
 import { cn } from '../../lib/cn'
 import { useRouter } from '../../router/useRouter'
+import { notifyGuideEvidence } from '../guide/guide-api'
 import { AgentConfirmationCard } from './AgentConfirmationCard'
 import { ChatMarkdown } from './ChatMarkdown'
 import { LLMBudgetIndicator, LimitStateBanner } from './ChatUsage'
@@ -114,6 +115,11 @@ export function ChatPage() {
     ensureLoaded()
   }, [ensureLoaded])
 
+  const mentorId = chatList?.mentor_chat.id
+  useEffect(() => {
+    if (mentorId) notifyGuideEvidence()
+  }, [mentorId])
+
   const lastHandledQuery = useRef<{ list: typeof chatList; search: string } | null>(null)
   useEffect(() => {
     if (!chatList || sending) return
@@ -212,6 +218,7 @@ export function ChatPage() {
 
     try {
       const result = await sendChatMessage(activeChatId, content, setStreaming)
+      if (activeChatId === mentorId) notifyGuideEvidence()
       setMessages((previous) => {
         const withoutOptimistic = previous.filter((message) => message.id !== optimistic.id)
         return [
@@ -319,6 +326,7 @@ export function ChatPage() {
       <header className="mentor-thread-header">
         <div className="mentor-picker" ref={history.root}>
           <button type="button" className="mentor-trigger focus-ring" {...history.toggle}
+            data-guide-target={activeChatId === mentor.id ? 'mentor' : 'chat-picker'}
             aria-label={t('chat.log') + ': ' + activeLabel} title={t('chat.log')}>
             <Icon name="chat" size={20} />
             <span>{activeLabel}</span>
@@ -489,6 +497,7 @@ export function ChatPage() {
                 {t('chat.input.label')}
               </label>
               <textarea
+                data-guide-target={activeChatId === mentor.id ? 'message' : undefined}
                 id={inputId}
                 ref={inputRef}
                 value={draft}

@@ -14,6 +14,7 @@ from ..config import Settings
 from ..db import set_database_owner
 from ..errors import ApiError, not_found
 from ..models import new_id, utcnow
+from ..services.billing import plan_config
 from ..services.consents import has_active_consent
 from ..usage_models import Usage, UsagePreference
 
@@ -59,9 +60,9 @@ class TokenUsage:
             user = await session.get(User, user_id)
             if user is None:
                 raise not_found()
-            return await self._summary(session, user, utcnow())
+            return await self.summary_for(session, user, utcnow())
 
-    async def _summary(self, session: AsyncSession, user: User, now: datetime) -> UsageSummary:
+    async def summary_for(self, session: AsyncSession, user: User, now: datetime) -> UsageSummary:
         preference = await session.get(UsagePreference, user.id)
         zone, (day_start, day_end, month_start, month_end) = usage_windows(
             now, preference.timezone if preference else None,
@@ -86,12 +87,11 @@ class TokenUsage:
                 tokens_limit=limit, tokens_remaining=max(0, limit - used),
             )
 
-        daily_limit = getattr(self.settings, f"llm_daily_tokens_{user.plan}")
-        monthly_limit = getattr(self.settings, f"llm_monthly_tokens_{user.plan}")
+        limits = plan_config(self.settings, user.plan)
         return UsageSummary(
             plan=user.plan, timezone=zone.key,
-            monthly=period(month_start, month_end, monthly, monthly_limit),
-            **period(day_start, day_end, daily, daily_limit).model_dump(),
+            monthly=period(month_start, month_end, monthly, limits.monthly_tokens),
+            **period(day_start, day_end, daily, limits.daily_tokens).model_dump(),
         )
 
     async def reserve(
@@ -112,7 +112,7 @@ class TokenUsage:
             if purpose == "indexing":
                 await self._require_indexing_budget(session, user, now, tokens)
             else:
-                summary = await self._summary(session, user, now)
+                summary = await self.summary_for(session, user, now)
                 exceeded = [p for p in (summary, summary.monthly) if tokens > p.tokens_remaining]
                 if exceeded:
                     reset = max(p.reset_at for p in exceeded)
@@ -161,7 +161,7 @@ class TokenUsage:
                 or_(Usage.expires_at.is_(None), Usage.expires_at > now),
             )
         )
-        limit = getattr(self.settings, f"indexing_budget_{user.plan}")
+        limit = plan_config(self.settings, user.plan).indexing_budget
         if (used or 0) + tokens > limit:
             reset = day_end
             raise ApiError(

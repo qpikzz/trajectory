@@ -164,7 +164,7 @@
     "result": "结果",
     "score": "得分：{value}%",
     "mastered": "主题已确认。",
-    "notMastered": "未达到阈值，任务未确认。",
+    "notMastered": "尚未确认已掌握该主题。",
     "confirmed": "任务已确认。",
     "notConfirmed": "任务保持完成但未确认。",
     "close": "关闭",

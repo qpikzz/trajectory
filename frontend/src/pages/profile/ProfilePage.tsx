@@ -1,176 +1,63 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/useAuth'
 import { AppLoading } from '../../components/app/AppLoading'
-import { Button, Card, Icon, Input } from '../../components/ui'
+import { Button, Card } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
-import { ApiError } from '../../lib/api'
-import { avatarIds, getProfile, saveProfile, type AvatarId, type Profile } from './api'
+import {
+  getAvatars,
+  getEarnedAchievements,
+  getProfile,
+  getThemes,
+  getWalletCatalog,
+  type AvatarCatalogItem,
+  type EarnedAchievement,
+  type Profile,
+  type ThemeCatalogItem,
+  type WalletCatalogItem,
+} from './api'
+import { avatarAltKey } from './visuals'
+import { ProfileAppearance } from './ProfileAppearance'
+import { ProfileBanner } from './ProfileBanner'
+import { ProfileIdentity } from './ProfileIdentity'
+import { ProfileInterests } from './ProfileInterests'
+import { ProfilePrivacy } from './ProfilePrivacy'
+import { ProfileShowcase } from './ProfileShowcase'
+import { ProfileUsername } from './ProfileUsername'
 
-const achievementKeys = [
-  'course_defined',
-  'first_topic_mastered',
-  'steady_rhythm',
-  'no_debts',
-  'balance',
-] as const
-
-function ProfileEditor({ initialProfile, userId }: { initialProfile: Profile; userId: string }) {
-  const { t } = useI18n()
-  const { updateDisplayName } = useAuth()
-  const [profile, setProfile] = useState(initialProfile)
-  const [displayName, setDisplayName] = useState(profile.display_name)
-  const [avatarId, setAvatarId] = useState(profile.avatar_id)
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const [error, setError] = useState<string>()
-  const request = useRef<AbortController | null>(null)
-  const dirty = displayName !== profile.display_name || avatarId !== profile.avatar_id
-
-  useEffect(() => () => request.current?.abort(), [])
-
-  function editName(value: string) {
-    setDisplayName(value)
-    setSaved(false)
-    setError(undefined)
-  }
-
-  function editAvatar(value: AvatarId) {
-    setAvatarId(value)
-    setSaved(false)
-    setError(undefined)
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!dirty || request.current) return
-
-    const controller = new AbortController()
-    request.current = controller
-    setSaving(true)
-    setSaved(false)
-    setError(undefined)
-    try {
-      const updated = await saveProfile({
-        ...(displayName !== profile.display_name ? { display_name: displayName } : {}),
-        ...(avatarId !== profile.avatar_id ? { avatar_id: avatarId } : {}),
-      }, controller.signal)
-      if (controller.signal.aborted) return
-      setProfile(updated)
-      setDisplayName(updated.display_name)
-      setAvatarId(updated.avatar_id)
-      updateDisplayName(userId, updated.display_name)
-      setSaved(true)
-    } catch (failure) {
-      if (controller.signal.aborted) return
-      const code = failure instanceof ApiError ? failure.code : ''
-      switch (code) {
-        case 'DISPLAY_NAME_INVALID': setError('profile.error.display_name_invalid'); break
-        case 'AVATAR_INVALID': setError('profile.error.avatar_invalid'); break
-        case 'RATE_LIMITED': setError('auth.error.rate_limited'); break
-        default: setError('profile.error.save_failed')
-      }
-    } finally {
-      request.current = null
-      if (!controller.signal.aborted) setSaving(false)
-    }
-  }
-
-  return (
-    <Card className="study-panel study-identity space-y-6 border border-border">
-      <div className="study-profile-band flex flex-wrap items-center gap-4">
-        <img src={'/avatars/' + avatarId + '.svg'} alt="" width={64} height={64} className="size-16 rounded-full" />
-        <p className="type-body font-medium text-ink">{'@' + profile.username}</p>
-        <span className="rounded-full bg-teal-100 px-3 py-1 type-caption font-medium text-ink">
-          {t('profile.plan.' + profile.plan)}
-        </span>
-        <span className="type-caption text-ink-muted">{t('profile.private')}</span>
-      </div>
-      <form className="space-y-6" onSubmit={(event) => void submit(event)}>
-        <Input
-          label={t('profile.display_name')}
-          value={displayName}
-          onChange={(event) => editName(event.target.value)}
-          maxLength={128}
-          autoComplete="nickname"
-          required
-          disabled={saving}
-          error={error === 'profile.error.display_name_invalid' ? t(error) : undefined}
-        />
-        <fieldset disabled={saving} className="min-w-0">
-          <legend className="mb-3 type-body-sm font-medium text-ink">{t('profile.avatar.title')}</legend>
-          <div className="study-avatars grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {avatarIds.map((id) => (
-              <label key={id} className="cursor-pointer">
-                <input
-                  className="peer sr-only"
-                  type="radio"
-                  name="avatar"
-                  value={id}
-                  checked={id === avatarId}
-                  onChange={() => editAvatar(id)}
-                />
-                <span className="flex h-full flex-col items-center gap-2 rounded-sm border border-border px-2 py-3 peer-checked:border-teal-500 peer-checked:bg-teal-100 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-teal-500">
-                  <img src={'/avatars/' + id + '.svg'} alt="" width={48} height={48} className="size-12 rounded-full" />
-                  <span className="type-caption text-ink">{t('profile.avatar.' + id)}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={!dirty} loading={saving}>{t('profile.save')}</Button>
-          {saved && <p role="status" className="type-body-sm text-ink">{t('profile.saved')}</p>}
-          {error && error !== 'profile.error.display_name_invalid' && (
-            <p role="alert" className="type-body-sm text-error">{t(error)}</p>
-          )}
-        </div>
-      </form>
-      <section className="border-t border-border pt-4">
-        <h2 className="type-body-sm font-medium text-ink">{t('profile.tags.title')}</h2>
-        <p className="mt-1 type-body-sm text-ink-muted">{t('profile.tags.empty')}</p>
-      </section>
-    </Card>
-  )
+interface Catalogs {
+  themes: ThemeCatalogItem[]
+  avatars: AvatarCatalogItem[]
+  themeItems: WalletCatalogItem[] | null
+  backgrounds: WalletCatalogItem[] | null
+  frames: WalletCatalogItem[] | null
+  achievements: EarnedAchievement[] | null
+  achievementsFailed: boolean
 }
 
-function AchievementsSection() {
-  const { t } = useI18n()
+const emptyCatalogs: Catalogs = {
+  themes: [],
+  avatars: [],
+  themeItems: null,
+  backgrounds: null,
+  frames: null,
+  achievements: null,
+  achievementsFailed: false,
+}
 
-  return (
-    <Card className="study-panel study-achievements space-y-4 border border-border">
-      <div>
-        <h2 className="type-h3 text-ink">{t('profile.achievements.title')}</h2>
-        <p className="mt-1 type-body-sm text-ink-muted">{t('profile.achievements.description')}</p>
-      </div>
-      <ul className="study-achievement-list grid gap-3 sm:grid-cols-2">
-        {achievementKeys.map((key) => (
-          <li
-            key={key}
-            className="flex gap-3 rounded-sm border border-border-subtle bg-bg-raised p-3"
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-teal-100 text-teal-500">
-              <Icon name="achievements" size={20} />
-            </span>
-            <span className="min-w-0">
-              <span className="block type-body-sm font-medium text-ink">
-                {t(`profile.achievements.items.${key}.title`)}
-              </span>
-              <span className="mt-1 block type-caption text-ink-2">
-                {t(`profile.achievements.items.${key}.description`)}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="type-caption text-ink-muted">{t('profile.achievements.hint')}</p>
-    </Card>
-  )
+function avatarPath(avatars: AvatarCatalogItem[], avatarId: string): string {
+  return avatars.find((item) => item.id === avatarId)?.asset_path ?? '/avatars/' + avatarId + '.svg'
+}
+
+function avatarAlt(avatars: AvatarCatalogItem[], avatarId: string, t: (key: string) => string): string {
+  const key = avatars.find((item) => item.id === avatarId)?.alt_text_key ?? avatarAltKey(avatarId)
+  return t(key)
 }
 
 function ProfileContent({ userId }: { userId: string }) {
   const { t } = useI18n()
-  const { updateDisplayName } = useAuth()
+  const { updateDisplayName, updatePlan } = useAuth()
   const [state, setState] = useState<{ profile: Profile } | { error: true } | null>(null)
+  const [catalogs, setCatalogs] = useState<Catalogs>(emptyCatalogs)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -180,16 +67,57 @@ function ProfileContent({ userId }: { userId: string }) {
         if (controller.signal.aborted) return
         setState({ profile })
         updateDisplayName(userId, profile.display_name)
+        updatePlan(userId, profile.plan)
       })
       .catch(() => {
         if (!controller.signal.aborted) setState({ error: true })
       })
     return () => controller.abort()
-  }, [attempt, updateDisplayName, userId])
+  }, [attempt, updateDisplayName, updatePlan, userId])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void Promise.allSettled([
+      getThemes(controller.signal),
+      getAvatars(controller.signal),
+      getWalletCatalog('theme', controller.signal),
+      getWalletCatalog('background', controller.signal),
+      getWalletCatalog('frame', controller.signal),
+      getEarnedAchievements(controller.signal),
+    ]).then(([themes, avatars, themeItems, backgrounds, frames, achievements]) => {
+      if (controller.signal.aborted) return
+      setCatalogs({
+        themes: themes.status === 'fulfilled' ? themes.value : [],
+        avatars: avatars.status === 'fulfilled' ? avatars.value : [],
+        themeItems: themeItems.status === 'fulfilled' ? themeItems.value : null,
+        backgrounds: backgrounds.status === 'fulfilled' ? backgrounds.value : null,
+        frames: frames.status === 'fulfilled' ? frames.value : null,
+        achievements: achievements.status === 'fulfilled' ? achievements.value : null,
+        achievementsFailed: achievements.status === 'rejected',
+      })
+    })
+    return () => controller.abort()
+  }, [attempt])
+
+  function patchProfile(patch: Partial<Profile>) {
+    setState((current) => {
+      if (!current || 'error' in current) return current
+      return { profile: { ...current.profile, ...patch } }
+    })
+  }
+
+  function applyProfile(profile: Profile) {
+    setState({ profile })
+    updateDisplayName(userId, profile.display_name)
+    updatePlan(userId, profile.plan)
+  }
 
   return (
-    <div className="study-page study-profile">
-      <header className="study-heading"><h1 className="type-h2 text-ink">{t('app.sections.profile')}</h1></header>
+    <div className="study-page study-profile space-y-6">
+      <header className="study-heading">
+        <h1 className="type-h2 text-ink">{t('app.sections.profile')}</h1>
+        <p className="mt-1 type-body-sm text-ink-2">{t('profile.description')}</p>
+      </header>
       {state === null ? (
         <AppLoading />
       ) : 'error' in state ? (
@@ -201,8 +129,46 @@ function ProfileContent({ userId }: { userId: string }) {
         </Card>
       ) : (
         <>
-          <ProfileEditor initialProfile={state.profile} userId={userId} />
-          <AchievementsSection />
+          <ProfileBanner
+            profile={state.profile}
+            avatarPath={avatarPath(catalogs.avatars, state.profile.avatar_id)}
+            avatarAlt={avatarAlt(catalogs.avatars, state.profile.avatar_id, t)}
+            status={state.profile.privacy_mode === 'link' ? t('profile.visibility.link') : t('profile.visibility.private')}
+          />
+          <div className="grid gap-6 lg:grid-cols-2">
+            <ProfileIdentity
+              profile={state.profile}
+              avatars={catalogs.avatars}
+              userId={userId}
+              onSaved={applyProfile}
+            />
+            <ProfileUsername
+              profile={state.profile}
+              userId={userId}
+              onChanged={(username, nextChangeAt) => {
+                patchProfile({ username, username_next_change_at: nextChangeAt })
+              }}
+            />
+          </div>
+          <ProfileAppearance
+            profile={state.profile}
+            themes={catalogs.themes}
+            themeItems={catalogs.themeItems}
+            backgrounds={catalogs.backgrounds}
+            frames={catalogs.frames}
+            onSaved={applyProfile}
+          />
+          <div className="grid gap-6 lg:grid-cols-2">
+            <ProfileInterests interests={state.profile.interests} />
+            <ProfileShowcase
+              profile={state.profile}
+              achievements={catalogs.achievements ?? []}
+              loading={catalogs.achievements === null && !catalogs.achievementsFailed}
+              failed={catalogs.achievementsFailed}
+              onSaved={applyProfile}
+            />
+          </div>
+          <ProfilePrivacy profile={state.profile} onChange={patchProfile} />
         </>
       )}
     </div>

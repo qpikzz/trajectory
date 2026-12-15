@@ -1,0 +1,395 @@
+.profile-surface {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 0;
+  color: var(--profile-ink);
+  border: 1px solid var(--profile-border, var(--border-subtle));
+  border-radius: var(--r-xl);
+  background: var(--profile-bg);
+  box-shadow: var(--shadow-glass);
+}
+
+.profile-surface-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 1.75rem);
+  padding: clamp(1.25rem, 3.5vw, 2.5rem);
+}
+
+.profile-surface-texture,
+.profile-surface-circles {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.profile-surface-circles span {
+  position: absolute;
+  display: block;
+  border-radius: var(--r-pill);
+}
+
+.profile-surface-circles span:first-child {
+  top: -5rem;
+  right: -3rem;
+  width: clamp(9rem, 22vw, 16rem);
+  aspect-ratio: 1;
+  background: var(--profile-circle-a);
+}
+
+.profile-surface-circles span:last-child {
+  bottom: -6rem;
+  left: -4rem;
+  width: clamp(7rem, 18vw, 13rem);
+  aspect-ratio: 1;
+  background: var(--profile-circle-b);
+}
+
+.profile-background--stars {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--profile-accent) 46%, transparent) 1.5px,
+    transparent 1.5px
+  );
+  background-size: 18px 18px;
+  opacity: 0.7;
+}
+
+.profile-background--galaxy {
+  background:
+    radial-gradient(ellipse at 88% 12%, color-mix(in srgb, var(--profile-accent) 24%, transparent), transparent 58%),
+    radial-gradient(ellipse at 18% 92%, var(--profile-circle-b), transparent 62%);
+}
+
+.profile-theme--default {
+  --profile-bg: var(--bg-base);
+  --profile-ink: var(--ink);
+  --profile-accent: var(--teal-500);
+  --profile-chip-bg: color-mix(in srgb, var(--surface) 78%, transparent);
+  --profile-chip-ink: var(--ink);
+  --profile-circle-a: color-mix(in srgb, var(--coral-500) 68%, transparent);
+  --profile-circle-b: color-mix(in srgb, var(--slate-300) 52%, transparent);
+}
+
+.profile-theme--mint {
+  --profile-bg: var(--teal-100);
+  --profile-ink: var(--ink);
+  --profile-accent: var(--green-500);
+  --profile-chip-bg: color-mix(in srgb, var(--surface) 72%, transparent);
+  --profile-chip-ink: var(--ink);
+  --profile-circle-a: color-mix(in srgb, var(--green-500) 30%, transparent);
+  --profile-circle-b: color-mix(in srgb, var(--teal-500) 18%, transparent);
+}
+
+.profile-theme--ocean {
+  --profile-bg: var(--slate-100);
+  --profile-ink: var(--ink);
+  --profile-accent: var(--teal-500);
+  --profile-chip-bg: color-mix(in srgb, var(--surface) 72%, transparent);
+  --profile-chip-ink: var(--ink);
+  --profile-circle-a: color-mix(in srgb, var(--slate-300) 60%, transparent);
+  --profile-circle-b: color-mix(in srgb, var(--teal-100) 82%, transparent);
+}
+
+.profile-theme--forest {
+  --profile-bg: var(--success-100);
+  --profile-ink: var(--ink);
+  --profile-accent: var(--green-500);
+  --profile-chip-bg: color-mix(in srgb, var(--surface) 72%, transparent);
+  --profile-chip-ink: var(--ink);
+  --profile-circle-a: color-mix(in srgb, var(--green-500) 32%, transparent);
+  --profile-circle-b: color-mix(in srgb, var(--teal-100) 62%, transparent);
+}
+
+.profile-theme--sunset {
+  --profile-bg: linear-gradient(135deg, var(--coral-100), var(--coral-500));
+  --profile-ink: var(--ink);
+  --profile-accent: var(--ink);
+  --profile-chip-bg: color-mix(in srgb, var(--surface) 50%, transparent);
+  --profile-chip-ink: var(--ink);
+  --profile-circle-a: color-mix(in srgb, var(--surface) 58%, transparent);
+  --profile-circle-b: color-mix(in srgb, var(--coral-500) 78%, transparent);
+}
+
+.profile-theme--aurora {
+  --profile-bg: color-mix(in srgb, var(--purple-500) 18%, var(--surface));
+  --profile-ink: var(--ink);
+  --profile-accent: var(--purple-500);
+  --profile-chip-bg: color-mix(in srgb, var(--surface) 72%, transparent);
+  --profile-chip-ink: var(--ink);
+  --profile-circle-a: color-mix(in srgb, var(--purple-500) 30%, transparent);
+  --profile-circle-b: color-mix(in srgb, var(--teal-100) 72%, transparent);
+}
+
+.profile-theme--galaxy {
+  --profile-bg: var(--brand-navy);
+  --profile-ink: var(--on-navy);
+  --profile-accent: var(--coral-500);
+  --profile-chip-bg: color-mix(in srgb, var(--on-navy) 14%, transparent);
+  --profile-chip-ink: var(--on-navy);
+  --profile-border: color-mix(in srgb, var(--on-navy) 22%, transparent);
+  --profile-circle-a: color-mix(in srgb, var(--coral-500) 30%, transparent);
+  --profile-circle-b: color-mix(in srgb, var(--slate-300) 30%, transparent);
+}
+
+.profile-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 1.5rem);
+  min-width: 0;
+}
+
+.profile-avatar-frame {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 6rem;
+  aspect-ratio: 1;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--profile-chip-bg);
+}
+
+.profile-avatar-frame img {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  object-fit: cover;
+}
+
+.profile-frame--plus {
+  background: var(--profile-accent);
+}
+
+.profile-frame--pro {
+  background: conic-gradient(
+    from 45deg,
+    var(--teal-500),
+    var(--coral-500),
+    var(--teal-500)
+  );
+}
+
+.profile-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--profile-ink);
+}
+
+.profile-status-chip {
+  display: inline-flex;
+  min-height: 1.75rem;
+  align-items: center;
+  gap: 0.35rem;
+  padding-inline: 0.65rem;
+  border-radius: var(--r-pill);
+  background: var(--profile-chip-bg);
+  color: var(--profile-chip-ink);
+}
+
+.profile-picker {
+  display: grid;
+  grid-auto-columns: minmax(8.5rem, 1fr);
+  grid-auto-flow: column;
+  gap: 0.75rem;
+  overflow-x: auto;
+  padding: 0.25rem 0.25rem 0.6rem;
+  scroll-snap-type: x mandatory;
+}
+
+.profile-picker > * {
+  scroll-snap-align: start;
+}
+
+.profile-theme-preview {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: block;
+  height: 3.25rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-sm);
+  background: var(--profile-bg);
+}
+
+.profile-theme-preview::before,
+.profile-theme-preview::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  display: block;
+  border-radius: var(--r-pill);
+}
+
+.profile-theme-preview::before {
+  top: -1.2rem;
+  right: -0.9rem;
+  width: 3.6rem;
+  aspect-ratio: 1;
+  background: var(--profile-circle-a);
+}
+
+.profile-theme-preview::after {
+  bottom: -1.4rem;
+  left: -1rem;
+  width: 3.1rem;
+  aspect-ratio: 1;
+  background: var(--profile-circle-b);
+}
+
+.profile-option {
+  display: flex;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.profile-option-body {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.profile-option-body:has(:focus-visible) {
+  outline: 2px solid var(--teal-500);
+  outline-offset: 2px;
+}
+
+.profile-option[data-selected='true'] .profile-option-body {
+  border-color: var(--teal-500);
+}
+
+.profile-option-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  color: var(--ink);
+}
+
+.profile-option[data-disabled='true'] .profile-option-body {
+  opacity: 0.62;
+}
+
+.profile-showcase {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.profile-showcase-item {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-sm);
+  background: var(--bg-raised);
+}
+
+.profile-share-link {
+  overflow-wrap: anywhere;
+  font-family: var(--type-mono);
+}
+
+.profile-public-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-public-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: clamp(0.75rem, 2vh, 1.5rem);
+  position: relative;
+  z-index: 2;
+}
+
+.profile-public-main {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  padding-block: 1rem 2rem;
+}
+
+.profile-public-main:focus {
+  outline: none;
+}
+
+.profile-public-card {
+  overflow: hidden;
+  padding: 0;
+}
+
+.profile-public-band {
+  border-width: 0 0 1px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.profile-band-home {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: var(--profile-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.profile-public-content {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+.profile-public-section {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+  .profile-picker {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    overflow: visible;
+    padding: 0;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .profile-avatar-frame {
+    width: 5rem;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .profile-surface {
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  .profile-surface-texture,
+  .profile-surface-circles {
+    display: none;
+  }
+
+  .profile-theme--galaxy {
+    --profile-ink: var(--ink);
+  }
+}

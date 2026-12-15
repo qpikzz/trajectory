@@ -185,13 +185,7 @@ async def accept_consent(
     version = consents.current_version(config, kind, scope)
     if version != payload.document_version:
         raise auth_error(409, "CONSENT_VERSION_OUTDATED")
-    document_type = "terms" if kind == "terms_acceptance" else kind
-    for locale in ("ru", "en", "zh"):
-        if await run_in_threadpool(
-            consents.published_document, config.privacy_documents_dir, document_type, scope, version, locale,
-        ):
-            break
-    else:
+    if not await run_in_threadpool(consents.has_publication, config, kind, version, scope):
         raise auth_error(422, "CONSENT_REQUIRED")
 
     await lock_consent_owner(session, user.id)

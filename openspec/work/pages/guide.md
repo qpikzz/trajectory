@@ -28,18 +28,20 @@ Authenticated user. При активном deletion request только про
 - `loading`, `in_progress`, `step_pending`, `step_confirmed`, `skipped`, `completed`, `target_unavailable`, `offline`, `server_error`.
 - Тур: `welcome`, `tour_in_progress`, `tour_skipped`, `tour_completed`; переход по «далее» не подтверждает шаг без реального события.
 - Если чат ещё не создан, «Открыть чат» вызывает `ensure_mentor_chat`; первое сообщение отправляет только пользователь.
-- Rewards показываются только после ответа wallet с transaction ID. В MVP перечисленные non-study actions и шаги тура не дают coins.
+- Rewards показываются только после ответа wallet с transaction ID. В MVP перечисленные non-study actions и шаги тура не дают coins. Повторный запуск показывает первый шаг и сохраняет подтверждённые действия.
 
 ## Вызываемые эндпоинты
 
 1. `GET /api/v1/guide/me`.
 2. `POST /api/v1/guide/skip`.
 3. `POST /api/v1/guide/restart`.
-4. Реальные действия вызывают `notes`, `chats`, `profile`, `settings`, `wallet`; отдельной client endpoint для подтверждения шага нет.
+4. `POST /api/v1/guide/start` для начала и `POST /api/v1/guide/dismiss` для закрытия.
+5. AppShell отправляет `POST /api/v1/guide/route-open` после отображения раздела. Сервер сверяет путь с заголовком `Referer` и записывает событие один раз.
+6. Чат, первое сообщение и заметка подтверждаются по сохранённым объектам. Страницы профиля и настроек отмечаются после открытия. Для покупки нужен отдельный API кошелька.
 
 ## Адаптивность (mobile-first, PWA)
 
-- Spotlight становится inline coach card, если sidebar/target скрыт.
+- Подсказка встроена в начало содержимого страницы и оставляет чат и навигацию доступными. Если целевой элемент скрыт, кнопка открывает нужный раздел.
 - Skip/restart требуют сети; offline-экраны не отмечают шаги выполненными.
 
 ## Доступность

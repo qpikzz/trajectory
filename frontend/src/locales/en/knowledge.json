@@ -1,0 +1,8 @@
+{
+  "source_required": "Link an indexed study file to the subject.",
+  "session_unavailable": "There are not enough suitable questions for this check yet.",
+  "question_unavailable": "The question's source changed. Start a new check.",
+  "eval_limit": "You have reached today's limit for explanation grading.",
+  "version_conflict": "This check has changed. Open it again.",
+  "eval_unavailable": "Answer grading is temporarily unavailable. Try again later."
+}

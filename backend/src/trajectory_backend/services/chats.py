@@ -8,7 +8,6 @@ from pydantic import ValidationError
 from sqlalchemy import delete, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..auth_models import User
 from ..chat_models import Chat, Message
 from ..chat_schemas import MentorReply, MessageHistory, MessageResponse
 from ..config import Settings
@@ -22,7 +21,9 @@ from ..models import utcnow
 from ..agent_models import AgentPersonalization
 from ..onboarding_models import StudentProfile
 from ..schedule_models import Deadline, Subject
+from .billing import effective_plan, extra_chats_used
 from .onboarding import summary
+from .storage import lock_owner
 from . import agent_tools, rag
 
 
@@ -190,16 +191,9 @@ async def create_chat(
     clean_name = " ".join(name.split())
     if not clean_name or len(clean_name) > settings.chat_name_max:
         raise validation_error("common.error.validation")
-    user = await session.get(User, user_id)
-    if user is None:
-        raise not_found()
-    active = await session.scalar(
-        select(func.count(Chat.id)).where(
-            Chat.user_id == user_id, Chat.kind == "custom", Chat.status == "active",
-        )
-    )
-    limit = getattr(settings, f"chat_active_limit_{user.plan}")
-    if (active or 0) >= limit:
+    await lock_owner(session, user_id)
+    limits = await effective_plan(session, settings, user_id)
+    if await extra_chats_used(session, user_id) >= limits.extra_chats:
         raise ApiError(409, "CHAT_LIMIT_EXCEEDED", "chat.limit_exceeded")
     chat = Chat(
         user_id=user_id, name=clean_name, template_id=template_id or "general",

@@ -28,7 +28,8 @@
     "forbidden": "访问被拒绝",
     "not_found": "未找到",
     "internal": "出现问题。请稍后重试",
-    "validation": "请检查表单填写"
+    "validation": "请检查表单填写",
+    "rate_limited": "请求过多，请稍后再试"
   },
   "home": {
     "tagline": "个人 AI 导师",

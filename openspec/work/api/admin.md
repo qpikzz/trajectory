@@ -7,7 +7,8 @@ Prefix `/api/v1/admin`; role `admin` checked server-side on every call; actor `u
 ## POST /api/v1/admin/reauth
 
 - Доступ: admin; `RATE_ADMIN_REAUTH`.
-- Body: `current_password`, `second_factor_code`, `action` enum.
+- Для смены тарифа указан `action=change_plan`. Сначала передаются `current_password` и `action`. Сервер выдаёт `202` с полями `status=code_sent`, `expires_in=600` и отправляет одноразовый код на подтверждённую почту администратора.
+- Повторить запрос с `current_password`, `action` и `second_factor_code` из письма. Повторный запрос кода аннулирует предыдущий код и доказательство той же сессии для этого действия.
 - Ответ `200`: `{"reauth_token":"opaque","expires_in":600}`; token bound to admin session/action, one-use, stored hash-only.
 - Ошибки: `400 ADMIN_REAUTH_REQUIRED`, `429 RATE_LIMITED`.
 
@@ -35,7 +36,8 @@ Prefix `/api/v1/admin`; role `admin` checked server-side on every call; actor `u
 ## PATCH /api/v1/admin/users/{target_id}/plan
 
 - Доступ: admin; CSRF, reauth, reason; `RATE_ADMIN_MUTATION`.
-- Body: `plan=free|plus|pro`, `reason_code`.
+- Передать одноразовый `reauth_token` в заголовке `X-Reauth-Token`.
+- Body — `plan=free|plus|pro`, `reason_code=pilot|support|correction`. При повторном назначении текущего плана подтверждение расходуется, даты и журнал остаются прежними.
 - Ответ `200`: `{id,old_plan,new_plan,effective_at}`; immediate effect, no resource deletion.
 - Ошибки: `404 NOT_FOUND`, `422 PLAN_INVALID`, `403 ADMIN_REAUTH_REQUIRED`.
 
