@@ -98,11 +98,13 @@
 - `uv run pytest -q` — 279 passed.
 - `uv run alembic upgrade head` → `downgrade 0027_merge_deletion_billing` → `upgrade head` на временной SQLite — head `0028_progress_stats`, ошибок нет.
 - `python .github/scripts/check_secrets.py` — секретов не найдено.
-- Docker/PostgreSQL-проверки не запускались (Docker Engine недоступен).
+- Docker/PostgreSQL-проверки выполнены позже на чистом PostgreSQL 16: `alembic upgrade head` → `0028_progress_stats`, `alembic check` — без расхождений, `downgrade 0027` → `upgrade head` без ошибок; RLS `ENABLE`/`FORCE` и политика `user_owner` подтверждены на четырёх таблицах. Compose после сброса устаревшего `postgres-data` поднимается: `migrate` exited 0, backend/frontend healthy.
 
 ## Сверка с main
 
-`git fetch origin`: `origin/main` ушёл вперёд на 3 коммита (`8666ba5`, `6840ed3`, `1108050`), ветка была на `9659f63`. Выполнено `git merge origin/main` fast-forward, конфликтов нет. Коммиты, push и PR агентом не выполнялись.
+- Первая сверка: `origin/main` ушёл вперёд на 3 коммита (`8666ba5`, `6840ed3`, `1108050`) от `9659f63`; выполнен fast-forward merge без конфликтов.
+- Повторная сверка: подтянуты `f115492` / `95dd5fc` (`FE-14-11-006`, knowledge-check UI). Конфликт был только в `openspec/work/TASKS.md` (статусы `FE-14-11-006` и `BE-13-12-001`); разрешён: `FE-14-11-006` — `done` из `main`, `BE-13-12-001` — `review` (наша работа). Другие файлы `main` слились автоматически.
+- Коммиты, push и PR агентом не выполнялись.
 
 ## Безопасность
 

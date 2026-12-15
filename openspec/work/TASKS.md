@@ -132,7 +132,7 @@
 | `BE-12-11-003` | Study plan: месяц/неделя, статусы, pin, отдых, перепланирование | P0 | 13.12 | BE | `BE-12-11-001` | in-progress |
 | `FE-13-11-004` | UI плана: закрепление, done/confirmed, факт, отдых, конфликты | P1 | 13.12 | FE | `BE-12-11-003` | done |
 | `BE-13-11-005` | Knowledge-check и mastery | P0 | 13.12 | BE | storage, plan | review |
-| `FE-14-11-006` | UI проверки знаний и mastery | P0 | 14.12 | FE | `BE-13-11-005` | todo |
+| `FE-14-11-006` | UI проверки знаний и mastery | P0 | 14.12 | FE | `BE-13-11-005` | done |
 | `BE-13-12-001` | Progress-stats: активность, heatmap, граф | P0 | 13.12 | BE | knowledge, plan, notes | review |
 | `BE-13-12-002` | Achievements + XP + кошелёк + магазин | P0 | 14.12 | BE | knowledge, plan | todo |
 | `FE-14-12-003` | UI прогресса, достижений и магазина | P0 | 14.12 | FE | `BE-13-12-001/002` | todo |
@@ -594,16 +594,16 @@
 - [x] Тесты: вопрос без цитаты не публикуется, чужая тема → 404, формула mastery, spacing, повтор не дублирует evidence.
 
 ### FE-14-11-006. UI проверки знаний и mastery
-Статус: todo. Приоритет: P0. Срок: 14.12. Область: FE. Оценка: 8 ч. Спека: `work/pages/knowledge-check.md`.
+Статус: done. Приоритет: P0. Срок: 14.12. Область: FE. Оценка: 8 ч. Спека: `work/pages/knowledge-check.md`.
 
-**Факт.** `/knowledge-check` — `SectionPlaceholderPage`. Мини-проверка доступна из плана, для самостоятельной проверки и просмотра mastery нужен отдельный интерфейс.
+**Факт.** `/knowledge-check` и `/knowledge-check/{sessionId}` реализованы: выбор тем с причинами и предупреждением об отсутствии материала, прохождение всех четырёх форматов, результат с feedback/mastery/evidence, состояния empty/error/unavailable/limit, i18n `ru/en/zh` и тесты. [Отчёт](../reports/sprint-2/FE-14-11-006.md).
 
 **DoD**
-- [ ] Экран выбора темы/сессии: причина (низкий mastery, повторение, задача плана), предупреждение об отсутствии материала.
-- [ ] Прохождение: single/multiple choice, короткий и свободный ответ, прогресс, таймаут/ошибки, сохранение ответов.
-- [ ] Результат: score, covered/missed/misconceptions, mastery до/после, следующее повторение, evidence.
-- [ ] Empty/error/unavailable/limit, честные тексты, i18n `knowledge.*`.
-- [ ] Мобильный режим, клавиатура, `aria`; тесты всех форматов и unavailable.
+- [x] Экран выбора темы/сессии: причина (низкий mastery, повторение, задача плана), предупреждение об отсутствии материала.
+- [x] Прохождение: single/multiple choice, короткий и свободный ответ, прогресс, таймаут/ошибки, сохранение ответов.
+- [x] Результат: score, covered/missed/misconceptions, mastery до/после, следующее повторение, evidence.
+- [x] Empty/error/unavailable/limit, честные тексты, i18n `knowledge.*`.
+- [x] Мобильный режим, клавиатура, `aria`; тесты всех форматов и unavailable.
 
 ## Блок 12. Прогресс, достижения, кошелёк, приёмка
 
