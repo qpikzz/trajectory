@@ -3,3 +3,10 @@
 @import "./styles/glass.css";
 @import "./styles/decor.css";
 @import "./styles/components.css";
+@import "./styles/workspace.css";
+@import "./styles/trajectory-studio.css";
+@import "./styles/study-studio.css";
+@import "./styles/public-studio.css";
+@import "./styles/profile-studio.css";
+@import "./styles/edition.css";
+@import "./styles/mentor.css";

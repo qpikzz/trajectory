@@ -82,6 +82,14 @@ export const routeDefinitions: RouteDefinition[] = [
     nav: true,
   },
   {
+    id: 'guide',
+    path: '/guide',
+    labelKey: 'guide.title',
+    access: 'auth',
+    onboardingRequired: true,
+    nav: false,
+  },
+  {
     id: 'chat',
     path: '/chat',
     labelKey: 'app.sections.chat',
@@ -178,6 +186,15 @@ export const routeDefinitions: RouteDefinition[] = [
     nav: false,
   },
   {
+    id: 'profile-public',
+    path: '/p',
+    labelKey: 'profile.public.title',
+    access: 'public',
+    onboardingRequired: false,
+    nav: false,
+    prefix: true,
+  },
+  {
     id: 'settings',
     path: '/settings',
     labelKey: 'app.sections.settings',
@@ -213,8 +230,8 @@ export const routeDefinitions: RouteDefinition[] = [
     id: 'plans',
     path: '/plans',
     labelKey: 'app.sections.plans',
-    access: 'auth',
-    onboardingRequired: true,
+    access: 'public',
+    onboardingRequired: false,
     nav: false,
   },
   {
@@ -280,6 +297,10 @@ export function resolveRoute(
   const route = matchRoute(pathname)
   if (!route) {
     return { kind: 'not-found' }
+  }
+
+  if (route.id === 'plans' && auth.status === 'authenticated') {
+    return { kind: 'render', route: { ...route, access: 'auth' } }
   }
 
   if (route.access === 'public') {

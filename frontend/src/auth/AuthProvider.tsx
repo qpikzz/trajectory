@@ -46,9 +46,21 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
       : current)
   }, [])
 
+  const updatePlan = useCallback((userId: string, plan: AuthUser['plan']) => {
+    setState((current) => current.user?.id === userId && current.user.plan !== plan
+      ? { ...current, user: { ...current.user, plan } }
+      : current)
+  }, [])
+
+  const updateUsername = useCallback((userId: string, username: string) => {
+    setState((current) => current.user?.id === userId && current.user.username !== username
+      ? { ...current, user: { ...current.user, username } }
+      : current)
+  }, [])
+
   const value = useMemo(
-    () => ({ ...state, signIn, signOut, updateDisplayName }),
-    [state, signIn, signOut, updateDisplayName],
+    () => ({ ...state, signIn, signOut, updatePlan, updateDisplayName, updateUsername }),
+    [state, signIn, signOut, updatePlan, updateDisplayName, updateUsername],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

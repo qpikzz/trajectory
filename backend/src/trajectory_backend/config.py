@@ -4,12 +4,19 @@ from pathlib import Path
 from datetime import time
 from typing import Literal
 
-from pydantic import Field, PositiveFloat, PositiveInt, SecretStr
+from pydantic import Field, PositiveFloat, PositiveInt, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @field_validator("gigachat_ca_bundle", mode="before")
+    @classmethod
+    def blank_ca_bundle(cls, value):
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     app_env: str = "dev"
     database_url: str = "sqlite+aiosqlite:///./trajectory.db"
@@ -42,6 +49,15 @@ class Settings(BaseSettings):
     privacy_cross_border_versions: dict[Literal["openrouter", "claude"], str] = Field(default_factory=dict)
     rate_privacy_read: PositiveInt = 60
     rate_privacy_write: PositiveInt = 10
+    rate_account_delete: PositiveInt = 3
+    rate_deletion_cancel: PositiveInt = 5
+    rate_deletion_cancel_token: PositiveInt = 3
+    privacy_deletion_delay_hours: PositiveInt = 1
+    privacy_cancel_token_ttl_hours: PositiveInt = 24
+    privacy_deletion_max_attempts: PositiveInt = 5
+    privacy_backup_retention_days: int = 0
+    privacy_log_retention_days: int = 0
+    privacy_audit_retention_days: int = 0
     rate_email_change: PositiveInt = 3
     rate_settings_read: PositiveInt = 60
     rate_settings_write: PositiveInt = 30
@@ -72,6 +88,7 @@ class Settings(BaseSettings):
     argon2_salt_len: int = 16
 
     app_default_locale: Literal["ru", "en", "zh"] = "ru"
+    app_public_url: str = "http://localhost:8080"
     mail_provider: Literal["mailpit", "smtp"] = "mailpit"
     mail_smtp_host: str = "localhost"
     mail_smtp_port: int = 587
@@ -133,8 +150,26 @@ class Settings(BaseSettings):
     )
     rate_onboarding_save: PositiveInt = 60
     rate_profile_patch: PositiveInt = 30
+    rate_profile_read: PositiveInt = 60
+    rate_public_profile: PositiveInt = 60
+    profile_showcase_max: PositiveInt = 6
+    profile_username_change_days: PositiveInt = 30
+    profile_username_reserve_days: PositiveInt = 90
+    profile_background_default_id: str | None = None
+    profile_frame_default_id: str | None = None
     rate_llm_onboarding: PositiveInt = 20
     llm_cache_ttl_days: PositiveInt = 30
+
+    plan_config_version: str = Field(default="v0.1", min_length=1, max_length=32)
+    plan_free_model_class: str = "basic"
+    plan_plus_model_class: str = "standard"
+    plan_pro_model_class: str = "advanced"
+    plan_free_max_file_bytes: PositiveInt | None = None
+    plan_plus_max_file_bytes: PositiveInt | None = None
+    plan_pro_max_file_bytes: PositiveInt | None = None
+    rate_billing_read: PositiveInt = 60
+    rate_admin_reauth: PositiveInt = 10
+    rate_admin_mutation: PositiveInt = 30
 
     llm_model_free: str = ""
     llm_model_plus: str = ""
@@ -224,6 +259,31 @@ class Settings(BaseSettings):
     rate_plan_generate: PositiveInt = 12
     rate_plan_write: PositiveInt = 30
 
+    rate_knowledge_read: PositiveInt = 120
+    rate_knowledge_write: PositiveInt = 30
+    knowledge_page_size: int = Field(default=30, ge=1, le=100)
+    knowledge_session_questions_min: int = Field(default=5, ge=2, le=10)
+    knowledge_session_questions_max: int = Field(default=10, ge=2, le=10)
+    knowledge_topics_per_session_max: int = Field(default=3, ge=1, le=5)
+    knowledge_topic_ids_max: int = Field(default=20, ge=1, le=50)
+    knowledge_answer_max_chars: int = Field(default=2000, ge=1, le=4000)
+    knowledge_question_generation_max_tokens: PositiveInt = 2400
+    knowledge_explanation_max_tokens: PositiveInt = 500
+    knowledge_explanation_evals_daily_limit: PositiveInt = 12
+    knowledge_cache_ttl: PositiveInt = 86400
+    knowledge_session_ttl_hours: PositiveInt = 24
+    mastery_initial: float = Field(default=0.0, ge=0, le=1)
+    mastery_threshold: float = Field(default=0.8, ge=0, le=1)
+    mastery_min_checks: PositiveInt = 2
+    mastery_min_spacing_days: PositiveInt = 2
+    knowledge_review_pass_score: float = Field(default=0.8, ge=0, le=1)
+    knowledge_alpha_choice: float = Field(default=0.25, ge=0, le=1)
+    knowledge_alpha_short_answer: float = Field(default=0.35, ge=0, le=1)
+    knowledge_alpha_explanation: float = Field(default=0.45, ge=0, le=1)
+    knowledge_repeat_weight_second: float = Field(default=0.5, ge=0, le=1)
+    knowledge_repeat_weight_decay: float = Field(default=0.5, ge=0, le=1)
+    knowledge_review_intervals_days: tuple[PositiveInt, PositiveInt, PositiveInt, PositiveInt, PositiveInt] = (1, 3, 7, 14, 30)
+
     storage_document_root: Path = Path("storage-documents")
     storage_max_file_bytes: PositiveInt = 25 * 1024 * 1024
     storage_quota_free: PositiveInt = 100 * 1024 * 1024
@@ -255,6 +315,22 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env.lower() in {"prod", "production"}
+
+    @property
+    def privacy_retention_configured(self) -> bool:
+        return min(
+            self.privacy_backup_retention_days,
+            self.privacy_log_retention_days,
+            self.privacy_audit_retention_days,
+        ) > 0
+
+    @property
+    def retention_policy_version(self) -> str:
+        return (
+            f"backup:{self.privacy_backup_retention_days};"
+            f"log:{self.privacy_log_retention_days};"
+            f"audit:{self.privacy_audit_retention_days}"
+        )
 
     def allows_test_registration(self, _client_ip: str) -> bool:
         return self.auth_enable_test_registration and self.app_env.lower() == "dev"

@@ -113,3 +113,14 @@
 - `CRITERIA.md`: MVP-09, MVP-10, MVP-11.
 - `LEGAL.md`: согласие на обработку, отдельные согласия, трансграничная передача, права субъекта, локализация, уведомление об инцидентах и хранение/удаление.
 - Связанные документы: `auth`, `llm-gateway`, `study-base`, `profile`, `admin`, `settings`.
+
+## Реализация BE-13-13-004
+
+- `deletion_job`, `deletion_cancel_token`, `deletion_receipt`; RLS на `deletion_job`.
+- `GET/POST/DELETE /privacy/deletion`, `POST /privacy/deletion/cancel`, `POST /privacy/deletion/step-up`.
+- Read-only во время `scheduled`: изменяющие запросы отклоняются `409 DELETION_ALREADY_SCHEDULED`.
+- Worker `maintain_deletions`: удаление файлов, всех строк таблиц с `user_id`, `users`, schema walk
+  с требованием нуля остатков и запись receipt без `user_id`; частичный сбой оставляет задачу
+  `running` с `failure_code` для безопасного retry.
+- В production требуется задать retention-сроки, иначе `503 DELETION_CONFIGURATION_REQUIRED`.
+- Экспорт использует `/api/v1/storage/export` (ZIP, повторный пароль, one-time link).

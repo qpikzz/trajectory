@@ -50,12 +50,65 @@ services:
       STORAGE_DOCUMENT_ROOT: /var/lib/trajectory-documents
       DATABASE_URL: postgresql+asyncpg://trajectory_app:${TRAJECTORY_DB_APP_PASSWORD:?Set TRAJECTORY_DB_APP_PASSWORD in .env}@postgres:5432/trajectory
       APP_ENV: dev
-      AUTH_ENABLE_TEST_REGISTRATION: "true"
+      AUTH_ENABLE_TEST_REGISTRATION: "${AUTH_ENABLE_TEST_REGISTRATION:-true}"
+      PRIVACY_DOCUMENTS_DIR: /var/lib/trajectory-legal
+      PRIVACY_POLICY_DOCUMENT_VERSION: ${PRIVACY_POLICY_DOCUMENT_VERSION:-v0.1}
+      AUTH_PD_DOCUMENT_VERSION: ${AUTH_PD_DOCUMENT_VERSION:-v0.1}
+      AUTH_TERMS_DOCUMENT_VERSION: ${AUTH_TERMS_DOCUMENT_VERSION:-v0.1}
+      AUTH_AI_PROVIDER_DOCUMENT_VERSION: ${AUTH_AI_PROVIDER_DOCUMENT_VERSION:-}
       MAIL_PROVIDER: mailpit
       MAIL_SMTP_HOST: mailpit
       MAIL_SMTP_PORT: "1025"
       MAIL_FROM_EMAIL: no-reply@trajectory.local
       APP_DEFAULT_LOCALE: ru
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:8080}
+      GIGACHAT_CREDENTIALS: ${GIGACHAT_CREDENTIALS:-}
+      GIGACHAT_SCOPE: ${GIGACHAT_SCOPE:-GIGACHAT_API_PERS}
+      GIGACHAT_AUTH_URL: ${GIGACHAT_AUTH_URL:-https://ngw.devices.sberbank.ru:9443/api/v2/oauth}
+      GIGACHAT_API_URL: ${GIGACHAT_API_URL:-https://gigachat.devices.sberbank.ru/api/v1/chat/completions}
+      GIGACHAT_EMBEDDINGS_URL: ${GIGACHAT_EMBEDDINGS_URL:-https://gigachat.devices.sberbank.ru/api/v1/embeddings}
+      GIGACHAT_EMBEDDING_MODEL: ${GIGACHAT_EMBEDDING_MODEL:-EmbeddingsGigaR}
+      GIGACHAT_TIMEOUT_SECONDS: ${GIGACHAT_TIMEOUT_SECONDS:-30}
+      GIGACHAT_CA_BUNDLE: ${GIGACHAT_CA_BUNDLE:-}
+      LLM_MODEL_FREE: ${LLM_MODEL_FREE:-}
+      LLM_MODEL_PLUS: ${LLM_MODEL_PLUS:-}
+      LLM_MODEL_PRO: ${LLM_MODEL_PRO:-}
+      GIGACHAT_FREE_MODEL_SET: ${GIGACHAT_FREE_MODEL_SET:-[]}
+      PRIVACY_DELETION_DELAY_HOURS: ${PRIVACY_DELETION_DELAY_HOURS:-1}
+      PRIVACY_BACKUP_RETENTION_DAYS: ${PRIVACY_BACKUP_RETENTION_DAYS:-0}
+      PRIVACY_LOG_RETENTION_DAYS: ${PRIVACY_LOG_RETENTION_DAYS:-0}
+      PRIVACY_AUDIT_RETENTION_DAYS: ${PRIVACY_AUDIT_RETENTION_DAYS:-0}
+      PLAN_CONFIG_VERSION:
+      STORAGE_MAX_FILE_BYTES:
+      STORAGE_EXPORT_MAX_BYTES:
+      STORAGE_EXPORT_RATE_PER_HOUR:
+      RATE_BILLING_READ:
+      RATE_ADMIN_REAUTH:
+      RATE_ADMIN_MUTATION:
+      PLAN_FREE_MODEL_CLASS:
+      PLAN_FREE_MAX_FILE_BYTES:
+      LLM_DAILY_TOKENS_FREE:
+      LLM_MONTHLY_TOKENS_FREE:
+      CHAT_ACTIVE_LIMIT_FREE:
+      STORAGE_QUOTA_FREE:
+      INDEXING_BUDGET_FREE:
+      STORAGE_EXPORT_MAX_BYTES_FREE:
+      PLAN_PLUS_MODEL_CLASS:
+      PLAN_PLUS_MAX_FILE_BYTES:
+      LLM_DAILY_TOKENS_PLUS:
+      LLM_MONTHLY_TOKENS_PLUS:
+      CHAT_ACTIVE_LIMIT_PLUS:
+      STORAGE_QUOTA_PLUS:
+      INDEXING_BUDGET_PLUS:
+      STORAGE_EXPORT_MAX_BYTES_PLUS:
+      PLAN_PRO_MODEL_CLASS:
+      PLAN_PRO_MAX_FILE_BYTES:
+      LLM_DAILY_TOKENS_PRO:
+      LLM_MONTHLY_TOKENS_PRO:
+      CHAT_ACTIVE_LIMIT_PRO:
+      STORAGE_QUOTA_PRO:
+      INDEXING_BUDGET_PRO:
+      STORAGE_EXPORT_MAX_BYTES_PRO:
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -63,6 +116,7 @@ services:
         condition: service_started
     networks: [default, database]
     volumes:
+      - ${PRIVACY_DOCUMENTS_SOURCE:-./backend/legal-documents}:/var/lib/trajectory-legal:ro
       - document-objects:/var/lib/trajectory-documents/objects
       - document-incoming:/var/lib/trajectory-documents/incoming
       - document-results:/var/lib/trajectory-documents/results

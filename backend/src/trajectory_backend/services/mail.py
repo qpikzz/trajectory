@@ -30,11 +30,14 @@ MAIL_LOCALES = ("ru", "en", "zh")
 MAIL_TEMPLATES = (
     "verify_email",
     "login_code",
+    "admin_plan_code",
     "password_reset_code",
     "password_changed",
     "registration_attempt",
     "email_change_code",
     "email_changed",
+    "deletion_code",
+    "deletion_scheduled",
 )
 DeliveryPriority = Literal["transactional", "security"]
 DeliveryStatus = Literal["sent", "deferred", "failed"]

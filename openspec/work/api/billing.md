@@ -8,7 +8,7 @@
 
 - Доступ: anonymous.
 - Лимит: `RATE_BILLING_READ`.
-- Ответ `200`: `plans[]` содержит `id`, `model_class`, `daily_tokens`, `extra_chats`, `storage_bytes`, `max_file_bytes`, `indexing_budget`, `exports_per_hour`, `export_max_bytes`; корневые поля `payment_status` и `version`.
+- Ответ `200`: `plans[]` содержит `id`, `model_class`, `daily_tokens`, `monthly_tokens`, `extra_chats`, `storage_bytes`, `max_file_bytes`, `indexing_budget`, `exports_per_hour`, `export_max_bytes`; корневые поля `payment_status` и `version`.
 - Значения всех plan fields приходят из deployment config; неизвестные конфигурационные значения приводят к `PLAN_CONFIG_INVALID`, не заменяются фиктивными нулями.
 - Ошибки: `429 RATE_LIMITED`, `500 PLAN_CONFIG_INVALID`.
 
@@ -31,3 +31,7 @@
 ## Лимиты и трассировка
 
 `RATE_BILLING_READ`, `PLAN_*` config из `billing.md`. Критерии: `CRITERIA.md` MVP-10, MVP-11; платёжные условия и интеграция не входят в контракт.
+
+## Реализация BE-14-14-001
+
+`version` отражает `PLAN_CONFIG_VERSION`, `payment_status` равен `payment_in_development`. Класс модели принимает значения `basic|standard|advanced`. Идентификаторы моделей и цена в ответ не входят. Сервер применяет меньший из общего и тарифного ограничения на размер файла или архива. В `/billing/me` поле `effective_at` равно времени последнего фактического изменения плана или создания аккаунта, если история ещё не велась.

@@ -204,10 +204,14 @@ export function getExport(id: string, signal?: AbortSignal) {
     .then(readJson<ExportJob>)
 }
 
-export function requestExportLink(id: string, currentPassword: string) {
-  return write<ExportLink>(
+export async function requestExportLink(id: string, currentPassword: string) {
+  const link = await write<ExportLink>(
     `/storage/export/${encodeURIComponent(id)}/download-link`,
     'POST',
     { current_password: currentPassword },
   )
+  if (!/^\/api\/v1\/storage\/export\/download\/[A-Za-z0-9_-]+$/.test(link.download_url)) {
+    throw new ApiError(200, 'INVALID_RESPONSE')
+  }
+  return link
 }

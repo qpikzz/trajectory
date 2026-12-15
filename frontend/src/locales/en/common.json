@@ -28,7 +28,8 @@
     "forbidden": "Access denied",
     "not_found": "Not found",
     "internal": "Something went wrong. Please try again later",
-    "validation": "Check the fields and try again"
+    "validation": "Check the fields and try again",
+    "rate_limited": "Too many requests. Try again later"
   },
   "home": {
     "tagline": "Personal AI mentor",

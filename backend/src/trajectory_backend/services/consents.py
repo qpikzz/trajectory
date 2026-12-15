@@ -15,7 +15,7 @@ from ..config import Settings
 from ..models import utcnow
 from ..settings_models import ConsentDecision
 
-REVOCABLE_TYPES = frozenset({"ai_provider_processing", "cross_border_transfer"})
+REVOCABLE_TYPES = frozenset({"ai_provider_processing", "cross_border_transfer", "public_profile_sharing"})
 from .verification import as_utc
 
 DOCUMENT_TYPES = {
@@ -53,6 +53,8 @@ def published_document(
         content = (folder / f"{locale}.md").read_text(encoding="utf-8")
     except (OSError, ValueError, KeyError, TypeError):
         return None
+    if "проект для согласования" in content.casefold():
+        return None
     if effective_at.utcoffset() is None or effective_at > utcnow() or not content.strip():
         return None
     return {
@@ -60,6 +62,19 @@ def published_document(
         "effective_at": effective_at.isoformat(), "content_markdown": content,
         "content_hash": hashlib.sha256(content.encode("utf-8")).hexdigest(),
     }
+
+
+def has_publication(settings: Settings, kind: str, version: str | None, scope: str = "") -> bool:
+    document_type = "terms" if kind == "terms_acceptance" else kind
+    return any(
+        published_document(settings.privacy_documents_dir, document_type, scope, version, locale)
+        for locale in ("ru", "en", "zh")
+    )
+
+
+def registration_documents_available(settings: Settings, versions: dict[str, str]) -> bool:
+    required = {"privacy_policy": settings.privacy_policy_document_version, **versions}
+    return all(has_publication(settings, kind, version) for kind, version in required.items())
 
 
 async def has_active_consent(
@@ -101,6 +116,45 @@ class ConsentPeriod:
             "revocable": self.consent_type in REVOCABLE_TYPES,
             "source": self.source,
         }
+
+
+async def record_public_profile(
+    session: AsyncSession, user_id: str, visible_fields: list[str], audience: str, version: str,
+) -> ConsentDecision:
+    decision = ConsentDecision(
+        user_id=user_id,
+        consent_type="public_profile_sharing",
+        scope=audience,
+        document_version=version,
+        accepted=True,
+        created_at=utcnow(),
+        snapshot={"visible_fields": list(visible_fields), "audience": audience},
+    )
+    session.add(decision)
+    await session.flush()
+    return decision
+
+
+async def revoke_public_profile(session: AsyncSession, user_id: str) -> datetime | None:
+    active = [
+        row for row in await consent_history(session, user_id)
+        if row.consent_type == "public_profile_sharing" and row.withdrawn_at is None
+    ]
+    if not active:
+        return None
+    now = utcnow()
+    session.add_all(
+        ConsentDecision(
+            user_id=user_id,
+            consent_type=row.consent_type,
+            scope=row.scope,
+            document_version=row.document_version,
+            accepted=False,
+            created_at=now,
+        )
+        for row in active
+    )
+    return now
 
 
 async def consent_history(session: AsyncSession, user_id: str) -> list[ConsentPeriod]:

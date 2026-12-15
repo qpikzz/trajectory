@@ -1,10 +1,70 @@
 {
+  "title": "笔记标题",
   "editor": "笔记内容",
   "format": "格式",
-  "heading": "标题",
-  "bold": "粗体",
-  "italic": "斜体",
-  "list": "列表",
+  "toolbar": {
+    "h1": "一级标题",
+    "h2": "二级标题",
+    "h3": "三级标题",
+    "bold": "粗体",
+    "italic": "斜体",
+    "strike": "删除线",
+    "code": "行内代码",
+    "codeBlock": "代码块",
+    "quote": "引用",
+    "bulletList": "无序列表",
+    "orderedList": "有序列表",
+    "link": "链接"
+  },
+  "linkDialog": {
+    "title": "插入链接",
+    "url": "链接地址",
+    "hint": "仅允许 https://、mailto:、# 锚点和内部链接。",
+    "apply": "插入"
+  },
+  "links": {
+    "suggest": "笔记链接",
+    "hint": "输入笔记标题开始搜索。",
+    "empty": "未找到笔记。",
+    "documentHint": "文档链接会在保存时按标题解析。",
+    "broken": "未找到笔记或文档。",
+    "brokenNotice": "存在失效或过期的链接。如果目标稍后创建，请刷新链接。",
+    "refresh": "刷新链接",
+    "refreshing": "正在刷新链接…"
+  },
+  "backlinks": {
+    "title": "反向链接",
+    "empty": "暂无反向链接。",
+    "retry": "重试",
+    "refresh": "刷新"
+  },
+  "versions": {
+    "title": "版本历史",
+    "version": "版本 {version}",
+    "current": "当前",
+    "restore": "恢复",
+    "restoreTitle": "恢复此版本？",
+    "restoreText": "当前草稿将被版本 {version} 替换，并创建一个新版本。",
+    "confirm": "恢复",
+    "cancel": "取消",
+    "empty": "暂无版本。",
+    "retry": "重试",
+    "refresh": "刷新",
+    "editorUser": "用户",
+    "editorAgent": "AI 导师"
+  },
+  "drawer": {
+    "title": "笔记",
+    "open": "打开笔记列表"
+  },
+  "search": {
+    "label": "搜索笔记",
+    "placeholder": "笔记标题或内容",
+    "hint": "输入至少 2 个字符以搜索笔记。",
+    "empty": "未找到笔记。",
+    "loading": "正在搜索…",
+    "retry": "重试"
+  },
   "saving": "正在保存…",
   "saved": "已保存",
   "pending": "等待保存",
@@ -16,6 +76,9 @@
     "link": "请检查笔记中的链接和图片。",
     "conflict": "服务器上的版本已更改。加载新版本前请复制草稿。",
     "editor": "无法打开编辑器。",
-    "copy": "无法自动复制，请从编辑器中复制文本。"
+    "copy": "无法自动复制，请从编辑器中复制文本。",
+    "title": "标题不能为空。",
+    "scheme": "仅允许 https://、mailto:、# 锚点和内部链接。",
+    "version": "未找到该版本。"
   }
 }

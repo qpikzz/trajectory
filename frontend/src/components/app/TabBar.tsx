@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react'
+import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import { getTabDomId, type AppTab } from '../../app/tabs'
 import { useI18n } from '../../i18n/useI18n'
 import { cn } from '../../lib/cn'
@@ -14,6 +14,24 @@ export interface TabBarProps {
 export function TabBar({ tabs, activePath, onActivate, onClose }: TabBarProps) {
   const { t } = useI18n()
   const listRef = useRef<HTMLElement>(null)
+
+  useLayoutEffect(() => {
+    const rack = listRef.current
+    if (!rack) return
+    const ensureVisible = () => {
+      const current = rack.querySelector('[aria-current="page"]')?.parentElement
+      if (!current) return
+      const outer = rack.getBoundingClientRect()
+      const tab = current.getBoundingClientRect()
+      if (tab.right > outer.right) rack.scrollLeft += tab.right - outer.right
+      if (tab.left < outer.left) rack.scrollLeft -= outer.left - tab.left
+    }
+    ensureVisible()
+    if (typeof ResizeObserver === 'undefined') return
+    const resize = new ResizeObserver(ensureVisible)
+    resize.observe(rack)
+    return () => resize.disconnect()
+  }, [activePath])
 
   const focusTab = (index: number) => {
     const tab = tabs[index]
@@ -74,7 +92,7 @@ export function TabBar({ tabs, activePath, onActivate, onClose }: TabBarProps) {
       ref={listRef}
       aria-label={t('app.shell.tabs')}
       onKeyDown={handleKeyDown}
-      className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto px-2"
+      className="studio-tab-rack flex min-w-0 flex-1 items-end gap-1 overflow-x-auto px-2"
     >
       {tabs.map((tab) => {
         const active = tab.path === activePath
@@ -83,7 +101,7 @@ export function TabBar({ tabs, activePath, onActivate, onClose }: TabBarProps) {
           <div
             key={tab.path}
             className={cn(
-              'flex min-h-11 shrink-0 items-center rounded-t-sm border-b-2',
+              'studio-open-tab flex min-h-11 shrink-0 items-center rounded-t-sm border-b-2',
               active
                 ? 'border-teal-500 bg-surface text-ink'
                 : 'border-transparent text-ink-2 hover:bg-bg-raised',

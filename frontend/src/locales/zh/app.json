@@ -44,6 +44,8 @@
     "newChat": "新建聊天"
   },
   "sidebar": {
+    "study": "学习",
+    "results": "学习成果",
     "tabs": {
       "label": "导航模式",
       "elements": "项目",
@@ -115,5 +117,10 @@
   },
   "onboarding": {
     "description": "问卷将在引导模块中添加。"
+  },
+  "studio": {
+    "workspace": "学习工作室",
+    "dock": "快捷导航",
+    "open": "前往{name}"
   }
 }

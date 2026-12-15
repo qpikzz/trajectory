@@ -32,13 +32,21 @@ class ChatCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1, max_length=80)
-    template_id: str = Field(min_length=1, max_length=24)
+    template_id: str | None = Field(default=None, min_length=1, max_length=24)
+    subject_id: str | None = Field(default=None, min_length=1, max_length=36)
+
+
+class ChatRename(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=80)
 
 
 class SaveNoteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: str | None = Field(default=None, min_length=1, max_length=80)
+    parent_id: str | None = Field(default=None, min_length=1, max_length=64)
 
 
 def _sse(payload: dict) -> str:
@@ -69,8 +77,21 @@ async def create_chat(
 ) -> dict:
     await rate_limit(request, "chat.create", user_id, settings.rate_chat_create, 60)
     chat = await chats.create_chat(
-        session, settings, user_id, payload.name, payload.template_id,
+        session, settings, user_id, payload.name, payload.template_id, payload.subject_id,
     )
+    await session.commit()
+    return chats.chat_view(chat)
+
+
+@router.patch("/{chat_id}", dependencies=[Depends(require_csrf)])
+async def rename_chat(
+    chat_id: str,
+    payload: ChatRename,
+    user_id: str = Depends(get_current_user_id),
+    session: AsyncSession = Depends(get_session, scope="function"),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    chat = await chats.rename_chat(session, settings, user_id, chat_id, payload.name)
     await session.commit()
     return chats.chat_view(chat)
 
@@ -178,7 +199,9 @@ async def save_note(
         raise not_found()
     await rate_limit(request, "chat.save_note", user_id, settings.rate_chat_message, 60)
     title = payload.title or " ".join(message.content.split())[:80] or "Chat note"
-    created = await notes.create_note(session, settings, user_id, title, message.content, None)
+    created = await notes.create_note(
+        session, settings, user_id, title, message.content, payload.parent_id,
+    )
     await session.commit()
     return {"note_id": created["id"]}
 

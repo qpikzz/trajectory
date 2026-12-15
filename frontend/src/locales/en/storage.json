@@ -1,6 +1,8 @@
 {
   "upload": "Upload file",
-  "quota": "Storage space",
+  "quota": {
+    "downgrade": "The current plan limit is below the used space. Uploads are blocked; reading and deleting still work."
+  },
   "used": "{used} of {total}",
   "path": "Folder path",
   "root": "All files",
@@ -37,7 +39,11 @@
   "newNote": "New note",
   "rename": "Rename",
   "remove": "Delete",
-  "move": "Move",
+  "move": {
+    "title": "Move",
+    "target": "Destination folder",
+    "root": "All files"
+  },
   "cancel": "Cancel",
   "folderPath": "Folder path",
   "name": "Name",
@@ -122,11 +128,6 @@
       "flame": "Flame"
     }
   },
-  "move": {
-    "title": "Move",
-    "target": "Destination folder",
-    "root": "All files"
-  },
   "uploads": {
     "title": "Upload queue",
     "cancel": "Cancel",
@@ -159,9 +160,6 @@
     "indexed": "The file is included in the search index.",
     "excluded": "The file is excluded from the search index. The original is kept.",
     "saved": "Changes saved."
-  },
-  "quota": {
-    "downgrade": "The current plan limit is below the used space. Uploads are blocked; reading and deleting still work."
   },
   "errors": {
     "request": "The request failed.",
@@ -204,5 +202,16 @@
       "tooLarge": "The archive is too large for your plan.",
       "failed": "The archive could not be built."
     }
+  },
+  "graph": {
+    "view": "Storage view",
+    "list": "List",
+    "title": "Note graph",
+    "empty": "This folder has no notes yet.",
+    "error": "Could not load note connections.",
+    "summary": "Notes: {notes} · links: {links}",
+    "limited": "Showing the first {count} notes in this folder.",
+    "zoomOut": "Zoom graph out",
+    "zoomIn": "Zoom graph in"
   }
 }

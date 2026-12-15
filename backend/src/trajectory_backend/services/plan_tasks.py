@@ -197,8 +197,10 @@ async def _sync_snapshot(session: AsyncSession, owner: str, task: PlanTask) -> N
     if row is None or row.confirmed is None:
         return
     snapshot = dict(row.confirmed)
+    fields = task_payload(task)
+    fields.pop("subject_name", None)
     snapshot["tasks"] = [
-        {**item, **{key: value for key, value in task_payload(task).items() if key in item}}
+        {**item, **{key: value for key, value in fields.items() if key in item}}
         if item.get("id") == task.id else item
         for item in snapshot.get("tasks", [])
     ]
@@ -251,6 +253,8 @@ async def complete_task(
     task = await _owned_task(session, owner, task_id)
     if if_match != task_etag(task):
         raise ApiError(409, "PLAN_VERSION_CONFLICT", "plan.version_conflict")
+    if task.status == "confirmed":
+        return task_payload(task)
     if actual_minutes is not None and not 0 <= actual_minutes <= settings.plan_actual_minutes_max:
         raise ApiError(422, "VALIDATION_ERROR", "common.error.validation")
     session.add(PlanTaskVersion(
@@ -267,8 +271,25 @@ async def complete_task(
     if task.kind == "study":
         result["mini_check_required"] = True
         result["check_session_id"] = None
-        result["reason"] = "KNOWLEDGE_CHECK_UNAVAILABLE"
     return result
+
+
+async def confirm_knowledge_check(
+    session: AsyncSession, owner: str, task_id: str, version: int, attempt_id: str,
+) -> str | None:
+    task = await session.scalar(select(PlanTask).where(PlanTask.id == task_id, PlanTask.user_id == owner))
+    if task is None or task.status != "done" or task.version != version:
+        return None
+    session.add(PlanTaskVersion(
+        task_id=task.id, user_id=owner, version=task.version,
+        snapshot=task_payload(task), editor="knowledge", created_at=utcnow(),
+    ))
+    task.status = "confirmed"
+    task.evidence_attempt_id = attempt_id
+    task.version += 1
+    await session.flush()
+    await _sync_snapshot(session, owner, task)
+    return task.id
 
 
 async def rollback_task(
@@ -293,6 +314,7 @@ async def rollback_task(
     task.starts_at = _parse(snapshot["starts_at"])
     task.ends_at = _parse(snapshot["ends_at"])
     task.status = snapshot.get("status", "todo")
+    task.evidence_attempt_id = snapshot.get("evidence_attempt_id")
     task.actual_minutes = snapshot.get("actual_minutes")
     task.is_pinned = snapshot.get("is_pinned", False)
     task.version += 1

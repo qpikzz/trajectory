@@ -21,9 +21,18 @@ def test_profile_reads_and_persists_only_for_session_owner(client, auth_a, auth_
         "username": "owner_a",
         "display_name": "Test Account",
         "avatar_id": "avatar_1",
+        "theme_id": "theme_default",
+        "background_id": None,
+        "frame_id": None,
         "privacy_mode": "private",
+        "share_url": None,
         "plan": "free",
         "plan_badge": None,
+        "interests": [],
+        "primary_interest_area_id": None,
+        "showcase": [],
+        "achievements_available_count": 0,
+        "username_next_change_at": None,
     }
     updated = client.patch(
         PROFILE, json={"display_name": "  Мария Ли  ", "avatar_id": "avatar_4"},

@@ -9,6 +9,11 @@
     "text": "Hello!\n\nYour sign-in code: $code\n\nThe code is valid for $ttl_minutes minutes. If this was not you, change your password and review your active sessions.\n\ntrajectory",
     "html": "<!doctype html>\n<html lang=\"en\">\n<body style=\"margin:0;padding:24px;background:#f4f6fb;font-family:Arial,Helvetica,sans-serif;color:#1f2937;\">\n<div style=\"max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px;\">\n<p style=\"margin:0 0 16px;font-size:16px;\">Hello!</p>\n<p style=\"margin:0 0 8px;font-size:16px;\">Your sign-in code:</p>\n<p style=\"margin:0 0 16px;font-size:32px;font-weight:700;letter-spacing:6px;\">$code</p>\n<p style=\"margin:0;font-size:14px;line-height:1.5;color:#4b5563;\">The code is valid for $ttl_minutes minutes. If this was not you, change your password and review your active sessions.</p>\n</div>\n<p style=\"max-width:480px;margin:16px auto 0;font-size:12px;color:#6b7280;text-align:center;\">trajectory</p>\n</body>\n</html>"
   },
+  "admin_plan_code": {
+    "subject": "Confirm a plan change — trajectory",
+    "text": "Your admin code to change a plan is $code. It expires in $ttl_minutes minutes. Do not share it.",
+    "html": "<!doctype html><html lang=\"en\"><body><p>Your admin code to change a plan is $code. It expires in $ttl_minutes minutes. Do not share it.</p></body></html>"
+  },
   "password_reset_code": {
     "subject": "Password recovery — trajectory",
     "text": "Hello!\n\nYour password recovery code: $code\n\nThe code is valid for $ttl_minutes minutes. If you did not request a password reset, just ignore this email.\n\ntrajectory",
@@ -33,5 +38,15 @@
     "subject": "Email address changed — trajectory",
     "text": "The email address on your trajectory account changed. If you did not make this change, contact support.",
     "html": "<p>The email address on your trajectory account changed. If you did not make this change, contact support.</p>"
+  },
+  "deletion_code": {
+    "subject": "Account deletion code — trajectory",
+    "text": "Hello!\n\nYour account deletion confirmation code: $code\n\nThe code is valid for $ttl_minutes minutes. If you did not request deletion, ignore this email and change your password.\n\ntrajectory",
+    "html": "<p>Your account deletion confirmation code: <b>$code</b>. It is valid for $ttl_minutes minutes.</p>"
+  },
+  "deletion_scheduled": {
+    "subject": "Account deletion scheduled — trajectory",
+    "text": "Hello!\n\nYour trajectory account will be deleted $delay_hours hours after the request. Until then the account is read-only and you can cancel deletion.\n\nCancel deletion: $link\n\nIf you did not request deletion, cancel it immediately and change your password.\n\ntrajectory",
+    "html": "<p>Your trajectory account will be deleted $delay_hours hours after the request.</p><p>Cancel deletion: <a href=\"$link\">$link</a></p><p>If you did not request deletion, cancel it immediately and change your password.</p>"
   }
 }

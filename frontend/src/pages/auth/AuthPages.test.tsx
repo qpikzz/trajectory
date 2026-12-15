@@ -156,6 +156,19 @@ describe('public authentication routes', () => {
     expect(screen.getByRole('button', { name: 'Зарегистрироваться' })).toBeDisabled()
   })
 
+  it('does not accept available consents in place of an unpublished privacy policy', async () => {
+    setup('/register', (url) => {
+      if (url.endsWith('/age-check')) return Response.json({ eligible: true, age_token: 'age-fixture' })
+      if (url.includes('/documents/privacy_policy')) return apiError('DOCUMENT_VERSION_NOT_FOUND', 404)
+      return legalReply(url)
+    })
+    await reachAccountStep()
+    expect(await screen.findByText(/Обязательные документы недоступны/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Политика конфиденциальности/ })).toHaveAttribute('href', '/privacy')
+    expect(screen.getByRole('button', { name: 'Зарегистрироваться' })).toBeDisabled()
+    for (const control of screen.getAllByRole('checkbox')) expect(control).toBeDisabled()
+  })
+
   it('allows local test registration and signs the user in automatically', async () => {
     const fetchMock = setup('/register', (url) => {
       if (url.endsWith('/age-check')) {
@@ -219,6 +232,8 @@ describe('public authentication routes', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
       '/api/v1/auth/username-availability?username=fresh_student', expect.anything(),
     ))
+    expect(screen.getByRole('checkbox', { name: /ИИ-провайдером/ })).toBeDisabled()
+    expect(screen.getByRole('link', { name: /Политика конфиденциальности · Версия/ })).toHaveAttribute('href', '/privacy?version=v0.1')
     fireEvent.click(screen.getByRole('checkbox', { name: /Согласен на обработку персональных данных/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /Принимаю пользовательское соглашение/ }))
     submit('Зарегистрироваться')

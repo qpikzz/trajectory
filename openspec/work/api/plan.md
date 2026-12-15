@@ -55,5 +55,4 @@ Config: `RATE_PLAN_READ`, `RATE_PLAN_GENERATE`, `RATE_PLAN_WRITE`, `PLAN_MAX_HOR
 - `PATCH /tasks/{id}`, `POST /tasks/{id}/complete`, `POST /tasks/{id}/rollback`,
   `POST /plan/review`; ETag `"<task_id>:<version>"`.
 - Ручные правки проверяют H01–H04; `done` не ставит `confirmed`.
-- Мини-проверка и `confirmed` ждут knowledge-check; API возвращает
-  `409 PLAN_MASTERY_CHECK_REQUIRED`.
+- Мини-проверка подтверждает выполненную задачу после сохранения попытки knowledge-check с проходным баллом. При отсутствии материала или достаточного числа вопросов задача остаётся выполненной. API возвращает `409 KNOWLEDGE_SOURCE_REQUIRED` или `409 KNOWLEDGE_SESSION_UNAVAILABLE`.

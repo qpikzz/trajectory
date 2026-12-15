@@ -3,7 +3,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision = "0023_curriculum_subject_motivation"
-down_revision = "0022_consent_decisions"
+down_revision = "0027_merge_deletion_billing"
 branch_labels = None
 depends_on = None
 

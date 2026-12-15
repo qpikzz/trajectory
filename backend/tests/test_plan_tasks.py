@@ -116,13 +116,13 @@ def test_complete_marks_done_without_confirmation(client, auth_a, csrf_headers):
     assert payload["status"] == "done"
     assert payload["actual_minutes"] == 25
     assert payload["mini_check_required"] is True
-    assert payload["reason"] == "KNOWLEDGE_CHECK_UNAVAILABLE"
+    assert payload["check_session_id"] is None
 
     check = client.post(
         f"{PLAN}/tasks/{task['id']}/mini-check", cookies=auth_a, headers=csrf_headers,
     )
     assert check.status_code == 409
-    assert check.json()["error"]["code"] == "PLAN_MASTERY_CHECK_REQUIRED"
+    assert check.json()["error"]["code"] == "KNOWLEDGE_SOURCE_REQUIRED"
 
 
 def test_stale_etag_is_rejected(client, auth_a, csrf_headers):

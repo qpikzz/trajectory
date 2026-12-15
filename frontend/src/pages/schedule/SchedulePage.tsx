@@ -94,12 +94,16 @@ function Calendar({
   view,
   locale,
   onPick,
+  selectedDate,
+  today,
 }: {
   days: string[]
   events: Map<string, CalendarEvent[]>
   view: ScheduleView
   locale: string
   onPick: (day: string) => void
+  selectedDate: string
+  today: string
 }) {
   const { t } = useI18n()
   const weekday = (day: string) => new Intl.DateTimeFormat(locale, {
@@ -111,10 +115,10 @@ function Calendar({
   const monthKey = days[Math.floor(days.length / 2)]?.slice(0, 7)
 
   return (
-    <div className="overflow-x-auto">
+    <div className="study-calendar-scroll overflow-x-auto" role="region" aria-label={t('schedule.calendar')} tabIndex={0}>
       <div className={cn(
-        'grid gap-1',
-        view === 'week' ? 'grid-cols-1 sm:grid-cols-7' : 'min-w-80 grid-cols-7',
+        'study-calendar-grid grid gap-1',
+        view === 'week' ? 'study-calendar-week' : 'study-calendar-month',
       )}>
         {days.map((date) => {
           const items = events.get(date) ?? []
@@ -124,11 +128,13 @@ function Calendar({
               key={date}
               type="button"
               onClick={() => onPick(date)}
+              aria-pressed={date === selectedDate}
+              aria-current={date === today ? 'date' : undefined}
               aria-label={new Intl.DateTimeFormat(locale, {
                 weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',
               }).format(new Date(date + 'T00:00:00Z'))}
               className={cn(
-                'focus-ring flex min-h-24 flex-col gap-1 rounded-sm border p-2 text-left transition-colors',
+                'study-calendar-day focus-ring flex min-h-24 flex-col gap-1 rounded-sm border p-2 text-left transition-colors',
                 outside
                   ? 'border-transparent bg-bg-base/40 text-ink-muted'
                   : 'border-border-subtle bg-surface hover:border-teal-500',
@@ -261,8 +267,8 @@ export function SchedulePage() {
     }))
     data?.plan?.tasks.forEach((task) => add(task.date, {
       id: `plan-${task.id}-${task.date}`,
-      label: task.title,
-      meta: `${task.subject_name} · ${task.starts_at.slice(11, 16)}–${task.ends_at.slice(11, 16)}`,
+      label: task.title ?? task.subject_name ?? t('plan.untitled'),
+      meta: `${task.subject_name ?? ''} · ${task.starts_at.slice(11, 16)}–${task.ends_at.slice(11, 16)}`,
       tone: 'plan',
       order: task.starts_at.slice(11, 16),
     }))
@@ -286,20 +292,20 @@ export function SchedulePage() {
     view === 'week' ? shiftDay(day, delta * 7) : shiftMonth(day, delta),
   )
 
-  return <div className="mx-auto w-full max-w-reading space-y-5 px-4 py-6 sm:px-6">
-    <header className="flex flex-wrap items-center justify-between gap-3">
+  return <div className="study-page study-schedule space-y-5">
+    <header className="study-heading flex flex-wrap items-center justify-between gap-3">
       <h1 className="type-h2 text-ink">{t('schedule.planTitle')}</h1>
-      <div className="flex flex-wrap gap-3">
+      <div className="study-links flex flex-wrap gap-3">
         <Link to="/plan" className="focus-ring type-button text-teal-500">{t('schedule.openPlan')}</Link>
         <Link to="/subjects" className="focus-ring type-button text-teal-500">{t('app.sections.subjects')}</Link>
       </div>
     </header>
-    <Card className="space-y-3 border border-border">
+    <Card className="study-panel space-y-3 border border-border">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="type-h3 text-ink">
           {view === 'week' ? `${formatDay(first)} – ${formatDay(end)}` : monthLabel}
         </h2>
-        <div role="group" aria-label={t('schedule.calendar')} className="flex flex-wrap gap-1">
+        <div role="group" aria-label={t('schedule.calendar')} className="study-segments flex flex-wrap gap-1">
           {(['week', 'month', 'plan'] as const).map((item) => (
             <Button
               key={item}
@@ -334,7 +340,7 @@ export function SchedulePage() {
     </div>}
     {!data && !failed && <Skeleton className="h-20 w-full" />}
     {data && <>
-      <Card className="space-y-3 border border-border">
+      <Card className="study-panel space-y-3 border border-border">
         <h2 className="type-h3 text-ink">{t('schedule.calendar')}</h2>
         <Calendar
           days={calendarDays}
@@ -342,17 +348,19 @@ export function SchedulePage() {
           view={view}
           locale={locale}
           onPick={pickDay}
+          selectedDate={day}
+          today={data.week.today}
         />
       </Card>
       {view === 'plan' ? (
-        <Card className="space-y-3 border border-border">
+        <Card className="study-panel space-y-3 border border-border">
           <h2 className="type-h3 text-ink">{t('schedule.allPlan')}</h2>
           {planTasks.length ? (
             <ul className="divide-y divide-border">
               {planTasks.map((task) => (
                 <li key={task.id + task.date} className="flex flex-wrap justify-between gap-2 py-2">
                   <div className="min-w-0">
-                    <p className="break-words type-body text-ink">{task.title}</p>
+                    <p className="break-words type-body text-ink">{task.title ?? task.subject_name ?? t('plan.untitled')}</p>
                     <p className="break-words type-caption text-ink-2">
                       {formatDay(task.date)} · {task.starts_at.slice(11, 16)}–{task.ends_at.slice(11, 16)} · {task.subject_name}
                     </p>
@@ -366,7 +374,7 @@ export function SchedulePage() {
           ) : <p className="type-body-sm text-ink-2">{t('schedule.noPlanTasks')}</p>}
         </Card>
       ) : null}
-      <Card className="space-y-3 border border-border">
+      <Card className="study-panel space-y-3 border border-border">
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" onClick={() => setEditor({ kind: 'semester' })}>{t('schedule.addSemester')}</Button>
           <Button size="sm" variant="secondary" disabled={!data.subjects.length || !data.week.semesters.length}
@@ -383,7 +391,7 @@ export function SchedulePage() {
             onSaved={() => { setEditor(undefined); refresh() }} />
         </>}
       </Card>
-      <Card className="space-y-3 border border-border">
+      <Card className="study-panel space-y-3 border border-border">
         <h2 className="type-h3 text-ink">{t('schedule.classes')}</h2>
         {!data.week.patterns.length && <p className="type-body-sm text-ink-2">{t('schedule.noClasses')}</p>}
         <ul className="divide-y divide-border">
@@ -400,7 +408,7 @@ export function SchedulePage() {
           </li>)}
         </ul>
       </Card>
-      <Card className="space-y-3 border border-border">
+      <Card className="study-panel space-y-3 border border-border">
         <h2 className="type-h3 text-ink">{t('schedule.deadlines')}</h2>
         {!data.week.deadlines.length && <p className="type-body-sm text-ink-2">{t('schedule.noDeadlines')}</p>}
         <ul className="divide-y divide-border">
@@ -417,7 +425,7 @@ export function SchedulePage() {
         </ul>
       </Card>
       {(data.week.semesters.length > 0 || data.patterns.length > 0) && (
-        <Card className="border border-border">
+        <Card className="study-panel border border-border">
           <details className="space-y-3">
             <summary className="focus-ring cursor-pointer type-button text-ink">{t('schedule.manage')}</summary>
             <ul className="divide-y divide-border">

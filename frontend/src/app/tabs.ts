@@ -25,6 +25,7 @@ interface StoredTab {
 
 export function getShellRoute(pathname: string): RouteDefinition | null {
   const route = matchRoute(pathname)
+  if (route?.id === 'plans') return route
   if (!route || route.access !== 'auth' || route.id === 'onboarding') {
     return null
   }
