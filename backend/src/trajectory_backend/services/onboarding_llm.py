@@ -21,7 +21,6 @@ from ..onboarding_schemas import ClassificationResult, ClarificationResult, Goal
 from . import onboarding
 from .system_files import sync_onboarding_files
 from .auth_rate import auth_digest
-from .consents import has_active_consent
 from .documents import lock_owner
 
 logger = logging.getLogger(__name__)
@@ -101,11 +100,7 @@ class OnboardingLLM:
         self.owner = owner
 
     async def model(self, session) -> tuple[str, str] | None:
-        if self.gateway is None or not self.settings.auth_ai_provider_document_version:
-            return None
-        if not await has_active_consent(
-            session, self.owner, "ai_provider_processing", self.settings.auth_ai_provider_document_version,
-        ):
+        if self.gateway is None:
             return None
         plan = await session.scalar(select(User.plan).where(User.id == self.owner))
         if plan is not None:

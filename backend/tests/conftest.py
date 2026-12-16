@@ -53,18 +53,6 @@ def client(tmp_path):
 
 
 @pytest.fixture
-def registration_documents(client, tmp_path):
-    root = tmp_path / "legal-documents"
-    client.app.state.settings.privacy_documents_dir = root
-    for kind in ("privacy_policy", "terms", "pd_processing"):
-        folder = root / kind / "_" / "v0.1"
-        folder.mkdir(parents=True)
-        (folder / "metadata.json").write_text('{"effective_at":"2020-01-01T00:00:00Z"}', encoding="utf-8")
-        (folder / "ru.md").write_text("Synthetic registration fixture.", encoding="utf-8")
-    return root
-
-
-@pytest.fixture
 def mail(client) -> RecordingMail:
     return client.app.state.mail_sender
 

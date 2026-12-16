@@ -47,12 +47,10 @@ from ..profile_schemas import (
     ShowcaseItem,
     UsernameChangeResponse,
 )
-from . import consents, onboarding, profile_achievements, profile_ownership
+from . import onboarding, profile_achievements, profile_ownership
 from .auth_validation import USERNAME, normalize_display_name, username_reserved
 
 SHARE_TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_-]{16,64}")
-SHARE_AUDIENCE = "anyone_with_link"
-SHARE_CONSENT_FALLBACK_VERSION = "v1"
 
 ERROR_KEYS = {
     "DISPLAY_NAME_INVALID": "profile.display_name.invalid",
@@ -60,7 +58,6 @@ ERROR_KEYS = {
     "THEME_INVALID": "profile.theme_invalid",
     "THEME_PREMIUM_REQUIRED": "profile.theme_premium_required",
     "PROFILE_ITEM_UNAVAILABLE": "profile.item_unavailable",
-    "CONFIRMATION_REQUIRED": "profile.share.confirmation_required",
     "INTERESTS_READONLY": "profile.interests.read_only",
     "SHOWCASE_LIMIT_EXCEEDED": "profile.showcase.limit_exceeded",
     "ACHIEVEMENT_NOT_EARNED": "profile.showcase.achievement_not_earned",
@@ -117,8 +114,6 @@ def next_username_change(settings: Settings, profile: UserProfile) -> str | None
     return iso(changed + timedelta(days=settings.profile_username_change_days))
 
 
-def public_consent_version(settings: Settings) -> str:
-    return consents.current_version(settings, "public_profile_sharing") or SHARE_CONSENT_FALLBACK_VERSION
 
 
 async def seed_profile_catalogs(session: AsyncSession) -> None:
@@ -360,29 +355,21 @@ async def update_profile(
 
 
 async def create_share_link(
-    session: AsyncSession, user: User, settings: Settings, confirm_visible_fields: bool,
+    session: AsyncSession, user: User, settings: Settings,
 ) -> ShareLinkResponse:
     profile = await ensure_profile(session, user)
-    if profile.privacy_mode == "private" and not confirm_visible_fields:
-        raise profile_error(422, "CONFIRMATION_REQUIRED")
 
     now = utcnow()
     token = derive_share_token(settings, user.id, now)
     profile.privacy_mode = "link"
     profile.share_token_hash = share_token_hash(token)
     profile.share_token_created_at = now
-    version = public_consent_version(settings)
-    decision = await consents.record_public_profile(
-        session, user.id, list(VISIBLE_FIELDS), SHARE_AUDIENCE, version,
-    )
     profile.updated_at = now
     await session.flush()
     return ShareLinkResponse(
         share_url=f"/p/{token}",
         created_at=iso(now),
         visible_fields=list(VISIBLE_FIELDS),
-        consent_id=decision.event_id,
-        consent_version=version,
     )
 
 
@@ -392,7 +379,6 @@ async def revoke_share_link(session: AsyncSession, user: User) -> datetime:
     profile.share_token_hash = None
     profile.share_token_created_at = None
     profile.updated_at = utcnow()
-    await consents.revoke_public_profile(session, user.id)
     await session.flush()
     return profile.updated_at
 

@@ -30,10 +30,7 @@
         "username": "Username",
         "display_name": "Display name",
         "password": "Password",
-        "password_confirm": "Confirm password",
-        "pd_consent": "I consent to personal data processing",
-        "terms_accepted": "I accept the terms of service",
-        "ai_provider_consent": "I consent to data processing by the AI provider"
+        "password_confirm": "Confirm password"
       },
       "username": {
         "hint": "Use 3–20 Latin letters, digits, or underscores. Start with a letter.",
@@ -54,8 +51,7 @@
       "back": "Back",
       "submit": "Register",
       "haveAccount": "Already have an account?",
-      "signIn": "Sign in",
-      "documentsUnavailable": "The required documents are unavailable. Registration is currently closed."
+      "signIn": "Sign in"
     },
     "code": {
       "label": "Code from the email",
@@ -89,8 +85,6 @@
       "draft": "Draft for review only. Not in effect.",
       "privacy": "Privacy policy",
       "terms": "Terms of service",
-      "processing": "Personal data processing consent",
-      "aiProcessing": "AI provider data processing consent",
       "unavailable": "The published document is not available in this language yet.",
       "version": "Version {version}"
     },
@@ -109,9 +103,6 @@
       "password_length": "Use a password of 10–128 characters",
       "password_weak": "Choose a stronger password",
       "password_mismatch": "The passwords do not match",
-      "consent_required": "Consent to personal data processing is required",
-      "terms_required": "Accept the terms of service to continue",
-      "consent_version_outdated": "The documents have changed. Please review and accept them again",
       "invalid_credentials": "Incorrect username, email address, or password",
       "login_locked": "Too many attempts. Try again later",
       "rate_limited": "Too many requests. Try again later",

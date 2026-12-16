@@ -14,7 +14,6 @@ from ..profile_schemas import (
     AchievementsResponse,
     AvatarsResponse,
     AvatarCatalogItem,
-    ShareLinkRequest,
     ShareLinkResponse,
     ThemesResponse,
     ThemeCatalogItem,
@@ -135,7 +134,6 @@ async def patch_username(
 
 @router.post("/me/share-link", dependencies=[Depends(require_csrf)])
 async def create_share_link(
-    payload: ShareLinkRequest,
     request: Request,
     session: AsyncSession = Depends(get_session, scope="function"),
     settings: Settings = Depends(get_settings),
@@ -144,7 +142,7 @@ async def create_share_link(
     await rate_limit(request, "profile.patch.minute", user.id, settings.rate_profile_patch, 60)
     _, user = await sessions.active_session(request, session)
     return await profile_service.create_share_link(
-        session, user, settings, payload.confirm_visible_fields,
+        session, user, settings,
     )
 
 

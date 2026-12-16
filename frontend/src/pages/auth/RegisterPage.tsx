@@ -22,13 +22,14 @@ const steps = ['age', 'account'] as const
 type Step = typeof steps[number]
 
 export function RegisterPage() {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
   const { signIn } = useAuth()
   const { navigate } = useRouter()
   const [step, setStep] = useState<Step>('age')
   const [date, setDate] = useState('')
   const [ageToken, setAgeToken] = useState('')
   const [testRegistration, setTestRegistration] = useState(false)
+  const [passwordOnly, setPasswordOnly] = useState(false)
   const [values, setValues] = useState(initialAccountValues)
   const [ageError, setAgeError] = useState<string>()
   const [loading, setLoading] = useState(false)
@@ -36,7 +37,6 @@ export function RegisterPage() {
   const dateRef = useRef<HTMLInputElement>(null)
   const stepHeading = useRef<HTMLHeadingElement>(null)
   const previousStep = useRef<Step>('age')
-  const previousLocale = useRef(locale)
   const { remaining, start } = useRetryLimit()
 
   useEffect(() => {
@@ -47,13 +47,6 @@ export function RegisterPage() {
     if (previousStep.current !== step) stepHeading.current?.focus()
     previousStep.current = step
   }, [step])
-
-  useEffect(() => {
-    if (previousLocale.current !== locale) {
-      setValues((current) => ({ ...current, pd_consent: false, terms_accepted: false, ai_provider_consent: false }))
-    }
-    previousLocale.current = locale
-  }, [locale])
 
   async function submitAge(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -75,9 +68,9 @@ export function RegisterPage() {
     setLoading(true)
     try {
       const age = await checkAge(date)
-      setValues((current) => ({ ...current, pd_consent: false, terms_accepted: false, ai_provider_consent: false }))
       setAgeToken(age.token)
       setTestRegistration(age.testRegistration)
+      setPasswordOnly(age.passwordOnly)
       setStep('account')
     } catch (failure) {
       if (!(failure instanceof ApiError)) {
@@ -218,6 +211,7 @@ export function RegisterPage() {
         <RegistrationDetails
           ageToken={ageToken}
           testRegistration={testRegistration}
+          passwordOnly={passwordOnly}
           values={values}
           setValues={setValues}
           onBack={() => goToAge()}

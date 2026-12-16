@@ -20,7 +20,6 @@ from trajectory_backend.models import utcnow
 from trajectory_backend.services import verification
 from trajectory_backend.services.verification import EMAIL, LOGIN, code_digest
 
-pytestmark = pytest.mark.usefixtures("registration_documents")
 
 API = "/api/v1/auth"
 CODE = re.compile(r"[0-9]{6}")
@@ -64,10 +63,6 @@ def register(client, mail, *, username="student_traject", email="student@example
         "display_name": "Мария Ли",
         "password": password,
         "password_confirm": password,
-        "pd_consent": True,
-        "terms_accepted": True,
-        "pd_document_version": "v0.1",
-        "terms_document_version": "v0.1",
     })
     assert response.status_code == 202, response.text
     return response.json()["challenge_id"], password
@@ -410,7 +405,7 @@ def test_unverified_accounts_are_removed_after_24_hours(client, mail):
         return users, consents, challenges
     users, consents, challenges = db(client, survivors)
     assert users == ["done_student", "newer_student"]
-    assert consents == 4
+    assert consents == 0
     assert challenges == 1
     assert challenge_row(client, EmailVerificationChallenge, stale, EMAIL) is None
     assert challenge_row(client, EmailVerificationChallenge, fresh, EMAIL) is not None

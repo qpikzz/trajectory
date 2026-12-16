@@ -22,13 +22,7 @@ export interface RegistrationRequest {
   display_name: string
   password: string
   password_confirm: string
-  pd_consent: boolean
-  terms_accepted: boolean
-  pd_document_version: string | null
-  terms_document_version: string | null
   test_registration?: boolean
-  ai_provider_consent: boolean
-  ai_provider_document_version: string | null
   honeypot: string
 }
 
@@ -156,13 +150,17 @@ export async function logout() {
 }
 
 export async function checkAge(value: string) {
-  const body = await readJson<{ eligible: boolean; age_token: string; test_registration_enabled?: boolean }>(
+  const body = await readJson<{ eligible: boolean; age_token: string; test_registration_enabled?: boolean; public_signup_without_email?: boolean }>(
     await postAuth('/age-check', { birth_date: value }),
   )
   if (!body.eligible || typeof body.age_token !== 'string' || !body.age_token) {
     throw new ApiError(200, 'INVALID_RESPONSE')
   }
-  return { token: body.age_token, testRegistration: body.test_registration_enabled === true }
+  return {
+    token: body.age_token,
+    testRegistration: body.test_registration_enabled === true,
+    passwordOnly: body.public_signup_without_email === true && body.test_registration_enabled !== true,
+  }
 }
 
 export async function getUsernameAvailability(username: string, signal?: AbortSignal): Promise<boolean> {

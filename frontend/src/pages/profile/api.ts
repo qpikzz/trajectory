@@ -82,8 +82,6 @@ export interface ShareLink {
   share_url: string
   created_at: string
   visible_fields: string[]
-  consent_id: string
-  consent_version: string
 }
 
 export interface UsernameChange {
@@ -331,16 +329,14 @@ function readShareLink(body: unknown, status: number): ShareLink {
   if (!isRecord(body)
     || typeof body.share_url !== 'string'
     || typeof body.created_at !== 'string'
-    || !Array.isArray(body.visible_fields) || !body.visible_fields.every((item) => typeof item === 'string')
-    || typeof body.consent_id !== 'string'
-    || typeof body.consent_version !== 'string') {
+    || !Array.isArray(body.visible_fields) || !body.visible_fields.every((item) => typeof item === 'string')) {
     fail(status)
   }
   return body as unknown as ShareLink
 }
 
 export async function createShareLink(signal: AbortSignal): Promise<ShareLink> {
-  const response = await mutate('/profile/me/share-link', 'POST', { confirm_visible_fields: true }, signal)
+  const response = await mutate('/profile/me/share-link', 'POST', undefined, signal)
   return readShareLink(await readJson(response), response.status)
 }
 
@@ -351,20 +347,6 @@ export async function revokeShareLink(signal: AbortSignal): Promise<void> {
 export async function getPublicProfile(token: string, signal: AbortSignal): Promise<PublicProfile> {
   const response = await apiRequest('/public/profiles/' + encodeURIComponent(token), { signal })
   return readPublicProfile(await readJson(response), response.status)
-}
-
-export async function getPublicSharingVersion(locale: string, signal: AbortSignal): Promise<string | null> {
-  try {
-    const response = await apiRequest(
-      '/privacy/documents/public_profile_sharing?' + new URLSearchParams({ locale }),
-      { signal },
-    )
-    const body = await readJson<unknown>(response)
-    if (isRecord(body) && typeof body.version === 'string' && body.version !== 'demo-draft') return body.version
-  } catch {
-    return null
-  }
-  return null
 }
 
 export function planRank(plan: Plan): number {

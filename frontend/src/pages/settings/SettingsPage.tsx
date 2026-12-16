@@ -11,7 +11,6 @@ import { ExportDialog } from '../storage/ExportDialog'
 import { formatBytes, formatDate } from '../storage/format'
 import { Account, Security } from './Account'
 import { useResource } from './api'
-import { Consents } from './Consents'
 import { DeleteAccount } from './Deletion'
 import { LoadState } from './Feedback'
 import { Personalization } from './Preferences'
@@ -81,6 +80,14 @@ function Subscription() {
   </>
 }
 
+function LegalLinks() {
+  const { t } = useI18n()
+  return <div className="flex flex-wrap gap-x-6">
+    <Link to="/privacy" className={link}>{t('auth.legal.privacy')}</Link>
+    <Link to="/terms" className={link}>{t('auth.legal.terms')}</Link>
+  </div>
+}
+
 function Export() {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
@@ -101,7 +108,7 @@ const groups = [
   ] },
   { title: 'data', entries: [
     ['storage', 'storage', '/settings#storage', Storage],
-    ['privacy', 'fileText', '/settings/privacy', Consents],
+    ['privacy', 'fileText', '/settings/privacy', LegalLinks],
     ['export', 'archive', '/settings/export', Export],
     ['delete', 'trash', '/settings/delete', DeleteAccount],
   ] },

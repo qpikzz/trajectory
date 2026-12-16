@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from sqlalchemy import select, update
 
-from trajectory_backend.auth_models import Consent, ServerSession, User
+from trajectory_backend.auth_models import ServerSession, User
 from trajectory_backend.llm_gateway import LLMGateway, MockLLMProvider, ModelRegistry
 from trajectory_backend.models import utcnow
 from trajectory_backend.onboarding_llm_models import LLMCache, OnboardingLLMBudget
@@ -25,23 +25,9 @@ CLASSIFICATION = {"type_id": "scattered", "confidence": 0.81, "rationale": "Inte
 def mock_gateway(client, responses):
     settings = client.app.state.settings
     settings.llm_model_free = "test-onboarding-model:free"
-    settings.auth_ai_provider_document_version = "v0.1"
     provider = MockLLMProvider(responses)
     client.app.state.onboarding_llm_gateway = LLMGateway(provider, ModelRegistry(settings))
     return provider
-
-
-def grant_consent(client, *names, version="v0.1"):
-    async def insert():
-        async with client.app.state.sessionmaker.begin() as session:
-            ids = (await session.scalars(select(User.id).where(User.username.in_(names)))).all()
-            assert len(ids) == len(names)
-            session.add_all([
-                Consent(user_id=user_id, consent_type="ai_provider_processing", document_version=version)
-                for user_id in ids
-            ])
-
-    client.portal.call(insert)
 
 
 def setup_answers(client, auth, headers, *, comment=None, extra=None):
@@ -73,7 +59,6 @@ def profiles(client):
 
 def test_suggestions_and_structured_classification_are_shared_without_user_data(client, auth_a, auth_b, csrf_headers):
     provider = mock_gateway(client, [OPTIONS, CLASSIFICATION])
-    grant_consent(client, "owner_a", "owner_b")
     for auth in (auth_a, auth_b):
         setup_answers(client, auth, csrf_headers)
         suggestions = post(client, "/goal-suggestions", auth, csrf_headers, {"locale": "en"})
@@ -100,26 +85,10 @@ def test_suggestions_and_structured_classification_are_shared_without_user_data(
     assert all("rationale" not in entry.value for entry in entries)
 
 
-def test_obsolete_consent_does_not_send_text_and_returns_local_options(client, auth_a, csrf_headers):
-    provider = mock_gateway(client, [])
-    grant_consent(client, "owner_a", version="old")
-    setup_answers(client, auth_a, csrf_headers, comment="Устал")
-    goals = post(client, "/goal-suggestions", auth_a, csrf_headers, {}).json()
-    assert len(goals["suggestions"]) == 3 and not goals["from_cache"]
-    clarify = post(client, "/clarifications", auth_a, csrf_headers, {"field": "study_comment", "text": "Устал"}).json()
-    assert clarify["needs_clarification"]
-    assert post(client, "/clarifications/answer", auth_a, csrf_headers,
-                {"clarification_id": clarify["clarification_id"], "answer": None}).status_code == 200
-    assert post(client, "/complete", auth_a, csrf_headers, {}).status_code == 200
-    assert provider.calls == []
-    assert profiles(client)[0][1:] == ("diligent", "fallback")
-
-
 def test_missing_model_uses_local_options_and_allows_completion(client, auth_a, csrf_headers):
     provider = mock_gateway(client, [])
     settings = client.app.state.settings
     settings.llm_model_free = ""
-    grant_consent(client, "owner_a")
     setup_answers(client, auth_a, csrf_headers)
 
     goals = post(client, "/goal-suggestions", auth_a, csrf_headers, {"locale": "en"})
@@ -136,7 +105,6 @@ def test_clarifications_filter_inputs_are_optional_and_budget_is_durable(client,
         {"question": "What would be most helpful?"},
         {"type_id": "unknown", "confidence": 2, "rationale": "invalid"},
     ])
-    grant_consent(client, "owner_a")
     setup_answers(client, auth_a, csrf_headers, comment="Сложно <x>", extra="Хочу")
     setup_answers(client, auth_b, csrf_headers)
     assert post(client, "/goal-suggestions", auth_a, csrf_headers, {}).status_code == 200
@@ -181,7 +149,6 @@ def test_due_fallback_is_retried_on_login(client, seed_account, csrf_headers):
     provider = mock_gateway(client, ["malformed", CLASSIFICATION])
     password, token = seed_account("retry_student", with_session=True)
     auth = {"sid": token, "csrf": csrf_headers["X-CSRF-Token"]}
-    grant_consent(client, "retry_student")
     setup_answers(client, auth, csrf_headers)
     assert post(client, "/complete", auth, csrf_headers, {}).status_code == 200
     assert profiles(client)[0][1:] == ("diligent", "fallback")

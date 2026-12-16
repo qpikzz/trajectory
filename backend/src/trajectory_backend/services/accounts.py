@@ -13,14 +13,13 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from ..auth_models import AgeVerificationToken, Consent, EmailVerificationChallenge, User
+from ..auth_models import AgeVerificationToken, EmailVerificationChallenge, User
 from ..auth_schemas import RegisterRequest
 from ..config import Settings
 from ..db import insert_with_conflict_handling, set_database_owner
 from ..errors import ApiError
 from ..models import new_id, utcnow
 from .auth_rate import attempt_state, auth_digest, fail_attempt, subject_ip
-from .consents import registration_documents_available
 from .starter_notes import create_starter_notes
 from .verification import EMAIL, MailJob, code_mail, create_challenge, send_budget
 from .auth_validation import (
@@ -34,7 +33,6 @@ from .auth_validation import (
 
 AGE_TOKEN_TTL = 15 * 60
 SIGNUP_ADDRESS_SUFFIX = "@registration.invalid"
-SIGNUP_DOCUMENT_VERSION = "demo-draft"
 logger = logging.getLogger(__name__)
 
 
@@ -70,30 +68,6 @@ async def create_age_token(session: AsyncSession, settings: Settings) -> str:
     return token
 
 
-def consent_versions(payload: RegisterRequest, settings: Settings, *, password_only: bool) -> dict[str, str]:
-    if not payload.pd_consent:
-        raise auth_error(422, "CONSENT_REQUIRED")
-    if not payload.terms_accepted:
-        raise auth_error(422, "TERMS_REQUIRED")
-
-    submitted = {
-        "pd_processing": payload.pd_document_version,
-        "terms_acceptance": payload.terms_document_version,
-    }
-    current = {
-        "pd_processing": SIGNUP_DOCUMENT_VERSION if password_only else settings.auth_pd_document_version,
-        "terms_acceptance": SIGNUP_DOCUMENT_VERSION if password_only else settings.auth_terms_document_version,
-    }
-    if payload.ai_provider_consent:
-        if password_only or not payload.ai_provider_document_version:
-            raise auth_error(422, "CONSENT_REQUIRED")
-        submitted["ai_provider_processing"] = payload.ai_provider_document_version
-        current["ai_provider_processing"] = settings.auth_ai_provider_document_version
-    if submitted != current or not all(submitted.values()):
-        raise auth_error(409, "CONSENT_VERSION_OUTDATED")
-    return {kind: version for kind, version in submitted.items() if version is not None}
-
-
 async def register_account(
     session: AsyncSession,
     settings: Settings,
@@ -119,11 +93,6 @@ async def register_account(
     if payload.password != payload.password_confirm:
         raise auth_error(422, "PASSWORD_MISMATCH")
     validate_password(payload.password, username, email)
-    consents = {} if payload.test_registration else consent_versions(payload, settings, password_only=password_only)
-
-    if not immediate and not await run_in_threadpool(registration_documents_available, settings, consents):
-        raise auth_error(409, "CONSENT_VERSION_OUTDATED")
-
     password_hash = await run_in_threadpool(hasher.hash, payload.password)
     now = utcnow()
     claim = await session.execute(
@@ -150,10 +119,6 @@ async def register_account(
     )).scalar_one_or_none()
     if user_id is not None:
         await set_database_owner(session, user_id)
-        session.add_all(
-            Consent(user_id=user_id, consent_type=kind, document_version=version)
-            for kind, version in consents.items()
-        )
         language = request.headers.get("accept-language", "ru")[:2].lower()
         await create_starter_notes(session, settings, user_id, language)
         job = None

@@ -61,7 +61,6 @@ const errors: Record<string, string> = {
   DISPLAY_NAME_INVALID: 'auth.error.display_name_invalid',
   PASSWORD_MISMATCH: 'auth.error.password_mismatch',
   PASSWORD_WEAK: 'auth.error.password_weak',
-  CONSENT_VERSION_OUTDATED: 'auth.error.consent_version_outdated',
   DELETION_CANCEL_EXPIRED: 'privacy.cancelExpired',
   DELETION_REAUTH_REQUIRED: 'privacy.invalidCode',
   DELETION_CONFIGURATION_REQUIRED: 'privacy.unavailable',
