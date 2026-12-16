@@ -24,7 +24,7 @@ def auth_headers(client):
 
 
 @pytest.fixture
-def registration(client, auth_headers, registration_documents):
+def registration(client, auth_headers):
     password = strong_password()
     age = client.post("/api/v1/auth/age-check", headers=auth_headers, json={"birth_date": "2003-10-19"})
     assert age.status_code == 200
@@ -35,10 +35,6 @@ def registration(client, auth_headers, registration_documents):
         "display_name": "Мария Ли",
         "password": password,
         "password_confirm": password,
-        "pd_consent": True,
-        "terms_accepted": True,
-        "pd_document_version": "v0.1",
-        "terms_document_version": "v0.1",
     }
 
 
@@ -59,7 +55,7 @@ def test_register_persists_pending_account_and_consumes_age_token(client, auth_h
     assert user.email_normalized == "student+tag@xn--80a1acny.xn--p1ai"
     assert (user.role, user.plan, user.status) == ("user", "free", "pending")
     assert user.password_hash.startswith("$argon2id$")
-    assert {consent.consent_type for consent in consents} == {"pd_processing", "terms_acceptance"}
+    assert not consents
 
     repeated = client.post("/api/v1/auth/register", headers=auth_headers, json=registration)
     assert repeated.status_code == 403
@@ -284,11 +280,9 @@ def test_public_signup_without_email_preserves_password_login(client, auth_heade
     assert age.json()["public_signup_without_email"] is True
     assert age.json()["test_registration_enabled"] is False
     registration.update(
-        age_token=age.json()["age_token"], email="", pd_document_version="demo-draft",
-        terms_document_version="demo-draft",
+        age_token=age.json()["age_token"], email="",
     )
     path = "/api/v1/auth/register"
-    assert client.post(path, headers=auth_headers, json={**registration, "terms_accepted": False}).status_code == 422
     response = client.post(path, headers=auth_headers, json=registration)
     assert response.status_code == 202, response.text
     user = response.json()["user"]
@@ -299,8 +293,6 @@ def test_public_signup_without_email_preserves_password_login(client, auth_heade
             record = await session.get(User, user["id"])
             assert record.email_verified_at is None
             assert record.email_normalized.endswith("@registration.invalid")
-            consents = await session.scalars(select(Consent).where(Consent.user_id == user["id"]))
-            assert {consent.document_version for consent in consents} == {"demo-draft"}
 
     client.portal.call(inspect)
     auth_headers["X-CSRF-Token"] = client.cookies["csrf"]
@@ -311,37 +303,3 @@ def test_public_signup_without_email_preserves_password_login(client, auth_heade
         "identifier": registration["username"], "password": registration["password"],
     })
     assert login.json() == {"status": "authenticated", "user": user}
-
-@pytest.mark.parametrize("kind", ["privacy_policy", "terms", "pd_processing"])
-def test_registration_needs_published_documents(client, auth_headers, registration, registration_documents, kind):
-    (registration_documents / kind / "_" / "v0.1" / "ru.md").unlink()
-    response = client.post("/api/v1/auth/register", headers=auth_headers, json=registration)
-    assert response.status_code == 409
-    assert response.json()["error"]["code"] == "CONSENT_VERSION_OUTDATED"
-    assert not client.app.state.mail_sender.sent
-
-
-def test_ai_consent_uses_only_published_configured_version(client, auth_headers, registration, registration_documents):
-    settings = client.app.state.settings
-    settings.auth_ai_provider_document_version = "v0.1"
-    path = "/api/v1/auth/register"
-    payload = {**registration, "ai_provider_consent": True, "ai_provider_document_version": "v0.1"}
-    assert client.post(path, headers=auth_headers, json=payload).status_code == 409
-    folder = registration_documents / "ai_provider_processing" / "_" / "v0.1"
-    folder.mkdir(parents=True)
-    (folder / "ru.md").write_text("Synthetic registration fixture.", encoding="utf-8")
-    metadata = folder / "metadata.json"
-    metadata.write_text('{"effective_at":"2999-01-01T00:00:00Z"}', encoding="utf-8")
-    assert client.post(path, headers=auth_headers, json=payload).status_code == 409
-    metadata.write_text('{"effective_at":"2020-01-01T00:00:00Z"}', encoding="utf-8")
-    outdated = {**payload, "ai_provider_document_version": "v0.2"}
-    assert client.post(path, headers=auth_headers, json=outdated).status_code == 409
-    assert client.post(path, headers=auth_headers, json=payload).status_code == 202
-
-    async def inspect():
-        async with client.app.state.sessionmaker() as session:
-            return (await session.scalars(select(Consent).where(
-                Consent.consent_type == "ai_provider_processing",
-            ))).one()
-
-    assert client.portal.call(inspect).document_version == settings.auth_ai_provider_document_version

@@ -6,13 +6,12 @@ import { useRouter } from '../../router/useRouter'
 import { AuthPageLayout } from './AuthPageLayout'
 import { getLegalDocument, type LegalDocument, type LegalDocumentType } from './legalDocuments'
 
-// Read-only originals from DOC-11-04-001. Never pass drafts to the consent flow.
+// Read-only originals from DOC-11-04-001.
 import terms from './drafts/terms.md?raw'
 import privacy_policy from './drafts/privacy_policy.md?raw'
-import pd_processing from './drafts/pd_processing.md?raw'
-import ai_provider_processing from './drafts/ai_provider_processing.md?raw'
 
-const drafts = { terms, privacy_policy, pd_processing, ai_provider_processing }
+
+const drafts = { terms, privacy_policy }
 
 type DocumentState = {
   key: string
@@ -22,8 +21,6 @@ type DocumentState = {
 
 const titleKeys: Record<LegalDocumentType, string> = {
   privacy_policy: 'auth.legal.privacy',
-  pd_processing: 'auth.legal.processing',
-  ai_provider_processing: 'auth.legal.aiProcessing',
   terms: 'auth.legal.terms',
 }
 
@@ -37,10 +34,7 @@ export default function LegalDocumentPage({ kind }: { kind: 'privacy_policy' | '
   const { locale, t } = useI18n()
   const { location } = useRouter()
   const query = new URLSearchParams(location.search)
-  const requestedType = query.get('document')
-  const documentType = kind === 'privacy_policy'
-    && (requestedType === 'pd_processing' || requestedType === 'ai_provider_processing')
-    ? requestedType : kind
+  const documentType = kind
   const version = query.get('version') || undefined
   const key = [documentType, locale, version].join(':')
   const [state, setState] = useState<DocumentState>()

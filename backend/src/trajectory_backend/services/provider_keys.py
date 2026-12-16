@@ -14,7 +14,6 @@ from ..db import insert_with_conflict_handling
 from ..errors import ApiError
 from ..models import utcnow
 from ..provider_key_models import PROVIDERS, ProviderDek, ProviderKey
-from . import consents
 
 
 class ProviderKeyError(ApiError):
@@ -58,33 +57,11 @@ def validate_api_key(api_key: str) -> str:
     return cleaned
 
 
-async def _consent_check(session: AsyncSession, settings: Settings, user_id: str, provider: str) -> None:
-    ai_version = settings.auth_ai_provider_document_version
-    if not await consents.has_active_consent(session, user_id, "ai_provider_processing", ai_version):
-        history = await consents.consent_history(session, user_id)
-        outdated = any(row.consent_type == "ai_provider_processing" and row.withdrawn_at is None for row in history)
-        if outdated and ai_version:
-            raise ApiError(409, "CONSENT_VERSION_OUTDATED", "privacy.consent_version_outdated")
-        raise ApiError(403, "AI_PROVIDER_CONSENT_REQUIRED", "privacy.ai_provider_required")
-    if provider in {"openrouter", "claude"}:
-        version = settings.privacy_cross_border_versions.get(provider)
-        if not await consents.has_active_consent(session, user_id, "cross_border_transfer", version, provider):
-            history = await consents.consent_history(session, user_id)
-            outdated = any(
-                row.consent_type == "cross_border_transfer" and row.scope == provider and row.withdrawn_at is None
-                for row in history
-            )
-            if outdated and version:
-                raise ApiError(409, "CONSENT_VERSION_OUTDATED", "privacy.consent_version_outdated")
-            raise ApiError(422, "CROSS_BORDER_CONSENT_REQUIRED", "privacy.cross_border_required")
-
-
 async def save_key(
     session: AsyncSession, settings: Settings, user_id: str, provider: str, api_key: str,
 ) -> ProviderKey:
     provider = validate_provider(provider)
     plaintext = validate_api_key(api_key)
-    await _consent_check(session, settings, user_id, provider)
     kek = _kek(settings)
     version = settings.llm_key_kek_version
     dek = os.urandom(32)
@@ -240,7 +217,6 @@ async def provider_for_user(
     session: AsyncSession, settings: Settings, user_id: str, provider: str, *, transport=None,
 ):
     provider = validate_provider(provider)
-    await _consent_check(session, settings, user_id, provider)
     plaintext = await load_plaintext(session, settings, user_id, provider)
     if plaintext is None:
         raise ApiError(422, "LLM_KEY_REQUIRED", "llm.key_required")

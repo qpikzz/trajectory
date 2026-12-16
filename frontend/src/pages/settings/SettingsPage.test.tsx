@@ -202,33 +202,10 @@ describe('settings', () => {
     expect(removed).toBe(true)
   })
 
-  it('offers opt-in only for an available provider document and revokes an AI consent', async () => {
-    const writes: unknown[] = []
-    const requests = setup('/settings/privacy', (path, method, body) => {
-      if (method !== 'GET') {
-        writes.push([path, method, body])
-        return Response.json({})
-      }
-      if (path === '/privacy/consents') return Response.json({ consents: [{
-        consent_type: 'ai_provider_processing', consent_id: 'consent', is_current: true,
-        revocable: true, document_version: 'v0.1', accepted_at: '2025-01-01T00:00:00Z',
-      }] })
-      if (path.includes('/documents/cross_border_transfer?locale=ru&scope=claude')) return Response.json({
-        document_type: 'cross_border_transfer', locale: 'ru', version: 'v0.2', content_markdown: '## Fixture',
-      })
-    })
-    await screen.findByRole('button', { name: 'Прочитать документ' })
-    click('Прочитать документ')
-    expect(screen.getByRole('button', { name: 'Принять' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('checkbox'))
-    click('Принять')
-    await waitFor(() => expect(writes).toContainEqual(['/privacy/consents', 'POST', {
-      consent_type: 'cross_border_transfer', scope: 'claude', document_version: 'v0.2', accepted: true,
-    }]))
-    fireEvent.click(await screen.findByRole('button', { name: 'Отозвать согласие' }))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Отозвать согласие' }))
-    await waitFor(() => expect(requests).toHaveBeenCalledWith('/api/v1/privacy/consents/ai_provider_processing',
-      expect.objectContaining({ method: 'DELETE' })))
+  it('shows read-only privacy and terms links', async () => {
+    setup('/settings/privacy', () => undefined)
+    expect(await screen.findByRole('link', { name: 'Политика конфиденциальности' })).toHaveAttribute('href', '/privacy')
+    expect(screen.getByRole('link', { name: 'Пользовательское соглашение' })).toHaveAttribute('href', '/terms')
   })
 
   it('blocks edits across routes while scheduled, then lets the user cancel', async () => {

@@ -131,19 +131,10 @@ class UsernameChangeResponse(BaseModel):
     username_next_change_at: str | None
 
 
-class ShareLinkRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-
-    confirm_visible_fields: bool = False
-    privacy_mode: Literal["link"] | None = None
-
-
 class ShareLinkResponse(BaseModel):
     share_url: str
     created_at: str
     visible_fields: list[str]
-    consent_id: str
-    consent_version: str
 
 
 class AchievementsResponse(BaseModel):

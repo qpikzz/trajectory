@@ -7,7 +7,6 @@ from sqlalchemy import select, update
 
 from trajectory_backend.auth_models import User
 from trajectory_backend.services import profile_achievements, profile_ownership
-from trajectory_backend.settings_models import ConsentDecision
 
 from .conftest import USER_A, USER_B
 
@@ -202,24 +201,13 @@ def test_showcase_only_earned_and_limited(client, auth_a, csrf_headers, monkeypa
     assert cleared.json()["showcase"] == []
 
 
-def test_share_link_consent_public_allowlist_and_revoke(client, auth_a, csrf_headers):
+def test_share_link_public_allowlist_and_revoke(client, auth_a, csrf_headers):
     missing = client.get("/api/v1/public/profiles/not-a-real-token-value")
     assert missing.status_code == 404
     assert missing.json()["error"]["code"] == "PUBLIC_PROFILE_NOT_FOUND"
 
-    refused = client.post(
-        "/api/v1/profile/me/share-link",
-        json={"confirm_visible_fields": False},
-        cookies=auth_a,
-        headers=csrf_headers,
-    )
-    assert refused.status_code == 422
-    assert refused.json()["error"]["code"] == "CONFIRMATION_REQUIRED"
-    assert client.get(PROFILE, cookies=auth_a).json()["privacy_mode"] == "private"
-
     created = client.post(
         "/api/v1/profile/me/share-link",
-        json={"confirm_visible_fields": True},
         cookies=auth_a,
         headers=csrf_headers,
     )
@@ -230,19 +218,7 @@ def test_share_link_consent_public_allowlist_and_revoke(client, auth_a, csrf_hea
         "avatar_id", "display_name", "username", "interests", "theme_id",
         "background_id", "frame_id", "showcase", "plan_badge",
     ]
-    assert body["consent_id"]
     assert client.get(PROFILE, cookies=auth_a).json()["share_url"] == body["share_url"]
-
-    async def consent_snapshot():
-        async with client.app.state.sessionmaker() as session:
-            return await session.scalar(
-                select(ConsentDecision.snapshot).where(
-                    ConsentDecision.event_id == body["consent_id"],
-                )
-            )
-
-    snapshot = client.portal.call(consent_snapshot)
-    assert snapshot == {"visible_fields": body["visible_fields"], "audience": "anyone_with_link"}
 
     token = body["share_url"].removeprefix("/p/")
     public = client.get(f"/api/v1/public/profiles/{token}")
@@ -261,7 +237,6 @@ def test_share_link_consent_public_allowlist_and_revoke(client, auth_a, csrf_hea
 
     reissued = client.post(
         "/api/v1/profile/me/share-link",
-        json={"confirm_visible_fields": True},
         cookies=auth_a,
         headers=csrf_headers,
     )
@@ -277,30 +252,6 @@ def test_share_link_consent_public_allowlist_and_revoke(client, auth_a, csrf_hea
     assert after["privacy_mode"] == "private"
     assert after["share_url"] is None
     assert client.get(f"/api/v1/public/profiles/{new_token}").status_code == 404
-
-
-def test_privacy_withdrawal_revokes_share_link(client, auth_a, csrf_headers):
-    created = client.post(
-        "/api/v1/profile/me/share-link",
-        json={"confirm_visible_fields": True},
-        cookies=auth_a,
-        headers=csrf_headers,
-    )
-    assert created.status_code == 200
-    token = created.json()["share_url"].removeprefix("/p/")
-    assert client.get(f"/api/v1/public/profiles/{token}").status_code == 200
-
-    withdrawn = client.delete(
-        "/api/v1/privacy/consents/public_profile_sharing",
-        cookies=auth_a,
-        headers=csrf_headers,
-    )
-    assert withdrawn.status_code == 200
-    assert withdrawn.json()["consent_type"] == "public_profile_sharing"
-    after = client.get(PROFILE, cookies=auth_a).json()
-    assert after["privacy_mode"] == "private"
-    assert after["share_url"] is None
-    assert client.get(f"/api/v1/public/profiles/{token}").status_code == 404
 
 
 def test_username_cooldown_reservation_and_uniqueness(client, auth_a, auth_b, csrf_headers):

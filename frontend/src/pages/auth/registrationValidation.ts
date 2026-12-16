@@ -4,9 +4,6 @@ export interface AccountValues {
   display_name: string
   password: string
   password_confirm: string
-  pd_consent: boolean
-  terms_accepted: boolean
-  ai_provider_consent: boolean
   honeypot: string
 }
 
@@ -18,9 +15,6 @@ export const initialAccountValues: AccountValues = {
   display_name: '',
   password: '',
   password_confirm: '',
-  pd_consent: false,
-  terms_accepted: false,
-  ai_provider_consent: false,
   honeypot: '',
 }
 
@@ -117,10 +111,10 @@ function emailError(value: string): string | undefined {
   return undefined
 }
 
-export function validateAccount(values: AccountValues, requireConsents: boolean): RegistrationErrors {
+export function validateAccount(values: AccountValues, requireEmail: boolean): RegistrationErrors {
   const errors: RegistrationErrors = {}
   const email = emailError(values.email)
-  if (email) errors.email = email
+  if (requireEmail && email) errors.email = email
   const username = usernameError(values.username)
   if (username) errors.username = username
 
@@ -143,7 +137,5 @@ export function validateAccount(values: AccountValues, requireConsents: boolean)
   }
 
   if (values.password !== values.password_confirm) errors.password_confirm = 'auth.error.password_mismatch'
-  if (requireConsents && !values.pd_consent) errors.pd_consent = 'auth.error.consent_required'
-  if (requireConsents && !values.terms_accepted) errors.terms_accepted = 'auth.error.terms_required'
   return errors
 }

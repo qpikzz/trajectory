@@ -56,16 +56,6 @@ async function reachAccountStep() {
   await screen.findByRole('heading', { name: 'Создайте аккаунт' })
 }
 
-function legalReply(url: string) {
-  if (!url.startsWith('/api/v1/privacy/documents/')) return undefined
-  const documentType = url.split('/').at(-1)?.split('?')[0]
-  if (documentType === 'ai_provider_processing') return apiError('DOCUMENT_VERSION_NOT_FOUND', 404)
-  return Response.json({
-    document_type: documentType, locale: 'ru', version: 'v0.1',
-    content_markdown: '## Опубликованный тестовый документ',
-  })
-}
-
 afterEach(() => {
   clearCsrfToken()
   vi.unstubAllGlobals()
@@ -146,29 +136,6 @@ describe('public authentication routes', () => {
     expect(screen.queryByLabelText(/^Электронная почта/)).not.toBeInTheDocument()
   })
 
-  it('keeps acceptance and submission disabled while the required documents are unavailable', async () => {
-    setup('/register', (url) => {
-      if (url.endsWith('/age-check')) return Response.json({ eligible: true, age_token: 'age-fixture' })
-    })
-    await reachAccountStep()
-    expect(await screen.findByText(/Обязательные документы недоступны/)).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: /Согласен на обработку персональных данных/ })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Зарегистрироваться' })).toBeDisabled()
-  })
-
-  it('does not accept available consents in place of an unpublished privacy policy', async () => {
-    setup('/register', (url) => {
-      if (url.endsWith('/age-check')) return Response.json({ eligible: true, age_token: 'age-fixture' })
-      if (url.includes('/documents/privacy_policy')) return apiError('DOCUMENT_VERSION_NOT_FOUND', 404)
-      return legalReply(url)
-    })
-    await reachAccountStep()
-    expect(await screen.findByText(/Обязательные документы недоступны/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Политика конфиденциальности/ })).toHaveAttribute('href', '/privacy')
-    expect(screen.getByRole('button', { name: 'Зарегистрироваться' })).toBeDisabled()
-    for (const control of screen.getAllByRole('checkbox')) expect(control).toBeDisabled()
-  })
-
   it('allows local test registration and signs the user in automatically', async () => {
     const fetchMock = setup('/register', (url) => {
       if (url.endsWith('/age-check')) {
@@ -193,15 +160,10 @@ describe('public authentication routes', () => {
     const sent = fetchMock.mock.calls.find(([url]) => url.endsWith('/register'))?.[1]
     expect(JSON.parse(sent?.body as string)).toMatchObject({
       test_registration: true,
-      pd_consent: false,
-      terms_accepted: false,
-      pd_document_version: null,
-      terms_document_version: null,
-      ai_provider_consent: false,
     })
   })
 
-  it('keeps the password controls independent and submits versioned consents into pending state', async () => {
+  it('keeps the password controls independent and registers without loading legal documents', async () => {
     const fetchMock = setup('/register', (url) => {
       if (url.endsWith('/age-check')) return Response.json({ eligible: true, age_token: 'age-fixture' })
       if (url.endsWith('/register')) {
@@ -211,7 +173,6 @@ describe('public authentication routes', () => {
           expires_in: 600,
         }, { status: 202 })
       }
-      return legalReply(url)
     })
     await reachAccountStep()
     fill('Электронная почта', 'fixture@example.ru')
@@ -232,19 +193,13 @@ describe('public authentication routes', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
       '/api/v1/auth/username-availability?username=fresh_student', expect.anything(),
     ))
-    expect(screen.getByRole('checkbox', { name: /ИИ-провайдером/ })).toBeDisabled()
-    expect(screen.getByRole('link', { name: /Политика конфиденциальности · Версия/ })).toHaveAttribute('href', '/privacy?version=v0.1')
-    fireEvent.click(screen.getByRole('checkbox', { name: /Согласен на обработку персональных данных/ }))
-    fireEvent.click(screen.getByRole('checkbox', { name: /Принимаю пользовательское соглашение/ }))
     submit('Зарегистрироваться')
 
     await screen.findByRole('heading', { name: 'Проверьте почту' })
     expect(window.location.pathname).toBe('/register/verify')
     const sent = fetchMock.mock.calls.find(([url]) => url.endsWith('/register'))?.[1]
     expect(JSON.parse(sent?.body as string)).toMatchObject({
-      age_token: 'age-fixture', username: 'fresh_student', password: secret, password_confirm: secret,
-      pd_document_version: 'v0.1', terms_document_version: 'v0.1', pd_consent: true, terms_accepted: true,
-      ai_provider_consent: false, ai_provider_document_version: null, honeypot: '',
+      age_token: 'age-fixture', username: 'fresh_student', password: secret, password_confirm: secret, honeypot: '',
     })
     expect(Object.values(window.localStorage)).not.toContain(secret)
     expect(Object.values(window.sessionStorage)).not.toContain('age-fixture')
@@ -253,8 +208,6 @@ describe('public authentication routes', () => {
   it.each([
     ['/terms', 'Как начать'],
     ['/privacy', 'Кто получает доступ'],
-    ['/privacy?document=pd_processing', 'Персонализация учебного пространства'],
-    ['/privacy?document=ai_provider_processing', 'Ответы учебного наставника'],
   ])('shows the original as a read-only draft on %s when unpublished', async (path, title) => {
     await import('./LegalDocumentPage')
     setup(path)

@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from trajectory_backend.auth_models import Consent, User
+from trajectory_backend.auth_models import User
 from trajectory_backend.errors import ApiError
 from trajectory_backend.llm_gateway import LLMGateway, LLMText, MockLLMProvider, ModelRegistry
 from trajectory_backend.llm_gateway.errors import LLMProviderUnavailableError
@@ -21,15 +21,11 @@ USAGE_URL = "/api/v1/llm/usage"
 
 async def configure(client, *, plan="free"):
     state = client.app.state
-    state.settings.auth_ai_provider_document_version = "test-version"
     state.settings.llm_model_free = "test-lite:free"
     state.settings.llm_model_plus = "test-plus:free"
     async with state.sessionmaker.begin() as session:
         user = await session.get(User, USER_A)
         user.plan = plan
-        session.add(Consent(
-            user_id=USER_A, consent_type="ai_provider_processing", document_version="test-version",
-        ))
 
 
 def test_usage_is_private_and_reports_local_calendar(client, auth_a, auth_b, monkeypatch):
@@ -142,10 +138,6 @@ def test_month_limit_and_provider_failure(client, auth_a, auth_b):
         state = client.app.state
         provider = MockLLMProvider([LLMProviderUnavailableError(), "test"])
         gateway = LLMGateway(provider, ModelRegistry(state.settings), state.token_usage)
-        with pytest.raises(ApiError, match="AI_PROVIDER_CONSENT_REQUIRED"):
-            await gateway.complete("a", "b", "test", 30, user_id=USER_B)
-        assert provider.remaining == 2
-
         with pytest.raises(LLMProviderUnavailableError):
             await gateway.complete("a", "b", "test", 30, user_id=USER_A)
         assert (await state.token_usage.summary(USER_A)).tokens_used == 0

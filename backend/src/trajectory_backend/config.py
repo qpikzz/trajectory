@@ -1,27 +1,15 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from datetime import time
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import Field, PositiveFloat, PositiveInt, SecretStr, field_validator
-from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from pydantic import Field, PositiveFloat, PositiveInt, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-
-    @field_validator("privacy_cross_border_versions", mode="before")
-    @classmethod
-    def parse_cross_border_versions(cls, value):
-        if value is None:
-            return {}
-        if isinstance(value, str):
-            if not value.strip():
-                return {}
-            return json.loads(value)
-        return value
 
     app_env: str = "dev"
     database_url: str = "sqlite+aiosqlite:///./trajectory.db"
@@ -50,12 +38,7 @@ class Settings(BaseSettings):
     rate_code_verify: PositiveInt = 20
     privacy_documents_dir: Path = Path("legal-documents")
     privacy_policy_document_version: str = "v0.1"
-    privacy_public_profile_document_version: str | None = None
-    privacy_cross_border_versions: Annotated[
-        dict[Literal["openrouter", "claude"], str], NoDecode
-    ] = Field(default_factory=dict)
     rate_privacy_read: PositiveInt = 60
-    rate_privacy_write: PositiveInt = 10
     rate_account_delete: PositiveInt = 3
     rate_deletion_cancel: PositiveInt = 5
     rate_deletion_cancel_token: PositiveInt = 3
@@ -81,9 +64,7 @@ class Settings(BaseSettings):
     rate_password_forgot: PositiveInt = 5
     rate_password_forgot_email: PositiveInt = 3
     auth_pending_ttl_hours: PositiveInt = 24
-    auth_pd_document_version: str = "v0.1"
     auth_terms_document_version: str = "v0.1"
-    auth_ai_provider_document_version: str | None = None
     auth_reserved_usernames: frozenset[str] = frozenset()
     auth_blocked_name_words: tuple[str, ...] = (
         "fuck", "shit", "bitch", "бляд", "пизд", "хуй", "ебан",

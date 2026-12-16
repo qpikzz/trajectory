@@ -15,7 +15,6 @@ from ..db import set_database_owner
 from ..errors import ApiError, not_found
 from ..models import new_id, utcnow
 from ..services.billing import plan_config
-from ..services.consents import has_active_consent
 from ..usage_models import Usage, UsagePreference
 
 
@@ -102,12 +101,6 @@ class TokenUsage:
             if user is None:
                 raise not_found()
             await set_database_owner(session, user_id)
-            await self._require_consent(session, user_id)
-            scope = provider.lower()
-            if scope in {"openrouter", "claude"} and not await has_active_consent(
-                session, user_id, "cross_border_transfer", self.settings.privacy_cross_border_versions.get(scope), scope,
-            ):
-                raise ApiError(403, "CROSS_BORDER_CONSENT_REQUIRED", "privacy.cross_border_required")
             now = utcnow()
             if purpose == "indexing":
                 await self._require_indexing_budget(session, user, now, tokens)
@@ -168,11 +161,6 @@ class TokenUsage:
                 fields={"reset_at": reset.isoformat()},
                 headers={"Retry-After": str(max(1, math.ceil((reset - now).total_seconds())))},
             )
-
-    async def _require_consent(self, session: AsyncSession, user_id: str) -> None:
-        version = self.settings.auth_ai_provider_document_version
-        if not await has_active_consent(session, user_id, "ai_provider_processing", version):
-            raise ApiError(403, "AI_PROVIDER_CONSENT_REQUIRED", "privacy.ai_provider_required")
 
     async def settle(
         self, user_id: str, request_id: str, tokens_in: int, tokens_out: int,

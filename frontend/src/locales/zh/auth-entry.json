@@ -30,10 +30,7 @@
         "username": "用户名",
         "display_name": "显示名称",
         "password": "密码",
-        "password_confirm": "确认密码",
-        "pd_consent": "我同意处理个人数据",
-        "terms_accepted": "我接受用户协议",
-        "ai_provider_consent": "我同意由人工智能服务提供方处理数据"
+        "password_confirm": "确认密码"
       },
       "username": {
         "hint": "请使用 3–20 个拉丁字母、数字或下划线，并以字母开头。",
@@ -54,8 +51,7 @@
       "back": "返回",
       "submit": "注册",
       "haveAccount": "已有账户？",
-      "signIn": "登录",
-      "documentsUnavailable": "必需文件暂不可用，注册暂时关闭。"
+      "signIn": "登录"
     },
     "code": {
       "label": "邮件中的验证码",
@@ -89,8 +85,6 @@
       "draft": "仅供审阅的草案，尚未生效。",
       "privacy": "隐私政策",
       "terms": "用户协议",
-      "processing": "个人数据处理同意书",
-      "aiProcessing": "人工智能服务提供方数据处理同意书",
       "unavailable": "此语言的文件尚未发布。",
       "version": "版本 {version}"
     },
@@ -109,9 +103,6 @@
       "password_length": "请输入 10–128 个字符的密码",
       "password_weak": "请选择更安全的密码",
       "password_mismatch": "两次输入的密码不一致",
-      "consent_required": "需要同意处理个人数据",
-      "terms_required": "请接受用户协议以继续",
-      "consent_version_outdated": "文件已更新，请重新阅读并确认同意",
       "invalid_credentials": "用户名、电子邮箱或密码不正确",
       "login_locked": "尝试次数过多，请稍后再试",
       "rate_limited": "请求次数过多，请稍后再试",

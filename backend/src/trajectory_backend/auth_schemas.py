@@ -17,12 +17,6 @@ class RegisterRequest(AuthRequest):
     password: str = Field(max_length=128, repr=False)
     password_confirm: str = Field(max_length=128, repr=False)
     test_registration: bool = False
-    pd_consent: bool = False
-    terms_accepted: bool = False
-    pd_document_version: str | None = Field(default=None, max_length=32)
-    terms_document_version: str | None = Field(default=None, max_length=32)
-    ai_provider_consent: bool = False
-    ai_provider_document_version: str | None = Field(default=None, max_length=32)
     honeypot: str = Field(default="", max_length=256, repr=False)
 
 

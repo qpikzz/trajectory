@@ -1,7 +1,7 @@
 import type { Locale } from '../../i18n/catalog'
 import { ApiError, apiRequest, readJson } from '../../lib/api'
 
-export type LegalDocumentType = 'privacy_policy' | 'pd_processing' | 'ai_provider_processing' | 'terms'
+export type LegalDocumentType = 'privacy_policy' | 'terms'
 
 export interface LegalDocument {
   document_type: LegalDocumentType
@@ -35,11 +35,4 @@ export async function getLegalDocument(
     if (error instanceof ApiError && error.status === 404) return null
     throw error
   }
-}
-
-export function legalDocumentPath(kind: LegalDocumentType, version?: string) {
-  const query = new URLSearchParams()
-  if (kind === 'pd_processing' || kind === 'ai_provider_processing') query.set('document', kind)
-  if (version) query.set('version', version)
-  return (kind === 'terms' ? '/terms' : '/privacy') + (query.size ? '?' + query : '')
 }
