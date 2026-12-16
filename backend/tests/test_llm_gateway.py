@@ -22,7 +22,7 @@ from trajectory_backend.llm_gateway import (
     SecretScrubber,
 )
 
-API_KEY = "sk-or-v1-example-key-value"
+API_KEY = "example-openrouter-key-value"
 FREE_MODEL = "vendor/free-model:free"
 
 
