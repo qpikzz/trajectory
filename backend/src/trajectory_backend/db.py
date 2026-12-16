@@ -76,6 +76,7 @@ async def init_models(engine: AsyncEngine) -> None:
     if engine.dialect.name == "postgresql":
         return
 
+    from . import achievement_models  # noqa: F401
     from . import auth_models  # noqa: F401
     from . import agent_models  # noqa: F401
     from . import billing_models  # noqa: F401
@@ -96,6 +97,7 @@ async def init_models(engine: AsyncEngine) -> None:
     from . import stats_models  # noqa: F401
     from . import storage_models  # noqa: F401
     from . import usage_models  # noqa: F401
+    from . import wallet_models  # noqa: F401
     from . import weekly_plan_model  # noqa: F401
 
     async with engine.begin() as connection:

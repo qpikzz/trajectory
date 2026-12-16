@@ -304,6 +304,43 @@ class Settings(BaseSettings):
     stats_cache_ttl: PositiveInt = 300
     stats_page_size: int = Field(default=50, ge=1, le=100)
 
+    rate_achievement_read: PositiveInt = 60
+    rate_achievement_write: PositiveInt = 30
+    achievement_catalog_version: str = "v1"
+    achievement_page_size: int = Field(default=50, ge=1, le=100)
+    achievement_coin_reward_course_defined: int = Field(default=20, ge=0)
+    achievement_coin_reward_first_topic_mastered: int = Field(default=50, ge=0)
+    achievement_coin_reward_steady_rhythm: int = Field(default=40, ge=0)
+    achievement_coin_reward_no_debts: int = Field(default=40, ge=0)
+    achievement_coin_reward_balance: int = Field(default=40, ge=0)
+    achievement_xp_reward_task: PositiveInt = 10
+    achievement_xp_reward_attempt: PositiveInt = 15
+    achievement_xp_reward_topic_mastered: PositiveInt = 25
+    achievement_level_thresholds: tuple[int, ...] = (0, 100, 250, 500, 1000)
+    achievement_status_keys: tuple[str, ...] = (
+        "achievements.status.starter",
+        "achievements.status.learner",
+        "achievements.status.practitioner",
+        "achievements.status.expert",
+        "achievements.status.master",
+    )
+    achievement_streak_days: int = Field(default=7, ge=1)
+    achievement_weekly_completion_min: float = Field(default=0.8, ge=0, le=1)
+    achievement_no_debts_min_tasks: int = Field(default=3, ge=1)
+
+    rate_wallet_read: PositiveInt = 60
+    rate_wallet_write: PositiveInt = 30
+    wallet_page_size: int = Field(default=50, ge=1, le=100)
+    wallet_coin_amount_max: int = Field(default=100_000, ge=1)
+    wallet_idempotency_key_max_chars: int = Field(default=128, ge=1, le=255)
+    shop_catalog_page_size: int = Field(default=50, ge=1, le=100)
+    shop_catalog_version: str = "v1"
+    shop_item_price_mint: int = Field(default=60, ge=0)
+    shop_item_price_ocean: int = Field(default=80, ge=0)
+    shop_item_price_forest: int = Field(default=100, ge=0)
+    shop_item_price_sunset: int = Field(default=120, ge=0)
+    wallet_reconciliation_interval: PositiveInt = 300
+
     storage_document_root: Path = Path("storage-documents")
     storage_max_file_bytes: PositiveInt = 25 * 1024 * 1024
     storage_quota_free: PositiveInt = 100 * 1024 * 1024

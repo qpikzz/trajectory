@@ -83,6 +83,13 @@ Purchase: `requested → committed`; отказ до commit не изменяе�
 - Изменения баланса и ledger выполняются транзакционно; ledger не удаляется при покупке/отзыве права.
 - LLM не используется. User-facing keys `wallet.*`, `shop.*`, `common.*`, локали `ru`, `en`, `zh`.
 
+## Реализация (BE-13-12-002)
+
+- Каталог магазина строится из существующих профильных ассетов (`PROFILE_THEMES`, `PROFILE_BACKGROUNDS`, `PROFILE_FRAMES`) через `shop_item.profile_asset_id`; новые ассеты не вводятся. `id` предмета — детерминированный UUID от id ассета.
+- Coin-priced — темы без плана (`theme_mint/ocean/forest/sunset`, цены `SHOP_ITEM_PRICE_*`); plan-exclusive — ассеты с `required_plan`; default-ассеты бесплатные (`coin_price=0`).
+- `admin_adjust` — сервисная admin-операция `services.wallet.admin_adjust` с `wallet_admin_audit`; HTTP-маршрут добавит admin-модуль (`BE-14-14-003`).
+- `debit` использует условный `UPDATE ... WHERE balance_cache >= amount`; на PostgreSQL дополнительно `SELECT ... FOR UPDATE`.
+
 ## Зависимости
 
 - `achievements`: атомарное `credit_once(user_id, source_type, source_id, amount)`.

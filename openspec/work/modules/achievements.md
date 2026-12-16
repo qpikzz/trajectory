@@ -89,6 +89,12 @@ Catalog: `active|inactive`. Award: `earned → revoked` только admin; evid
 - События обрабатываются идемпотентно; вычисление уровня детерминированное, LLM не используется.
 - User-facing strings — `achievements.*`, `profile.*`, `common.*` i18n `ru`, `en`, `zh`.
 
+## Реализация (BE-13-12-002)
+
+- Evaluator запускается лениво на `GET /api/v1/achievements/me` и `/me/progress`, идемпотентно; XP начисляется за confirmed `plan_task`, завершённые `check_attempt` (не-used как evidence плана) и `topic_mastered`.
+- `no_debts` в текущей реализации — все учебные задачи плана текущей локальной ISO-недели подтверждены (минимум `ACHIEVEMENT_NO_DEBTS_MIN_TASKS`); отдельной привязки deadline к `plan_task` нет.
+- `revoke` — сервисная admin-операция `services.achievements.revoke` с записью в `achievement_revoke_audit`; HTTP-маршрут добавит admin-модуль (`BE-14-14-003`).
+
 ## Зависимости
 
 - `knowledge-check`: mastery/evidence `topic_mastered`.
