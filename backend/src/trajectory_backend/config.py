@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     privacy_documents_dir: Path = Path("legal-documents")
     privacy_policy_document_version: str = "v0.1"
     rate_privacy_read: PositiveInt = 60
+    rate_privacy_write: PositiveInt = 10
     rate_account_delete: PositiveInt = 3
     rate_deletion_cancel: PositiveInt = 5
     rate_deletion_cancel_token: PositiveInt = 3
