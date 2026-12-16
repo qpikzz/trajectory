@@ -37,7 +37,7 @@ GRADING_TASK = (
 
 
 def scrubber_for(request: Request) -> SecretScrubber:
-    return SecretScrubber((request.app.state.settings.gigachat_credentials.get_secret_value(),))
+    return SecretScrubber((request.app.state.settings.openrouter_api_key.get_secret_value(),))
 
 
 def knowledge_error(code: str, status: int = 409) -> ApiError:

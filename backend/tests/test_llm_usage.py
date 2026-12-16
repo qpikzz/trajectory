@@ -22,8 +22,8 @@ USAGE_URL = "/api/v1/llm/usage"
 async def configure(client, *, plan="free"):
     state = client.app.state
     state.settings.auth_ai_provider_document_version = "test-version"
-    state.settings.llm_model_free = "test-lite"
-    state.settings.llm_model_plus = "test-plus"
+    state.settings.llm_model_free = "test-lite:free"
+    state.settings.llm_model_plus = "test-plus:free"
     async with state.sessionmaker.begin() as session:
         user = await session.get(User, USER_A)
         user.plan = plan
@@ -127,7 +127,7 @@ def test_atomic_reservations_fail_closed_and_reconcile(client, auth_a):
         finally:
             finish.set()
             await pending
-        assert provider.calls[0].model == "test-plus"
+        assert provider.calls[0].model == "test-plus:free"
         assert len(provider.calls) == 1
         assert (await state.token_usage.summary(USER_A)).tokens_used == 15
         async with state.sessionmaker.begin() as session:

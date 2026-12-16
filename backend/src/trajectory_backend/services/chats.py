@@ -372,7 +372,7 @@ async def send_message(
     except (TimeoutError, ValidationError):
         raise ApiError(502, "LLM_PROVIDER_UNAVAILABLE", "llm.provider_unavailable") from None
 
-    scrubber = SecretScrubber((settings.gigachat_credentials.get_secret_value(),))
+    scrubber = SecretScrubber((settings.openrouter_api_key.get_secret_value(),))
     reply_content = reply.content
     if not screen_output(reply_content, scrubber):
         log_event("refusal", "output", category="private_content")

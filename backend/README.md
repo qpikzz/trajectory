@@ -84,11 +84,11 @@ uv run pytest -q
 | `ONBOARDING_STUDY_COMMENT_MAX`, `ONBOARDING_EXTRA_INFO_MAX` | Комментарий и доп. информация | 300 / 1000 |
 | `ONBOARDING_RESTART_HOURS` | Пауза между перепрохождениями | 24 |
 | `RATE_ONBOARDING_SAVE` | Сохранений шага в минуту на пользователя | 60 |
-| `LLM_MODEL_FREE`, `LLM_MODEL_PLUS`, `LLM_MODEL_PRO` | Имена моделей GigaChat для планов; пусто до заполнения человеком | пусто |
-| `GIGACHAT_FREE_MODEL_SET` | Бесплатный набор моделей в порядке от самой дешёвой | пусто |
-| `GIGACHAT_CREDENTIALS` | Значение Basic-заголовка OAuth GigaChat | пусто |
-| `GIGACHAT_SCOPE`, `GIGACHAT_AUTH_URL`, `GIGACHAT_API_URL` | OAuth scope и фиксированные адреса GigaChat | `GIGACHAT_API_PERS`, официальные URL |
-| `GIGACHAT_TIMEOUT_SECONDS`, `GIGACHAT_CA_BUNDLE` | Таймаут запросов и путь к PEM-цепочке GigaChat | 30 / системные CA |
+| `LLM_MODEL_FREE`, `LLM_MODEL_PLUS`, `LLM_MODEL_PRO` | ID моделей OpenRouter для планов; обязательны только бесплатные с суффиксом `:free` | пусто |
+| `LLM_EMBEDDING_MODEL` | Имя локальной модели эмбеддингов для RAG (OpenRouter не предоставляет embeddings) | `local-lexical` |
+| `OPENROUTER_API_KEY` | API-ключ OpenRouter; только из окружения | пусто |
+| `OPENROUTER_TIMEOUT_SECONDS` | Таймаут запросов к OpenRouter | 30 |
+| `PRIVACY_CROSS_BORDER_VERSIONS` | JSON-объект версий согласий трансграничной передачи, например `{"openrouter":"v0.1"}` | пусто |
 | `APP_DEFAULT_LOCALE` | Язык писем по умолчанию (`ru`, `en`, `zh`) | `ru` |
 | `MAIL_PROVIDER` | Провайдер почты: `mailpit` (dev) или `smtp` (prod) | `mailpit` |
 | `MAIL_SMTP_HOST`, `MAIL_SMTP_PORT` | Адрес SMTP; в Compose для Mailpit — `mailpit`, 1025 | `localhost`, 587 |
@@ -173,11 +173,14 @@ DNS-чек-лист — в `openspec/work/ops/mail.md`.
   `student_profile` с `source=fallback`.
 - Свободные тексты нормализуются NFKC, очищаются от управляющих и
   zero-width/bidi символов, проверяются по лимитам и фильтру инъекций.
-- LLM-адаптер GigaChat (`BE-06-08-001`) реализует `complete` и
+- LLM-адаптер OpenRouter (`BE-06-08-001`) реализует `complete` и
   `structured_complete` с одной повторной генерацией при невалидной
-  Pydantic-схеме, реестр моделей по плану, OAuth-токен по окружению,
-  таймауты и нормализацию ошибок. Для тестов есть `MockLLMProvider`;
-  `SecretScrubber` удаляет токены, ключи и пароли из ошибок и логов.
+  Pydantic-схеме, реестр моделей по плану, Bearer-ключ из окружения,
+  таймауты и нормализацию ошибок. Принимаются только бесплатные модели
+  с суффиксом `:free`; платные модели отклоняются до сетевого запроса.
+  Для тестов есть `MockLLMProvider`; `SecretScrubber` удаляет ключи и
+  пароли из ошибок и логов. RAG использует локальные детерминированные
+  эмбеддинги, поскольку OpenRouter не предоставляет embeddings API.
 - `MailSender` с провайдерами `mailpit`/`smtp`, пять шаблонов писем на
   `ru`/`en`/`zh` (текст и HTML без трекинговых пикселей), суточный счётчик
   `email_delivery_log`, порог предупреждения и приоритет `security` для кодов.
@@ -200,11 +203,12 @@ DNS-чек-лист — в `openspec/work/ops/mail.md`.
   остаётся `None`, а реальный вызов требует согласия `ai_provider_processing`
   и учёта usage из следующих блоков. Имена моделей и фактический состав
   бесплатного набора должен утвердить человек; до этого `LLM_MODEL_*` пусты.
-- Для GigaChat может понадобиться `GIGACHAT_CA_BUNDLE` с доверенной цепочкой;
-  TLS-проверка не отключается.
+- Бесплатные модели OpenRouter имеют внешние лимиты и могут исчезать из
+  каталога `:free`; при смене модели обновите `LLM_MODEL_*` в `.env`.
+  TLS-проверка не отключается, пользовательские URL провайдера не принимаются.
 - LLM-части анкеты (`BE-07-07-004`), `age_refusal`, `llm_cache` и
   `onboarding_clarification` в этот блок не входят: цель предлагается
-  вручную, уточнения и классификация через GigaChat будут добавлены позже.
+  вручную, уточнения и классификация через OpenRouter будут добавлены позже.
   До этого тип студента всегда получает `source=fallback`.
 - Новые пользователи остаются в `pending` до ввода кода из письма
   (`POST /auth/register/verify-email`, `BE-10-04-001`). Неподтверждённые аккаунты

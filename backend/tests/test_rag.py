@@ -125,7 +125,7 @@ async def test_gateway_embed_uses_mock_provider():
     from trajectory_backend.config import Settings
     from trajectory_backend.llm_gateway import LLMGateway, MockLLMProvider, ModelRegistry
 
-    settings = Settings(_env_file=None, gigachat_embedding_model="test-embedding")
+    settings = Settings(_env_file=None, llm_embedding_model="test-embedding")
     provider = MockLLMProvider()
     gateway = LLMGateway(provider, ModelRegistry(settings))
     vector = await gateway.embed("derivative of x squared")

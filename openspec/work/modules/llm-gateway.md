@@ -42,23 +42,23 @@ apply_penalty(user_id, factor, reason, expires_at) -> PenaltyResult
 
 | План | Роль модели | Значение конфигурации |
 |---|---|---|
-| `free` | самая дешёвая модель в бесплатном наборе API GigaChat | `LLM_MODEL_FREE` и `GIGACHAT_FREE_MODEL_SET` |
-| `plus` | модель среднего класса | `LLM_MODEL_PLUS` |
-| `pro` | старший класс | `LLM_MODEL_PRO` |
+| `free` | бесплатная модель OpenRouter | `LLM_MODEL_FREE` |
+| `plus` | бесплатная модель OpenRouter | `LLM_MODEL_PLUS` |
+| `pro` | бесплатная модель OpenRouter | `LLM_MODEL_PRO` |
 
-GigaChat — системный провайдер по умолчанию. OpenRouter и Claude доступны через адаптеры только при разрешении пользователя и согласии на трансграничную передачу. Названия моделей и состав бесплатного набора не хардкодятся. Актуальные имена проверяет человек.
+Системный провайдер — OpenRouter. Допускаются только бесплатные модели с суффиксом `:free`; платные ID отклоняются до сетевого запроса. Claude остаётся доступным через отдельный адаптер только при разрешении пользователя и согласии на трансграничную передачу. Названия моделей не хардкодятся: актуальные бесплатные ID проверяет человек по каталогу OpenRouter.
 
-### Адаптер GigaChat
+### Адаптер OpenRouter
 
 Реализация `BE-06-08-001` находится в `backend/src/trajectory_backend/llm_gateway/`.
 
 - `LLMGateway.complete(task, payload, purpose, max_tokens)` собирает системное сообщение из `task` и пользовательское из `payload`, выбирает модель по плану и возвращает `LLMText`.
 - `LLMGateway.structured_complete(...)` добавляет к заданию JSON Schema Pydantic-модели, парсит JSON и валидирует его; при невалидном ответе допускается не более одного повтора (`validation_retries` принимает только `0` или `1`). После исчерпания повторов возвращается `LLM_VALIDATION_FAILED`.
-- `ModelRegistry` берёт имена из `LLM_MODEL_FREE`, `LLM_MODEL_PLUS`, `LLM_MODEL_PRO`. Если `LLM_MODEL_FREE` не задан, используется первый элемент `GIGACHAT_FREE_MODEL_SET`; набор задаётся в порядке от самой дешёвой модели к более дорогим. Модель free обязана входить в бесплатный набор.
-- `GigaChatProvider` получает OAuth-токен по `GIGACHAT_CREDENTIALS` (значение Basic-заголовка), `GIGACHAT_SCOPE`, `GIGACHAT_AUTH_URL` и вызывает `GIGACHAT_API_URL`. Токен кэшируется до `expires_at` с запасом 30 секунд; при `401` на completion выполняется одно обновление токена.
-- Таймауты задаёт `GIGACHAT_TIMEOUT_SECONDS`; для доверенной цепочки GigaChat можно указать PEM-файл через `GIGACHAT_CA_BUNDLE`. TLS-проверка не отключается, redirect не следуются.
-- Ошибки нормализуются без тела ответа провайдера: `LLM_PROVIDER_UNAVAILABLE` для сети/таймаута/5xx и некорректного ответа, `LLM_KEY_INVALID` для 400/401/403 на авторизации, `LLM_RATE_LIMITED` для 429.
-- `SecretScrubber` удаляет известные значения секретов, `Authorization`, `Bearer`, `Basic`, `access_token`, `api_key`, `client_secret` и пароли из строк ошибок и будущих логов. Содержимое промптов и тело ответа не логируются.
+- `ModelRegistry` берёт имена из `LLM_MODEL_FREE`, `LLM_MODEL_PLUS`, `LLM_MODEL_PRO` и проверяет, что каждое заканчивается на `:free`. Пустые и платные значения дают `LLMConfigurationError` до вызова провайдера. `LLM_EMBEDDING_MODEL` задаёт локальную модель эмбеддингов (по умолчанию `local-lexical`).
+- `OpenRouterProvider` вызывает фиксированный `https://openrouter.ai/api/v1/chat/completions` с `Authorization: Bearer <OPENROUTER_API_KEY>`, `HTTP-Referer` из `APP_PUBLIC_URL` и `X-Title: trajectory`. `OPENROUTER_TIMEOUT_SECONDS` задаёт таймаут; TLS-проверка не отключается, redirect не следуются.
+- OpenRouter не предоставляет embeddings API, поэтому `OpenRouterProvider.embed` возвращает детерминированный локальный `lexical_embedding` без сетевого вызова. RAG остаётся бесплатным; качество поиска lexical.
+- Ошибки нормализуются без тела ответа провайдера: `LLM_PROVIDER_UNAVAILABLE` для сети/таймаута/5xx/402/404 и некорректного ответа, `LLM_KEY_INVALID` для 401/403, `LLM_RATE_LIMITED` для 429.
+- `SecretScrubber` удаляет известные значения секретов, `Authorization`, `Bearer`, `Basic`, `access_token`, `api_key`, `client_secret` и пароли из строк ошибок и будущих логов. Содержимое промптов и тело ответа не логируются. `OPENROUTER_API_KEY` также передаётся в скрабберы чатов и проверки знаний.
 - `MockLLMProvider` позволяет тестировать gateway без сети; интеграционные тесты адаптера используют `httpx.MockTransport`.
 
 ### Лимиты
@@ -84,7 +84,7 @@ GigaChat — системный провайдер по умолчанию. Open
 
 ### Собственные ключи
 
-- Поддерживаемые провайдеры: GigaChat, OpenRouter, Claude.
+- Поддерживаемые провайдеры: OpenRouter (системный, только бесплатные модели `:free`) и Claude.
 - Ввод только через settings → тестовый минимальный вызов → подтверждение сохранения.
 - Успешный ключ хранится как ciphertext, nonce, `key_version`, provider, last4 и created_at. Для каждого пользователя используется отдельный DEK; DEK шифруется KEK из секрета окружения.
 - Шифрование: AES-256-GCM. Ключ показывается пользователю один раз, далее — маска.
@@ -195,8 +195,9 @@ Premium из аналитики соответствует существующ�
 ### Реализация BE-11-08-002 (embeddings и RAG)
 
 - `LLMGateway.embed(text, purpose="indexing", user_id=...)` вызывает провайдера через
-  `LLMProvider.embed`; `GigaChatProvider` использует `GIGACHAT_EMBEDDINGS_URL` и модель
-  `GIGACHAT_EMBEDDING_MODEL`.
+  `LLMProvider.embed`; `OpenRouterProvider` не делает сетевой вызов и возвращает
+  детерминированный `lexical_embedding`, поскольку OpenRouter не предоставляет
+  embeddings API. Имя модели задаёт `LLM_EMBEDDING_MODEL` (по умолчанию `local-lexical`).
 - Индексация имеет отдельный суточный бюджет `INDEXING_BUDGET_{FREE,PLUS,PRO}` и не
   расходует суточный/месячный лимит чата. При недоступности провайдера используется
   детерминированный `lexical_embedding`.

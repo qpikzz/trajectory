@@ -36,7 +36,7 @@ MVP должен включать:
 | Backend | FastAPI на Python — базовый каркас создан |
 | Хранение данных | PostgreSQL 16 в Compose через SQLAlchemy и Alembic, SQLite для быстрых тестов и отдельного локального запуска |
 | Markdown-редактор | Milkdown — запланирован, не подключён |
-| ИИ | GigaChat через API; пользовательский API планируется отдельно, интеграции пока нет |
+| ИИ | OpenRouter API, только бесплатные модели с суффиксом `:free`; пользовательский API планируется отдельно |
 | Развёртывание | Docker Compose для локального запуска frontend и backend |
 
 Каркас создан на Node.js 24.19.0/npm 11.17.0 и Python 3.13.3/uv 0.12.2. Минимальные поддерживаемые версии ещё не утверждены. Frontend-зависимости закреплены в `frontend/package-lock.json`, backend-зависимости — в `backend/uv.lock`.

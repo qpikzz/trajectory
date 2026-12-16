@@ -4,19 +4,12 @@ from pathlib import Path
 from datetime import time
 from typing import Literal
 
-from pydantic import Field, PositiveFloat, PositiveInt, SecretStr, field_validator
+from pydantic import Field, PositiveFloat, PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-
-    @field_validator("gigachat_ca_bundle", mode="before")
-    @classmethod
-    def blank_ca_bundle(cls, value):
-        if isinstance(value, str) and not value.strip():
-            return None
-        return value
 
     app_env: str = "dev"
     database_url: str = "sqlite+aiosqlite:///./trajectory.db"
@@ -182,13 +175,10 @@ class Settings(BaseSettings):
     llm_monthly_tokens_pro: PositiveInt = 480_000
     llm_reservation_ttl_seconds: PositiveInt = 300
     rate_llm_usage_read: PositiveInt = 120
-    gigachat_free_model_set: tuple[str, ...] = ()
-    gigachat_credentials: SecretStr = SecretStr("")
-    gigachat_scope: str = "GIGACHAT_API_PERS"
-    gigachat_auth_url: str = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"
-    gigachat_api_url: str = "https://gigachat.devices.sberbank.ru/api/v1/chat/completions"
-    gigachat_timeout_seconds: PositiveFloat = 30.0
-    gigachat_ca_bundle: Path | None = None
+    openrouter_api_key: SecretStr = SecretStr("")
+    openrouter_api_url: str = "https://openrouter.ai/api/v1/chat/completions"
+    openrouter_timeout_seconds: PositiveFloat = 30.0
+    llm_embedding_model: str = "local-lexical"
 
     chat_message_max_chars: PositiveInt = 4000
     chat_context_window: PositiveInt = 12
@@ -202,8 +192,6 @@ class Settings(BaseSettings):
     rate_chat_message: PositiveInt = 20
     chat_crisis_contacts: dict[str, tuple[str, ...]] = {}
 
-    gigachat_embeddings_url: str = "https://gigachat.devices.sberbank.ru/api/v1/embeddings"
-    gigachat_embedding_model: str = "EmbeddingsGigaR"
     indexing_budget_free: PositiveInt = 200_000
     indexing_budget_plus: PositiveInt = 600_000
     indexing_budget_pro: PositiveInt = 1_000_000

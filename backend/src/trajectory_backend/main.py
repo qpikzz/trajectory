@@ -15,7 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .config import Settings
 from .db import create_engine, create_sessionmaker, init_models
 from .errors import ApiError
-from .llm_gateway import GigaChatProvider, LLMGateway, ModelRegistry
+from .llm_gateway import LLMGateway, ModelRegistry, OpenRouterProvider
 from .llm_gateway.usage import TokenUsage
 from .routers import auth as auth_router
 from .routers import billing as billing_router
@@ -53,7 +53,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     engine = create_engine(settings)
     sessionmaker = create_sessionmaker(engine)
-    onboarding_provider = GigaChatProvider.from_settings(settings) if settings.gigachat_credentials.get_secret_value() else None
+    onboarding_provider = (
+        OpenRouterProvider.from_settings(settings)
+        if settings.openrouter_api_key.get_secret_value()
+        else None
+    )
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
@@ -67,8 +71,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         deletion_maintenance = asyncio.create_task(maintain_deletions(sessionmaker, settings))
         provider = None
         try:
-            if settings.gigachat_credentials.get_secret_value():
-                provider = GigaChatProvider.from_settings(settings)
+            if settings.openrouter_api_key.get_secret_value():
+                provider = OpenRouterProvider.from_settings(settings)
                 application.state.llm_gateway = LLMGateway(provider, ModelRegistry(settings), application.state.token_usage)
             yield
         finally:

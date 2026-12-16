@@ -52,7 +52,7 @@ class TokenUsage:
     def __init__(self, sessionmaker: async_sessionmaker[AsyncSession], settings: Settings) -> None:
         self.sessionmaker = sessionmaker
         self.settings = settings
-        self.call_timeout = 4 * settings.gigachat_timeout_seconds
+        self.call_timeout = 4 * settings.openrouter_timeout_seconds
 
     async def summary(self, user_id: str) -> UsageSummary:
         async with self.sessionmaker.begin() as session:
@@ -124,8 +124,7 @@ class TokenUsage:
             await session.execute(delete(Usage).where(Usage.user_id == user_id, Usage.expires_at <= now))
             request_id = new_id()
             model = model_for(user.plan)
-            # The GigaChat adapter can retry authorization once. Keep the reservation live
-            # through both OAuth/completion attempts even with a custom HTTP timeout.
+            # Keep the reservation live through provider call attempts even with a custom HTTP timeout.
             ttl = max(self.settings.llm_reservation_ttl_seconds, self.call_timeout + 30)
             session.add(Usage(
                 id=request_id, user_id=user_id, ts=now, purpose=purpose, provider=provider,
