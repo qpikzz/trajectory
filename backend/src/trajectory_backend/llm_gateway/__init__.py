@@ -10,7 +10,7 @@ from .errors import (
     LLMValidationError,
 )
 from .gateway import LLMGateway, ModelRegistry
-from .openrouter import OpenRouterProvider, is_free_openrouter_model
+from .openrouter import OpenRouterProvider, validate_openrouter_model
 from .provider import LLMProvider, MockLLMProvider, ProviderCall, lexical_embedding
 from .schemas import LLMEmbedding, LLMMessage, LLMText
 from .scrubber import SecretScrubber
@@ -33,6 +33,6 @@ __all__ = [
     "OpenRouterProvider",
     "ProviderCall",
     "SecretScrubber",
-    "is_free_openrouter_model",
+    "validate_openrouter_model",
     "lexical_embedding",
 ]

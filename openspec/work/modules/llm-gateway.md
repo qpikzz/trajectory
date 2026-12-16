@@ -42,11 +42,11 @@ apply_penalty(user_id, factor, reason, expires_at) -> PenaltyResult
 
 | План | Роль модели | Значение конфигурации |
 |---|---|---|
-| `free` | бесплатная модель OpenRouter | `LLM_MODEL_FREE` |
-| `plus` | бесплатная модель OpenRouter | `LLM_MODEL_PLUS` |
-| `pro` | бесплатная модель OpenRouter | `LLM_MODEL_PRO` |
+| `free` | модель OpenRouter | `LLM_MODEL_FREE` |
+| `plus` | модель OpenRouter | `LLM_MODEL_PLUS` |
+| `pro` | модель OpenRouter | `LLM_MODEL_PRO` |
 
-Системный провайдер — OpenRouter. Допускаются только бесплатные модели с суффиксом `:free`; платные ID отклоняются до сетевого запроса. Claude остаётся доступным через отдельный адаптер только при разрешении пользователя и согласии на трансграничную передачу. Названия моделей не хардкодятся: актуальные бесплатные ID проверяет человек по каталогу OpenRouter.
+Системный провайдер — OpenRouter. Допускаются любые корректные ID моделей OpenRouter, включая платные; выбор дешёвой модели и контроль расходов остаются за оператором. Claude остаётся доступным через отдельный адаптер только при разрешении пользователя и согласии на трансграничную передачу. Названия моделей не хардкодятся: актуальные ID и цены проверяет человек по каталогу OpenRouter.
 
 ### Адаптер OpenRouter
 
@@ -54,7 +54,7 @@ apply_penalty(user_id, factor, reason, expires_at) -> PenaltyResult
 
 - `LLMGateway.complete(task, payload, purpose, max_tokens)` собирает системное сообщение из `task` и пользовательское из `payload`, выбирает модель по плану и возвращает `LLMText`.
 - `LLMGateway.structured_complete(...)` добавляет к заданию JSON Schema Pydantic-модели, парсит JSON и валидирует его; при невалидном ответе допускается не более одного повтора (`validation_retries` принимает только `0` или `1`). После исчерпания повторов возвращается `LLM_VALIDATION_FAILED`.
-- `ModelRegistry` берёт имена из `LLM_MODEL_FREE`, `LLM_MODEL_PLUS`, `LLM_MODEL_PRO` и проверяет, что каждое заканчивается на `:free`. Пустые и платные значения дают `LLMConfigurationError` до вызова провайдера. `LLM_EMBEDDING_MODEL` задаёт локальную модель эмбеддингов (по умолчанию `local-lexical`).
+- `ModelRegistry` берёт имена из `LLM_MODEL_FREE`, `LLM_MODEL_PLUS`, `LLM_MODEL_PRO`; пустые значения и ID с пробелами дают `LLMConfigurationError` до вызова провайдера. `LLM_EMBEDDING_MODEL` задаёт локальную модель эмбеддингов (по умолчанию `local-lexical`).
 - `OpenRouterProvider` вызывает фиксированный `https://openrouter.ai/api/v1/chat/completions` с `Authorization: Bearer <OPENROUTER_API_KEY>`, `HTTP-Referer` из `APP_PUBLIC_URL` и `X-Title: trajectory`. `OPENROUTER_TIMEOUT_SECONDS` задаёт таймаут; TLS-проверка не отключается, redirect не следуются.
 - OpenRouter не предоставляет embeddings API, поэтому `OpenRouterProvider.embed` возвращает детерминированный локальный `lexical_embedding` без сетевого вызова. RAG остаётся бесплатным; качество поиска lexical.
 - Ошибки нормализуются без тела ответа провайдера: `LLM_PROVIDER_UNAVAILABLE` для сети/таймаута/5xx/402/404 и некорректного ответа, `LLM_KEY_INVALID` для 401/403, `LLM_RATE_LIMITED` для 429.
@@ -84,7 +84,7 @@ apply_penalty(user_id, factor, reason, expires_at) -> PenaltyResult
 
 ### Собственные ключи
 
-- Поддерживаемые провайдеры: OpenRouter (системный, только бесплатные модели `:free`) и Claude.
+- Поддерживаемые провайдеры: OpenRouter (системный) и Claude.
 - Ввод только через settings → тестовый минимальный вызов → подтверждение сохранения.
 - Успешный ключ хранится как ciphertext, nonce, `key_version`, provider, last4 и created_at. Для каждого пользователя используется отдельный DEK; DEK шифруется KEK из секрета окружения.
 - Шифрование: AES-256-GCM. Ключ показывается пользователю один раз, далее — маска.
