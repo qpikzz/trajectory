@@ -142,10 +142,10 @@
 | `BE-13-13-003` | Настройки: предпочтения, смена email, сессии, согласия | P0 | 13.12 | BE | auth, privacy | review |
 | `BE-13-13-004` | Удаление аккаунта и экспорт данных | P0 | 14.12 | BE | storage, privacy | review |
 | `FE-14-13-005` | UI настроек, согласий, удаления и экспорта | P0 | 14.12 | FE | `BE-13-13-003/004` | review |
-| `BE-14-13-006` | Ключи провайдеров и cross-border consent | P1 | 14.12 | BE/SEC | settings, gateway | todo |
+| `BE-14-13-006` | Ключи провайдеров и cross-border consent | P1 | 14.12 | BE/SEC | settings, gateway | review |
 | `BE-14-14-001` | Тарифы, `/plans`, plan badge и effective limits | P1 | 14.12 | BE/FE | profile, admin | review |
 | `BE-14-14-003` | Admin backend: пользователи, модерация, аудит, метрики | P1 | 14.12 | BE | ai-safety, billing | todo |
-| `FE-14-14-004` | Admin UI: dashboard, users, moderation, audit | P1 | 14.12 | FE | `BE-14-14-003` | todo |
+| `FE-14-14-004` | Admin UI: dashboard, users, moderation, audit | P1 | 14.12 | FE | `BE-14-14-003` | review |
 | `OPS-12-02-001` | Production-деплой на VPS | P0 | 12.12 | OPS/SEC | `OPS-10-02-002` | in-progress |
 | `OPS-14-10-001` | Приёмка document-worker на Linux/Compose | P1 | 14.12 | OPS/BE | `BE-12-10-002` | review |
 | `QA-13-12-001` | E2E полного демо-сценария | P0 | 13.12 | QA/FE | — | todo |
@@ -730,16 +730,16 @@
 - [Отчёт](../reports/sprint-2/FE-14-13-005.md#fe-15-13-007).
 
 ### BE-14-13-006. Ключи провайдеров и cross-border consent
-Статус: todo. Приоритет: P1. Срок: 14.12. Область: BE/SEC. Оценка: 8 ч. Спека: `work/modules/settings.md`, `work/modules/llm-gateway.md`, `work/modules/privacy-consent.md`.
+Статус: review. Приоритет: P1. Срок: 14.12. Область: BE/SEC. Оценка: 8 ч. Спека: `work/modules/settings.md`, `work/modules/llm-gateway.md`, `work/modules/privacy-consent.md`.
 
-**Факт.** Поддержки собственных ключей OpenRouter/Claude, шифрования DEK/ciphertext, `last4` и отдельного cross-border consent нет.
+**Факт.** Реализованы хранение пользовательских ключей провайдеров с AES-256-GCM и per-user DEK, API `GET/POST/DELETE /api/v1/settings/llm-keys` и `/verify`, проверка versioned `cross_border_transfer` consent и удаление ключа при отзыве согласия; адаптеры OpenRouter/Claude. Миграция `0032_llm_provider_keys` с RLS. Отчёт: `reports/sprint-2/BE-14-13-006.md`.
 
 **DoD**
-- [ ] `llm_provider_key`: ciphertext + DEK, `last4`, status, provider; plaintext не логируется и не возвращается.
-- [ ] Отдельный versioned `cross_border_transfer` consent на провайдера; без него ключ нельзя создать/использовать.
-- [ ] Добавление/проверка/удаление ключа; при отзыве consent ключ отключается, ciphertext/DEK удаляются.
-- [ ] Gateway выбирает собственный ключ только server-side; при ошибке — понятный код, без тела провайдера.
-- [ ] Тесты: маска в ответе, отсутствие plaintext в логах, отзыв блокирует вызов, чужой ключ → 404.
+- [x] `llm_provider_key`: ciphertext + DEK, `last4`, status, provider; plaintext не логируется и не возвращается.
+- [x] Отдельный versioned `cross_border_transfer` consent на провайдера; без него ключ нельзя создать/использовать.
+- [x] Добавление/проверка/удаление ключа; при отзыве consent ключ отключается, ciphertext/DEK удаляются.
+- [x] Gateway выбирает собственный ключ только server-side; при ошибке — понятный код, без тела провайдера.
+- [x] Тесты: маска в ответе, отсутствие plaintext в логах, отзыв блокирует вызов, чужой ключ → 404.
 
 ## Блок 14. Тарифы, админка
 
@@ -775,16 +775,16 @@
 - [ ] Тесты: user → 403, последний admin, нет content в ответах, audit на каждую мутацию, step-up.
 
 ### FE-14-14-004. Admin UI: dashboard, users, moderation, audit
-Статус: todo. Приоритет: P1. Срок: 14.12. Область: FE. Оценка: 8 ч. Спека: `work/pages/admin-dashboard.md`, `work/pages/admin-users.md`, `work/pages/admin-moderation.md`, `work/pages/admin-audit.md`.
+Статус: review. Приоритет: P1. Срок: 14.12. Область: FE. Оценка: 8 ч. Спека: `work/pages/admin-dashboard.md`, `work/pages/admin-users.md`, `work/pages/admin-moderation.md`, `work/pages/admin-audit.md`.
 
-**Факт.** `AdminPlaceholderPage` вместо интерфейса.
+**Факт.** `AdminPlaceholderPage` заменена на `AdminPage` с разделами `/admin`, `/admin/users`, `/admin/users/:targetId`, `/admin/moderation`, `/admin/audit`; API-клиент, i18n `admin.*` (ru/en/zh) и 6 тестов. Backend admin API (`BE-14-14-003`) пока не реализован — UI работает по контракту `work/api/admin.md`, тесты используют mock fetch. Отчёт: `reports/sprint-2/FE-14-14-004.md`.
 
 **DoD**
-- [ ] Dashboard: регистрации, активность, usage по тарифам, ошибки; агрегаты без персонального текста.
-- [ ] Users: поиск, карточка, block/unblock, plan change, step-up + reason.
-- [ ] Moderation: очередь, фильтры, fragment, решение, cooldown reset.
-- [ ] Audit: append-only журнал, фильтры, пагинация; без редактирования/экспорта.
-- [ ] Только admin-route, 2FA, ошибки доступа без данных; мобильный режим, i18n `admin.*`.
+- [x] Dashboard: регистрации, активность, usage по тарифам, ошибки; агрегаты без персонального текста.
+- [x] Users: поиск, карточка, block/unblock, plan change, step-up + reason.
+- [x] Moderation: очередь, фильтры, fragment, решение, cooldown reset.
+- [x] Audit: append-only журнал, фильтры, пагинация; без редактирования/экспорта.
+- [x] Только admin-route, 2FA, ошибки доступа без данных; мобильный режим, i18n `admin.*`.
 
 ## Блок 12/14. Приёмка и документация
 

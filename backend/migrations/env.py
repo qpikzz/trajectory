@@ -49,6 +49,7 @@ from trajectory_backend.profile_models import (
     UserProfile,
     UsernameHistory,
 )
+from trajectory_backend.provider_key_models import ProviderDek, ProviderKey
 from trajectory_backend.onboarding_llm_models import LLMCache, OnboardingClarification, OnboardingLLMBudget
 from trajectory_backend.schedule_models import Deadline, SchedulePattern, Semester, Subject
 from trajectory_backend.settings_models import ConsentDecision, EmailChangeChallenge, UserSettings
@@ -94,7 +95,7 @@ MIGRATED_TABLES = AUTH_TABLES | ONBOARDING_TABLES | {model.__tablename__ for mod
     Note.__tablename__, NoteLink.__tablename__, NoteVersion.__tablename__,
     Subject.__tablename__, Semester.__tablename__, SchedulePattern.__tablename__, Deadline.__tablename__,
     WeeklyPlan.__tablename__, Usage.__tablename__, UsagePreference.__tablename__,
-    EmailDeliveryLog.__tablename__,
+    EmailDeliveryLog.__tablename__, ProviderKey.__tablename__, ProviderDek.__tablename__,
     DocumentChunk.__tablename__, StorageExport.__tablename__, StorageExportLink.__tablename__, SystemFile.__tablename__,
     GuideProgress.__tablename__, GuideStepEvent.__tablename__, UserSettings.__tablename__,
     EmailChangeChallenge.__tablename__, ConsentDecision.__tablename__,

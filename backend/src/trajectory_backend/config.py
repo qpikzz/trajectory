@@ -189,6 +189,14 @@ class Settings(BaseSettings):
     gigachat_api_url: str = "https://gigachat.devices.sberbank.ru/api/v1/chat/completions"
     gigachat_timeout_seconds: PositiveFloat = 30.0
     gigachat_ca_bundle: Path | None = None
+    llm_key_kek: SecretStr = SecretStr("")
+    llm_key_kek_version: str = "1"
+    rate_llm_key: PositiveInt = 10
+    llm_verify_timeout_seconds: PositiveFloat = 10.0
+    openrouter_verify_url: str = "https://openrouter.ai/api/v1/key"
+    openrouter_api_url: str = "https://openrouter.ai/api/v1/chat/completions"
+    claude_verify_url: str = "https://api.anthropic.com/v1/models"
+    claude_api_url: str = "https://api.anthropic.com/v1/messages"
 
     chat_message_max_chars: PositiveInt = 4000
     chat_context_window: PositiveInt = 12

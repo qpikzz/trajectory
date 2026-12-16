@@ -26,6 +26,7 @@ from .routers import documents as documents_router
 from .routers import exports as exports_router
 from .routers import guide as guide_router
 from .routers import knowledge as knowledge_router
+from .routers import llm_keys as llm_keys_router
 from .routers import notes as notes_router
 from .routers import onboarding as onboarding_router
 from .routers import privacy as privacy_router
@@ -176,6 +177,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(achievements_router.router)
     app.include_router(guide_router.router)
     app.include_router(knowledge_router.router)
+    app.include_router(llm_keys_router.router)
     app.include_router(notes_router.router)
     app.include_router(chats_router.router)
     app.include_router(curriculum_router.router)
