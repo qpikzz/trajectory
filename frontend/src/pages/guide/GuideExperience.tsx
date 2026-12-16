@@ -275,7 +275,7 @@ export function GuideExperience({
   return (
     <>
       {pathname === '/settings' ? (
-        <header data-guide-section="/settings" className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <header data-guide-section="/settings" className="settings-title flex flex-wrap items-center justify-between gap-3">
           <h1 className="type-h2">{t('app.sections.settings')}</h1>
           <Button variant="secondary" disabled={!state || busy}
             onClick={() => void run('restart')}>

@@ -1,32 +1,47 @@
 # trajectory backend
 
-FastAPI-приложение с первым продуктовым срезом: виртуальная файловая система и
-Markdown-заметки (блок `BE-04-10-001`).
+FastAPI-backend персонального ИИ-наставника **trajectory**: авторизация, онбординг, чаты и ИИ-агент, заметки, виртуальное хранилище, расписание, учебный план, проверка знаний, гайд, профиль, настройки, приватность и тарифы.
+
+## Стек
+
+- Python 3.13, FastAPI, SQLAlchemy 2 async, Alembic, Pydantic Settings, `uv`.
+- **PostgreSQL 16** в Compose и production-сценарии.
+- **SQLite** (`sqlite+aiosqlite`) только для тестов и отдельного локального запуска.
+- Адаптер OpenRouter (только бесплатные модели `:free`), локальные lexical-эмбеддинги и RAG-индексация документов, ограниченные agent-tools с подтверждениями и откатом.
+- Почта: `MailSender` с `mailpit` (dev) и SMTP-провайдером.
+- Изолированный `document-worker` для обработки загруженных документов.
 
 ## Запуск
 
-Для запуска frontend, backend и PostgreSQL следуй [инструкции в корне](../README.md#запуск-каркаса).
-Backend будет доступен на `http://localhost:8000`.
+### В Docker Compose
 
-Локально из каталога `backend`:
+Инструкция по `.env` и запуску всех сервисов — в [корневом README](../README.md#быстрый-старт-в-docker-compose).
+
+Backend доступен на `http://localhost:8000`, Swagger — на `http://localhost:8000/docs`.
+
+### Локально
 
 ```powershell
 uv sync --locked
 uv run uvicorn trajectory_backend.main:app --reload
 ```
 
-Swagger: `http://localhost:8000/docs`.
+По умолчанию `DATABASE_URL` указывает на SQLite. Для PostgreSQL укажи URL роли приложения и предварительно примени миграции ролью мигратора:
 
-### PostgreSQL в Compose
+```powershell
+uv run alembic upgrade head
+```
 
-Контейнер `postgres` поднимает базу `trajectory` в томе `postgres-data`. При
-первой инициализации `trajectory_admin` создаёт две роли. `trajectory_migrator`
-владеет таблицами и применяет Alembic. `trajectory_app` читает и изменяет данные
-без права создавать объекты в `public` и без `BYPASSRLS`. Backend стартует после
-успешного завершения сервиса `migrate`. В PostgreSQL им управляет Alembic, поэтому
-сам backend схему при старте не создаёт.
+## PostgreSQL в Compose
 
-Проверка из корня репозитория в PowerShell после запуска Compose:
+Контейнер `postgres` поднимает базу `trajectory` в томе `postgres-data`. При первой инициализации `trajectory_admin` создаёт роли:
+
+- `trajectory_migrator` — владеет таблицами и применяет Alembic;
+- `trajectory_app` — читает и изменяет данные без права создавать объекты в `public` и без `BYPASSRLS`.
+
+Backend стартует после успешного завершения сервиса `migrate`. В PostgreSQL схему ведёт Alembic; backend не создаёт таблицы при старте. RLS включена на таблицах с `user_id`.
+
+Проверка после запуска Compose (PowerShell из корня):
 
 ```powershell
 docker compose ps -a
@@ -37,15 +52,9 @@ docker compose exec -T postgres psql -U trajectory_admin -d trajectory -c "SELEC
 Get-Content .github/scripts/smoke_postgres.py -Raw | docker compose exec -T backend /app/.venv/bin/python -
 ```
 
-Ожидается завершение `migrate` с кодом `0`, ревизия `0013_email_codes`
-с меткой `head` и сообщение `PostgreSQL smoke passed`. Скрипт предназначен для
-локального тестового Compose: создаёт два синтетических аккаунта и удаляет их
-после проверки. В Linux подай файл на stdin через `< .github/scripts/smoke_postgres.py`.
+Ожидается завершение `migrate` с кодом `0`, ревизия `head` в `alembic current` и сообщение `PostgreSQL smoke passed`. Smoke-скрипт предназначен для локального тестового Compose: он создаёт синтетические аккаунты и удаляет их после проверки.
 
-Пароли из `.env` применяются при первом создании тома. Для существующего тома
-меняй пароли ролей в PostgreSQL и обновляй `.env` согласованно. `docker compose down`
-сохраняет том и старый файл SQLite. Для отката локального запуска на SQLite
-можно запустить backend напрямую и указать прежний `DATABASE_URL`.
+Пароли из `.env` применяются при первом создании тома. Для существующего тома меняй пароли ролей в PostgreSQL и обновляй `.env` согласованно. `docker compose down` сохраняет том PostgreSQL.
 
 ## Тесты
 
@@ -53,168 +62,49 @@ Get-Content .github/scripts/smoke_postgres.py -Raw | docker compose exec -T back
 uv run pytest -q
 ```
 
-Тесты используют временную SQLite-базу и не обращаются к внешним сервисам.
+Тесты используют временную SQLite-базу и не обращаются к внешним сервисам. В CI дополнительно выполняются `alembic upgrade head` и `alembic check` на SQLite.
+
+## Реализованные API-области
+
+- **Auth**: регистрация с кодом подтверждения email, вход, 2FA, восстановление/смена пароля, доверенные устройства, сессии, CSRF, bootstrap администратора.
+- **Onboarding**: справочники, состояние и ответы анкеты, LLM-подсказки цели и уточнения, завершение и повторный запуск.
+- **Guide**: `GET /api/v1/guide/me`, `POST /start|skip|dismiss|restart|route-open`; прогресс на серверных событиях, без начисления монет.
+- **Profile / Settings / Privacy**: профиль, темы, аватары, публичная ссылка, предпочтения, смена email, согласия, удаление аккаунта.
+- **Storage**: виртуальное дерево, папки и метаданные, загрузка документов, квоты, индексация, системные файлы, экспорт и одноразовые ссылки.
+- **Notes**: CRUD, Markdown-безопасность, ETag/`If-Match`, wiki-ссылки, backlinks, версии и restore, поиск.
+- **Chats / AI**: менеджер чатов и сообщений, поток SSE или JSON, лимиты LLM и usage, подтверждение/откат agent-actions, сохранение сообщения в заметку.
+- **Curriculum / Schedule / Plan**: предметы, семестры, расписание, дедлайны, недельный план, задачи и мини-проверки.
+- **Knowledge-check**: темы, mastery, сессии, ответы, завершение и попытки.
+- **Billing**: тарифы, текущий план и изменение плана администратором.
+- **Mail**: шаблоны писем `ru`/`en`/`zh`, Mailpit в dev и SMTP в production.
+
+Контракты и ограничения по каждому блоку — в [`openspec/work/api/`](../openspec/work/api/).
 
 ## Конфигурация
 
-Переменные окружения читаются через `pydantic-settings`; имена совпадают с
-ключами спецификаций.
+Переменные читаются через `pydantic-settings`; полный перечень с значениями по умолчанию — в `src/trajectory_backend/config.py`, пример — в [`.env.example`](../.env.example).
 
-| Переменная | Назначение | По умолчанию |
-|---|---|---|
-| `APP_ENV` | `dev` или `production`; влияет на имена cookie | `dev` |
-| `DATABASE_URL` | SQLAlchemy URL; `postgresql://` автоматически превращается в `postgresql+asyncpg://` | `sqlite+aiosqlite:///./trajectory.db` |
-| `AUTH_HMAC_KEY` | Ключ хеширования возрастных допусков, идентификаторов подтверждения и субъектов лимитов | случайный при старте в dev |
-| `AUTH_2FA_ENABLED` | Требовать код из письма при входе обычного пользователя. Администратор проходит этот шаг всегда. Доверенные устройства не реализованы: код запрашивается при каждом входе | `false` |
-| `AUTH_CODE_TTL_MIN`, `AUTH_LOGIN_CHALLENGE_TTL_MIN` | Срок кода подтверждения почты и срок шага 2FA при входе, минуты | 10 / 10 |
-| `AUTH_CODE_MAX_ATTEMPTS` | Неверных вводов на один выданный код | 5 |
-| `AUTH_CODE_RESEND_SECONDS`, `AUTH_CODE_MAX_PER_HOUR` | Минимальный интервал повторной отправки и число писем с кодом в час на аккаунт | 60 / 5 |
-| `RATE_CODE_VERIFY` | Проверок и повторных отправок кода в час с одного IP | 20 |
-| `AUTH_PENDING_TTL_HOURS` | Через сколько часов удаляется неподтверждённый аккаунт | 24 |
-| `AUTH_ENABLE_TEST_REGISTRATION` | Тестовая регистрация при `APP_ENV=dev` (включена в `compose.yaml`). Профиль доступен для входа сразу, записи согласий и подтверждения почты отсутствуют | `false` |
-| `AUTH_PD_DOCUMENT_VERSION`, `AUTH_TERMS_DOCUMENT_VERSION`, `AUTH_AI_PROVIDER_DOCUMENT_VERSION` | Версии согласий, принимаемые при регистрации | `v0.1` / `v0.1` / отсутствует |
-| `AUTH_SESSION_IDLE_DAYS`, `AUTH_SESSION_ABSOLUTE_DAYS` | Срок неактивности и общий срок сессии | 7 / 30 суток |
-| `ALLOWED_ORIGINS` | JSON-массив разрешённых Origin для CORS/CSRF | пусто |
-| `STORAGE_NODE_NAME_MAX`, `STORAGE_MAX_DEPTH`, `STORAGE_NODE_COUNT_MAX` | Лимиты дерева | 255 / 32 / 10000 |
-| `NOTE_TITLE_MAX_CHARS`, `NOTE_MAX_BYTES` | Лимиты заметки | 200 / 1000000 |
-| `NOTE_LINKS_PER_NOTE`, `NOTE_VERSION_COUNT` | Ссылки и история версий | 200 / 20 |
-| `NOTE_SEARCH_QUERY_MAX`, `NOTES_PAGE_SIZE` | Поиск и пагинация | 100 / 50 |
-| `ONBOARDING_INTEREST_MAX`, `ONBOARDING_CUSTOM_INTEREST_MAX` | Лимит областей и тега «прочее» | 5 / 40 |
-| `ONBOARDING_WHO_OTHER_MAX`, `ONBOARDING_GOAL_MAX` | Тексты шагов «Кто ты» и цели | 60 / 500 |
-| `ONBOARDING_STUDY_COMMENT_MAX`, `ONBOARDING_EXTRA_INFO_MAX` | Комментарий и доп. информация | 300 / 1000 |
-| `ONBOARDING_RESTART_HOURS` | Пауза между перепрохождениями | 24 |
-| `RATE_ONBOARDING_SAVE` | Сохранений шага в минуту на пользователя | 60 |
-| `LLM_MODEL_FREE`, `LLM_MODEL_PLUS`, `LLM_MODEL_PRO` | ID моделей OpenRouter для планов; обязательны только бесплатные с суффиксом `:free` | пусто |
-| `LLM_EMBEDDING_MODEL` | Имя локальной модели эмбеддингов для RAG (OpenRouter не предоставляет embeddings) | `local-lexical` |
-| `OPENROUTER_API_KEY` | API-ключ OpenRouter; только из окружения | пусто |
-| `OPENROUTER_TIMEOUT_SECONDS` | Таймаут запросов к OpenRouter | 30 |
-| `PRIVACY_CROSS_BORDER_VERSIONS` | JSON-объект версий согласий трансграничной передачи, например `{"openrouter":"v0.1"}` | пусто |
-| `APP_DEFAULT_LOCALE` | Язык писем по умолчанию (`ru`, `en`, `zh`) | `ru` |
-| `MAIL_PROVIDER` | Провайдер почты: `mailpit` (dev) или `smtp` (prod) | `mailpit` |
-| `MAIL_SMTP_HOST`, `MAIL_SMTP_PORT` | Адрес SMTP; в Compose для Mailpit — `mailpit`, 1025 | `localhost`, 587 |
-| `MAIL_SMTP_USERNAME`, `MAIL_SMTP_PASSWORD` | Авторизация SMTP; пароль только из окружения | пусто |
-| `MAIL_SMTP_STARTTLS`, `MAIL_SMTP_SSL` | Шифрование SMTP; для Mailpit выключено | true / false |
-| `MAIL_SMTP_TIMEOUT_SECONDS` | Таймаут SMTP | 15 |
-| `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` | Отправитель писем | `no-reply@trajectory.local` / `trajectory` |
-| `MAIL_DAILY_QUOTA`, `MAIL_WARN_THRESHOLD` | Суточная квота и порог предупреждения | 200 / 150 |
+| Группа | Примеры переменных |
+|---|---|
+| Приложение | `APP_ENV`, `DATABASE_URL`, `APP_DEFAULT_LOCALE`, `APP_PUBLIC_URL`, `ALLOWED_ORIGINS` |
+| Auth | `AUTH_HMAC_KEY`, `AUTH_2FA_ENABLED`, `AUTH_CODE_*`, `AUTH_SESSION_*`, `AUTH_ENABLE_TEST_REGISTRATION` |
+| Почта | `MAIL_PROVIDER`, `MAIL_SMTP_HOST/PORT/USERNAME/PASSWORD/STARTTLS/SSL`, `MAIL_FROM_*`, `MAIL_DAILY_QUOTA` |
+| LLM | `OPENROUTER_API_KEY`, `OPENROUTER_TIMEOUT_SECONDS`, `LLM_MODEL_FREE/PLUS/PRO` (`:free`), `LLM_EMBEDDING_MODEL`, `PRIVACY_CROSS_BORDER_VERSIONS`, `LLM_KEY_KEK`, `LLM_KEY_KEK_VERSION` |
+| Storage / notes | `STORAGE_*`, `STORAGE_DOCUMENT_ROOT`, `NOTE_*`, `NOTES_PAGE_SIZE` |
+| Лимиты и тарифы | `PLAN_*`, `LLM_*_TOKENS_*`, `CHAT_*`, `RATE_*`, `KNOWLEDGE_*` |
+| Приватность | `PRIVACY_*`, `AUTH_PD_DOCUMENT_VERSION`, `AUTH_TERMS_DOCUMENT_VERSION` |
 
-Для изменяющих запросов в production настройте доверенные origin в
-`ALLOWED_ORIGINS`. В dev при пустом списке принимается origin самого API.
-
-При запуске вне Compose выполни `uv run alembic upgrade head` с `DATABASE_URL`
-роли мигратора. Для backend укажи URL роли приложения. В production задай общий
-стабильный `AUTH_HMAC_KEY` для всех процессов и версии опубликованных документов.
-
-После миграции первый администратор создаётся командой
-`uv run create-admin --email EMAIL --username USERNAME --display-name "DISPLAY NAME"`.
-Команда запрашивает пароль в консоли. Вход администратора проходит в два шага:
-пароль, затем код из письма (`login_code`). Для этого нужен рабочий почтовый
-провайдер; в Compose письма приходят в Mailpit.
-
-Лимиты по цели: `RATE_REGISTER_ACCOUNT_HOUR` — 8 регистраций в час на
-нормализованный email, `RATE_USERNAME_ACCOUNT_MINUTE` — 60 проверок в минуту
-на запрашиваемый username. Пять неудачных входов за 15 минут блокируют IP
-или аккаунт на 15 минут. Последующие блокировки в течение суток удваиваются
-до 24 часов.
+Для production задай стабильный `AUTH_HMAC_KEY` для всех процессов, доверенные origin в `ALLOWED_ORIGINS`, реальные версии юридических документов и рабочий почтовый провайдер. Модели OpenRouter задаются окружением и обязаны заканчиваться на `:free`; RAG использует локальные эмбеддинги, поскольку OpenRouter не предоставляет embeddings API.
 
 ## Почта
 
-В Compose письма складываются в Mailpit: SMTP `mailpit:1025`, веб-интерфейс
-`http://127.0.0.1:8025` (порты опубликованы только на localhost). Без Compose
-задайте `MAIL_PROVIDER=mailpit`, `MAIL_SMTP_HOST=127.0.0.1` и
-`MAIL_SMTP_PORT=1025` либо укажите SMTP-провайдера через `MAIL_PROVIDER=smtp`.
+В Compose письма складываются в Mailpit: SMTP `mailpit:1025`, веб-интерфейс `http://127.0.0.1:8025`. Без Compose укажи `MAIL_PROVIDER=mailpit` и локальный SMTP либо настрой `MAIL_PROVIDER=smtp`.
 
-Интерфейс находится в `app.state.mail_sender`:
-
-```python
-result = await request.app.state.mail_sender.send(
-    "verify_email",
-    user.email_normalized,
-    {"code": code, "ttl_minutes": 10},
-    "security",
-    locale="ru",
-)
-```
-
-`result.status` — `sent`, `deferred` или `failed`. Ошибка доставки не
-раскрывается клиенту, а только журналируется без кода и полного адреса.
-Шаблоны `verify_email`, `login_code`, `password_reset_code`,
-`password_changed`, `registration_attempt` лежат в
-`src/trajectory_backend/locales/{ru,en,zh}/emails.json`. Письма `verify_email`,
-`login_code` и `registration_attempt` отправляет регистрация и вход
-(`BE-10-04-001`), остальные шаблоны ждут своих блоков. Провайдер, домен и
-DNS-чек-лист — в `openspec/work/ops/mail.md`.
-
-## Реализовано
-
-- `GET /api/v1/storage/tree`, `POST/PATCH/DELETE /api/v1/storage/nodes`.
-- `GET/POST /api/v1/notes`, `GET/PUT/DELETE /api/v1/notes/{id}`.
-- Разрешение `[[note]]`/`[[doc:...]]`, backlinks, версии и restore, поиск.
-- ETag (`"{note_id}:{version}"`) и `If-Match` для заметок; `version` для узлов.
-- Серверная проверка Markdown: raw HTML экранируется, опасные схемы ссылок
-  (`javascript:`, `data:`, `file:`, `vbscript:`, `http:`) и внешние изображения
-  отклоняются.
-- Изоляция владельца по `user_id` из серверной сессии; чужой ресурс
-  возвращает `404 NOT_FOUND`.
-- `GET /api/v1/auth/csrf` выдаёт токен и cookie. Изменяющие запросы должны
-  передавать токен в `X-CSRF-Token` и доверенный `Origin` или `Referer`.
-- `POST /api/v1/auth/age-check`, `POST /api/v1/auth/register`,
-  `GET /api/v1/auth/username-availability`, `POST /api/v1/auth/login`,
-  `GET /api/v1/auth/me` и `POST /api/v1/auth/logout`.
-- `GET /api/v1/onboarding/catalogs` (ETag, `304`) и справочник 26 областей
-  интересов, типов «Кто ты», времени, состояния учёбы и тона.
-- `GET /api/v1/onboarding/state`, `PUT /api/v1/onboarding/answers`,
-  `POST /api/v1/onboarding/complete`, `POST /api/v1/onboarding/restart` и
-  `GET /api/v1/onboarding/summary`. Ответы хранятся по попыткам, шаг
-  сохраняется идемпотентно, анкету можно прервать и продолжить.
-- При завершении анкеты тип студента определяется по правилам из шага 6
-  (`excellent→driven`, `ok→diligent`, `formal→pragmatic`,
-  `behind/failing→struggling`) и сохраняется только во внутренней
-  `student_profile` с `source=fallback`.
-- Свободные тексты нормализуются NFKC, очищаются от управляющих и
-  zero-width/bidi символов, проверяются по лимитам и фильтру инъекций.
-- LLM-адаптер OpenRouter (`BE-06-08-001`) реализует `complete` и
-  `structured_complete` с одной повторной генерацией при невалидной
-  Pydantic-схеме, реестр моделей по плану, Bearer-ключ из окружения,
-  таймауты и нормализацию ошибок. Принимаются только бесплатные модели
-  с суффиксом `:free`; платные модели отклоняются до сетевого запроса.
-  Для тестов есть `MockLLMProvider`; `SecretScrubber` удаляет ключи и
-  пароли из ошибок и логов. RAG использует локальные детерминированные
-  эмбеддинги, поскольку OpenRouter не предоставляет embeddings API.
-- `MailSender` с провайдерами `mailpit`/`smtp`, пять шаблонов писем на
-  `ru`/`en`/`zh` (текст и HTML без трекинговых пикселей), суточный счётчик
-  `email_delivery_log`, порог предупреждения и приоритет `security` для кодов.
-
-Для проверки паролей используется список SHA-256 от 10 000 распространённых
-паролей (casefold). Источник — SecLists, `Passwords/Common-Credentials/10k-most-common.txt`,
-ревизия `98f565d43852b119cb3fbbb51c12906251bb634c`.
-Лицензия находится рядом с файлом списка.
+Шаблоны писем лежат в `src/trajectory_backend/locales/{ru,en,zh}/emails.json`. Ошибка доставки не раскрывается клиенту; коды подтверждения не попадают в логи. Постоянная очередь повторной доставки `deferred`-писем пока не реализована.
 
 ## Ограничения
 
-- Для auth есть миграция Alembic. Схема заметок и хранилища создаётся через `create_all`.
-- PostgreSQL RLS включена для таблиц с `user_id`. Миграция `0012_user_rls`
-  требует роль, владеющую этими таблицами. Если заметки были созданы старым
-  backend во внешней PostgreSQL, перед обновлением проверь владельцев `note`,
-  `note_version`, `note_link` и `storage_node` в `pg_tables`.
-- Rate limiting из `security-baseline.md` и загрузка документов (`BE-08-10-003`)
-  в этот блок не входят.
-- LLM-адаптер пока не подключён к чату, лимитам и согласиям: `get_mentor_provider`
-  остаётся `None`, а реальный вызов требует согласия `ai_provider_processing`
-  и учёта usage из следующих блоков. Имена моделей и фактический состав
-  бесплатного набора должен утвердить человек; до этого `LLM_MODEL_*` пусты.
-- Бесплатные модели OpenRouter имеют внешние лимиты и могут исчезать из
-  каталога `:free`; при смене модели обновите `LLM_MODEL_*` в `.env`.
-  TLS-проверка не отключается, пользовательские URL провайдера не принимаются.
-- LLM-части анкеты (`BE-07-07-004`), `age_refusal`, `llm_cache` и
-  `onboarding_clarification` в этот блок не входят: цель предлагается
-  вручную, уточнения и классификация через OpenRouter будут добавлены позже.
-  До этого тип студента всегда получает `source=fallback`.
-- Новые пользователи остаются в `pending` до ввода кода из письма
-  (`POST /auth/register/verify-email`, `BE-10-04-001`). Неподтверждённые аккаунты
-  удаляются через `AUTH_PENDING_TTL_HOURS`. Доверенные устройства не реализованы,
-  поэтому при включённой 2FA код запрашивается при каждом входе. Экранов ввода кода
-  пока нет (`FE-11-04-001`), проверять можно через API.
-- Прод-провайдер, домен отправки и DNS-записи не утверждены; реализован только
-  универсальный SMTP-конфиг. Постоянная очередь повторной доставки отложенных
-  писем не реализована: `deferred` журналируется и не повторяется автоматически.
+- Production reverse proxy, TLS и автоматический деплой на VPS в репозитории не настроены.
+- `document-worker` рассчитан на запуск в Compose/Linux с изоляцией без сети; приёмка на целевом окружении остаётся отдельной задачей.
+- Для реального вызова OpenRouter нужны согласия пользователя (`ai_provider_processing` и `cross_border_transfer`), настроенные бесплатные модели `:free` и учёт usage; без `OPENROUTER_API_KEY` используются mock/тестовые провайдеры.
+- Часть продуктовых модулей (прогресс, достижения, кошелёк, админка) ещё в разработке по плану `openspec/work/TASKS.md`.

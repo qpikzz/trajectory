@@ -86,6 +86,7 @@
       }
     },
     "legal": {
+      "draft": "Draft for review only. Not in effect.",
       "privacy": "Privacy policy",
       "terms": "Terms of service",
       "processing": "Personal data processing consent",

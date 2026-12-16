@@ -1,3 +1,4 @@
+import { NoteGraph } from './NoteGraph'
 import {
   useCallback, useEffect, useMemo, useRef, useState,
   type DragEvent, type FormEvent, type KeyboardEvent,
@@ -582,6 +583,7 @@ export function StoragePage({ notesOnly = false, externalRevision = 0, openTab, 
         <Button size="sm" onClick={() => start({ kind: 'new-folder' })}>{t('storage.newFolder')}</Button>
         <Button size="sm" disabled={busy} onClick={() => void createUntitledNote()}>{t('storage.newNote')}</Button>
         {!notesOnly ? <>
+          <Button size="sm" variant="secondary" onClick={() => openTab('/notes')}><Icon name="graph" size={16} />{t('notes.graph.title')}</Button>
           <Button size="sm" variant="secondary" onClick={() => fileInputRef.current?.click()}>{t('storage.upload')}</Button>
           <Button size="sm" variant="ghost" onClick={() => setExportOpen(true)}>{t('storage.export.open')}</Button>
         </> : null}
@@ -589,7 +591,7 @@ export function StoragePage({ notesOnly = false, externalRevision = 0, openTab, 
         <Button size="sm" variant="ghost" disabled={!editable || loading || !!error}
           onClick={() => selected && start({ kind: 'rename', entry: selected })}>{t('storage.rename')}</Button>
         <Button size="sm" variant="ghost" disabled={!editable || loading || !!error}
-          onClick={() => selected && start({ kind: 'move', entries: [selected] })}>{t('storage.move')}</Button>
+          onClick={() => selected && start({ kind: 'move', entries: [selected] })}>{t('storage.move.title')}</Button>
         <Button size="sm" variant="ghost" disabled={!editable || loading || !!error}
           onClick={() => selected && start({ kind: 'remove', entry: selected })}>{t('storage.remove')}</Button>
         <Button size="sm" variant="ghost" disabled={!selected} onClick={() => setDetailsOpen(true)}>{t('storage.details.title')}</Button>
@@ -608,6 +610,7 @@ export function StoragePage({ notesOnly = false, externalRevision = 0, openTab, 
       />
       {notice ? <p role="status" className="type-body-sm text-ink-2">{t(notice)}</p> : null}
       {uploadError ? <p role="alert" className="type-body-sm text-error">{t(uploadError)}</p> : null}
+      {notesOnly && <NoteGraph key={externalRevision + ':' + revision} open={openTab} />}
       {!notesOnly && quota ? (
         <Card className="space-y-2 border border-border">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -748,7 +751,7 @@ export function StoragePage({ notesOnly = false, externalRevision = 0, openTab, 
                         <MenuItem onClick={() => { setMenuId(''); activate(entry) }}>{t('storage.open')}</MenuItem>
                         {!system ? <>
                           <MenuItem onClick={() => { setMenuId(''); start({ kind: 'rename', entry }) }}>{t('storage.rename')}</MenuItem>
-                          <MenuItem onClick={() => { setMenuId(''); start({ kind: 'move', entries: [entry] }) }}>{t('storage.move')}</MenuItem>
+                          <MenuItem onClick={() => { setMenuId(''); start({ kind: 'move', entries: [entry] }) }}>{t('storage.move.title')}</MenuItem>
                         </> : null}
                         {isDocument && node?.document_id && node.status === 'ready' ? (
                           <MenuItem onClick={() => { setMenuId(''); window.open(documentDownloadUrl(node.document_id!), '_blank', 'noopener') }}>

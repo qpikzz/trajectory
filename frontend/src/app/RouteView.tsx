@@ -1,3 +1,4 @@
+import { ProgressPage } from '../pages/progress/ProgressPage'
 import { lazy, Suspense, useEffect } from 'react'
 import { useAuth } from '../auth/useAuth'
 import { AppShell } from '../components/app/AppShell'
@@ -7,6 +8,7 @@ import { AdminPlaceholderPage } from '../pages/app/AdminPlaceholderPage'
 import { PlansPage } from '../pages/billing/PlansPage'
 import { HomePage } from '../pages/app/HomePage'
 import { ChatPage } from '../pages/chat/ChatPage'
+import { KnowledgeCheckPage } from '../pages/knowledge/KnowledgeCheckPage'
 import { noteIdFromPath } from '../pages/app/note-path'
 import { SectionPlaceholderPage } from '../pages/app/SectionPlaceholderPage'
 import { LoginPage } from '../pages/auth/LoginPage'
@@ -66,8 +68,12 @@ function RouteContent({ route }: { route: RouteDefinition }) {
           <SubjectsPage />
         ) : route.id === 'plans' ? (
           <PlansPage />
+        ) : route.id === 'progress' ? (
+          <ProgressPage />
         ) : route.id === 'plan' ? (
           <PlanPage />
+        ) : route.id === 'knowledge-check' ? (
+          <KnowledgeCheckPage />
         ) : route.id === 'schedule' ? (
           <SchedulePage />
         ) : route.id === 'storage' || (route.id === 'notes' && !noteIdFromPath(location.pathname)) ? (

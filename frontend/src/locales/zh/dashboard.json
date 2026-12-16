@@ -1,4 +1,40 @@
 {
+  "share": {
+    "action": "分享",
+    "title": "我的学习统计",
+    "save": "下载 PNG",
+    "intro": "我在 trajectory 学习",
+    "mentor": "与 AI 导师一起",
+    "start": "按自己的节奏",
+    "time": "学习时间",
+    "join": "和我一起学习吧！",
+    "error": "生成失败，请关闭后重试。",
+    "fallback": "请下载图片后分享。",
+    "days": {
+      "other": "天连续学习"
+    }
+  },
+  "report": {
+    "day": "日",
+    "week": "周",
+    "month": "月",
+    "prev": "上一时段",
+    "next": "下一时段",
+    "hour": "{n} 小时",
+    "minute": "{n} 分钟",
+    "goals": "计划进度",
+    "time": "时间 / 计划",
+    "proof": "已验证 / 已完成",
+    "studyday": "每日学习",
+    "studyweek": "每周学习",
+    "studymonth": "每月学习",
+    "vs": "较上一时段",
+    "done": "已完成任务",
+    "seven": "最近七天",
+    "legend": "柱形显示学习时间，横线表示计划。点击查看当天。",
+    "empty": "暂无学习时间，请在计划中记录实际分钟数。",
+    "today": "今日任务"
+  },
   "greeting": "欢迎回来，{name}",
   "greetingGuest": "欢迎回来",
   "dayLabel": "你的一天",

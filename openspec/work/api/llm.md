@@ -16,7 +16,7 @@
 
 | Поле | Тип | Ограничения |
 |---|---|---|
-| `provider` | enum | `gigachat|openrouter|claude` |
+| `provider` | enum | `openrouter|claude` |
 | `api_key` | string | non-empty, без plaintext в логах |
 
 - Действие: для любого провайдера сервер проверяет активное согласие `ai_provider_processing`. Для OpenRouter/Claude сервер дополнительно проверяет актуальное согласие `cross_border_transfer`, привязанное к этому провайдеру. Проверка выполняется по версии в `privacy-consent`; клиент не может заменить её boolean-полем. Затем выполняется тестовый минимальный вызов и успешный ключ шифруется AES-256-GCM.
@@ -43,7 +43,7 @@
 - Ответ `200`:
 
 ```json
-{"keys":[{"provider":"gigachat","last4":"ab12","key_version":"1","created_at":"2026-12-04T10:00:00Z","status":"verified"}]}
+{"keys":[{"provider":"openrouter","last4":"ab12","key_version":"1","created_at":"2026-12-04T10:00:00Z","status":"verified"}]}
 ```
 
 - Plaintext отсутствует.

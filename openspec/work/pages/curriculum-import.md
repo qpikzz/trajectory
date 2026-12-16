@@ -42,6 +42,10 @@
 8. `POST /api/v1/curriculum/subjects`
 9. `POST /api/v1/curriculum/subjects/{subjectId}/topics`
 10. `GET /api/v1/curriculum/subjects/{subjectId}/topics`
+11. `PATCH /api/v1/curriculum/topics/{topicId}`
+12. `DELETE /api/v1/curriculum/topics/{topicId}`
+
+Для `schedule_image` без утверждённого OCR backend отвечает `422 SCHEDULE_IMAGE_PARSER_UNAVAILABLE`; страница обязана показать ручную форму ввода предметов и тем вместо ожидания результата распознавания.
 
 ## Адаптивность
 

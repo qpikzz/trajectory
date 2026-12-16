@@ -1,0 +1,56 @@
+.plan-offers {
+  display:grid;
+  gap:1rem;
+  align-items:start;
+}
+.plan-offer {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  display:grid;
+  gap:1.15rem;
+  padding:clamp(1.1rem, 2.4cqw, 1.65rem);
+  border:1px solid var(--border-subtle);
+  border-radius:var(--r-lg);
+  background:var(--surface);
+}
+.plan-offer[data-plan=plus] { background:var(--brand-burgundy); color:var(--brand-parchment); }
+.plan-offer[data-plan=pro] { background:var(--brand-navy); color:var(--brand-parchment); }
+.plan-offer h3 { color:inherit; }
+.plan-pitch { max-width:26ch; opacity:.9; }
+.plan-orbits { position:absolute; z-index:-1; right:0; top:0; width:min(30%, 6.4rem); }
+.plan-number { display:block; font:600 clamp(2.2rem,4cqw,3rem)/1.2 var(--type-heading); }
+.plan-offer dl { border-top:1px solid color-mix(in srgb,currentColor 22%,transparent); padding-top:1rem; }
+.plan-action {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.5rem;
+  min-height:2.9rem;
+  font-weight:600;
+  border-radius:var(--r-md);
+}
+:is(a,button).plan-action { background:var(--brand-parchment); color:var(--brand-navy); cursor:pointer; }
+.plan-offer[data-plan=free] a.plan-action { background:var(--brand-navy); color:var(--brand-parchment); }
+.plan-action[aria-expanded=true] svg { transform:rotate(180deg); }
+.plan-offer > div.bg-surface { color:var(--ink); }
+.plan-table table { min-width:38rem; }
+@container (min-width:49rem) {
+  .plan-offers { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .plan-pitch { min-height:3lh; }
+  .plan-offer { grid-template-rows:auto auto auto 1fr minmax(2.9rem,auto); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .plan-title, .plan-figure {
+    animation:plan-reveal .48s var(--studio-enter) backwards;
+  }
+  .plan-offer[data-plan=plus] .plan-figure { animation-delay:.08s; }
+  .plan-offer[data-plan=pro] .plan-figure { animation-delay:.16s; }
+  .plan-orbits path { stroke-dasharray:1; animation:plan-draw .85s ease-out backwards; }
+  .plan-meter [role=progressbar] > div { transform-origin:left; animation:plan-fill .7s ease-out backwards; }
+  .plan-action, .plan-action svg { transition:transform .2s ease-out; }
+  :is(a,button).plan-action:hover { transform:translateY(-2px); }
+  @keyframes plan-reveal { from { opacity:0; transform:translateY(.45em); } }
+  @keyframes plan-draw { from { stroke-dashoffset:1; } }
+  @keyframes plan-fill { from { transform:scaleX(0); } }
+}

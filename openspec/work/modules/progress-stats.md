@@ -32,6 +32,9 @@
 - Plan vs fact: planned minutes берутся из плана; actual minutes — только опционально введённые пользователем при закрытии задачи, без таймера и автоматического отслеживания. Сводка явно именует фактическое время как user-reported; null не трактуется как 0.
 - Streak — число последовательных локальных дней с ≥1 confirmed educational action; без подтверждённого действия день пропускается. Не считать сообщения, просмотры, потраченные часы или rest.
 - `daily_activity(user_id,date,count)` обновляется идемпотентно из подтверждённых evidence, уникальность по source event. Повтор event не увеличивает count.
+- Source event хранится в `daily_activity_event` с уникальностью `(user_id, source_type, source_id)`: подтверждённый учебный `plan_task` и завершённый `check_attempt`, не использованный как evidence плана; `daily_activity` пересобирается из журнала.
+- Rest self-report в текущей реализации привязан к окнам из `WeeklyPlan.confirmed.rest_windows`; идентификатор окна — детерминированный UUID от `(week_start, index)`.
+- `mastery` не хранит историю, поэтому `trend` возвращается как `null` (unknown), а не вычисляется задним числом.
 - Heatmap охватывает `STATS_HEATMAP_WEEKS=52` (заглушка, задаёт аналитик); она показывает интенсивность, но не оценивает качество/личность и не публикуется автоматически.
 - Graph only reads current user's `note_links`; dangling target отображается как broken-link node/state. Ограничения `STATS_GRAPH_NODE_LIMIT`, `STATS_GRAPH_EDGE_LIMIT`; обход ограничен числом узлов/глубиной.
 - Кэш private per-user, инвалидируется при подтверждении attempt/task, изменении плана, link или rest self-report. Если SQL budget exceeded, сервер возвращает явный 503/429, не подменяет данные success-shaped ответом.

@@ -162,6 +162,14 @@ export function AppShell({ children }: AppShellProps) {
     }, 0)
   }, [])
 
+  // Account links can navigate via the router instead of the sidebar callback.
+  // Never leave an old drawer trapping focus over the destination.
+  const previousLocation = useRef(location)
+  useEffect(() => {
+    if (mobileOpen && previousLocation.current !== location) closeMobileAfterNavigate()
+    previousLocation.current = location
+  }, [location, mobileOpen, closeMobileAfterNavigate])
+
   const closeMobile = useCallback(() => {
     setMobileOpen(false)
   }, [])
@@ -188,7 +196,7 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <ChatsProvider>
-      <div ref={shell} data-guide-shell data-chat={pathname === '/chat' || undefined} className="studio-shell safe-viewport relative min-h-dvh bg-bg-base text-ink">
+      <div ref={shell} data-guide-shell data-progress={pathname === '/progress' || undefined} data-chat={pathname === '/chat' || undefined} className="studio-shell safe-viewport relative min-h-dvh bg-bg-base text-ink">
       <a
         href="#main-content"
         className="focus-ring sr-only rounded-sm bg-surface px-4 py-2 type-button focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10"
@@ -196,7 +204,7 @@ export function AppShell({ children }: AppShellProps) {
         {t('app.shell.skipToContent')}
       </a>
 
-      <RouteField />
+      {pathname !== '/progress' && <RouteField />}
       <div className="studio-frame safe-viewport-height flex">
         <ResizableSidebar
           activePath={pathname}

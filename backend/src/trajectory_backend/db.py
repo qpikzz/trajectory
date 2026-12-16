@@ -82,6 +82,7 @@ async def init_models(engine: AsyncEngine) -> None:
     from . import chat_models  # noqa: F401
     from . import deletion_models  # noqa: F401
     from . import document_models  # noqa: F401
+    from . import curriculum_models  # noqa: F401
     from . import guide_models  # noqa: F401
     from . import knowledge_models  # noqa: F401
     from . import mail_models  # noqa: F401
@@ -90,7 +91,9 @@ async def init_models(engine: AsyncEngine) -> None:
     from . import onboarding_llm_models  # noqa: F401
     from . import plan_models  # noqa: F401
     from . import profile_models  # noqa: F401
+    from . import provider_key_models  # noqa: F401
     from . import schedule_models  # noqa: F401
+    from . import stats_models  # noqa: F401
     from . import storage_models  # noqa: F401
     from . import usage_models  # noqa: F401
     from . import weekly_plan_model  # noqa: F401

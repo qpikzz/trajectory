@@ -179,6 +179,13 @@ class Settings(BaseSettings):
     openrouter_api_url: str = "https://openrouter.ai/api/v1/chat/completions"
     openrouter_timeout_seconds: PositiveFloat = 30.0
     llm_embedding_model: str = "local-lexical"
+    llm_key_kek: SecretStr = SecretStr("")
+    llm_key_kek_version: str = "1"
+    rate_llm_key: PositiveInt = 10
+    llm_verify_timeout_seconds: PositiveFloat = 10.0
+    openrouter_verify_url: str = "https://openrouter.ai/api/v1/key"
+    claude_verify_url: str = "https://api.anthropic.com/v1/models"
+    claude_api_url: str = "https://api.anthropic.com/v1/messages"
 
     chat_message_max_chars: PositiveInt = 4000
     chat_context_window: PositiveInt = 12
@@ -216,6 +223,20 @@ class Settings(BaseSettings):
     schedule_pattern_limit: PositiveInt = 250
     schedule_deadline_limit: PositiveInt = 500
     curriculum_subject_limit: PositiveInt = 50
+    curriculum_subject_name_max: PositiveInt = 120
+    curriculum_topic_name_max: PositiveInt = 200
+    curriculum_priority_min: int = Field(default=1, ge=1, le=100)
+    curriculum_priority_max: int = Field(default=5, ge=1, le=100)
+    curriculum_priority_default: int = Field(default=3, ge=1, le=100)
+    curriculum_page_size: PositiveInt = 50
+    curriculum_max_nodes: PositiveInt = 500
+    curriculum_import_cache_ttl: PositiveInt = 86400
+    subject_motivation_cache_ttl: PositiveInt = 86400
+    subject_motivation_max_tokens: PositiveInt = 600
+    subject_motivation_skills_max: PositiveInt = 5
+    subject_motivation_text_max_chars: PositiveInt = 600
+    rate_curriculum_import: PositiveInt = 20
+    rate_subject_motivation: PositiveInt = 30
     rate_schedule_read: PositiveInt = 120
     rate_schedule_write: PositiveInt = 60
 
@@ -257,6 +278,17 @@ class Settings(BaseSettings):
     knowledge_repeat_weight_second: float = Field(default=0.5, ge=0, le=1)
     knowledge_repeat_weight_decay: float = Field(default=0.5, ge=0, le=1)
     knowledge_review_intervals_days: tuple[PositiveInt, PositiveInt, PositiveInt, PositiveInt, PositiveInt] = (1, 3, 7, 14, 30)
+
+    rate_stats_read: PositiveInt = 60
+    stats_max_range_days: int = Field(default=366, ge=1, le=3660)
+    stats_heatmap_weeks: int = Field(default=52, ge=1, le=104)
+    stats_graph_node_limit: int = Field(default=200, ge=1, le=1000)
+    stats_graph_edge_limit: int = Field(default=500, ge=1, le=5000)
+    stats_graph_depth_max: int = Field(default=3, ge=1, le=10)
+    stats_response_budget_ms: PositiveInt = 2000
+    stats_response_bytes_max: PositiveInt = 1_000_000
+    stats_cache_ttl: PositiveInt = 300
+    stats_page_size: int = Field(default=50, ge=1, le=100)
 
     storage_document_root: Path = Path("storage-documents")
     storage_max_file_bytes: PositiveInt = 25 * 1024 * 1024

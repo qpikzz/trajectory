@@ -236,4 +236,7 @@ async def withdraw_consent(
         user_id=user.id, consent_type=consent_type, scope=normalized_scope,
         document_version=row.document_version, accepted=False, created_at=now,
     ) for row in active)
+    if consent_type == "cross_border_transfer":
+        from ..services import provider_keys
+        await provider_keys.disable_provider_key(session, user.id, normalized_scope)
     return {"consent_type": consent_type, "scope": scope, "withdrawn_at": now.isoformat()}

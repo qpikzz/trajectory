@@ -1,3 +1,4 @@
+import { TaskList } from '../progress/TaskList'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { useAuth } from '../../auth/useAuth'
 import { DecorLayer } from '../../components/decor/DecorLayer'
@@ -483,17 +484,15 @@ function TodayTasks({
   plan,
   overview,
   today,
-  locale,
 }: {
   plan: QueryState<HomePlan>
   overview: DayOverview
   today: string
-  locale: string
 }) {
   const { t } = useI18n()
 
   if (plan.status === 'loading') {
-    return <WidgetSkeleton label={t('dashboard.today.tasks')} lines={2} />
+    return <WidgetSkeleton label={t('dashboard.report.today')} lines={2} />
   }
   if (isFailed(plan)) {
     return (
@@ -514,49 +513,13 @@ function TodayTasks({
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="type-body font-medium text-ink">
-          {t('dashboard.today.tasks')}
+          {t('dashboard.report.today')}
         </h3>
         <span className="type-caption text-ink-2">
           {t('dashboard.today.taskCount', { count: tasks.length })}
         </span>
       </div>
-      <ul className="flex flex-col gap-2">
-        {tasks.map((task) => {
-          const done = taskDone(task.status)
-          return (
-            <li
-              key={task.id}
-              className="flex items-start gap-3 rounded-sm border border-border-subtle bg-bg-raised p-3"
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'mt-1.5 size-2.5 shrink-0 rounded-pill',
-                  done ? 'bg-teal-500' : 'bg-coral-500',
-                )}
-              />
-              <div className="min-w-0 flex-1">
-                <p className="type-body-sm font-medium wrap-anywhere text-ink">
-                  {task.title}
-                </p>
-                <p className="type-caption text-ink-2">
-                  {task.subject_name} ·{' '}
-                  {formatClock(task.starts_at, timeZone, locale)}–
-                  {formatClock(task.ends_at, timeZone, locale)} ·{' '}
-                  {t('dashboard.today.minutes', {
-                    count: task.estimated_minutes,
-                  })}
-                </p>
-              </div>
-              <span className="shrink-0 type-caption text-ink-2">
-                {done
-                  ? t('dashboard.today.statusDone')
-                  : t('dashboard.today.statusTodo')}
-              </span>
-            </li>
-          )
-        })}
-      </ul>
+      <TaskList tasks={tasks} zone={timeZone} />
     </div>
   )
 }
@@ -735,7 +698,6 @@ function TodayCard({
           plan={plan}
           overview={overview}
           today={today}
-          locale={locale}
         />
         <TodayDeadlines
           schedule={schedule}
@@ -1308,8 +1270,8 @@ function StatsSection({
               ghost={!summaryLoading && summary?.learning_streak_days == null}
               to="/progress"
               ghostTo="/plan"
-              icon="achievements"
-              iconClass="text-ink"
+              icon="flame"
+              iconClass={summary?.learning_streak_days ? "study-flame" : "text-ink-muted"}
             >
               <WeekCells
                 actual={actual}
@@ -1711,7 +1673,12 @@ export function HomePage() {
   if (nextStep.loading) {
     daily = <DailySkeleton />
   } else if (nextStep.step) {
-    daily = <NextStepCard step={nextStep.step} />
+    daily = <div className="grid gap-4">
+      <NextStepCard step={nextStep.step} />
+      {overview.tasks.length > 0 && <GlassLiteCard>
+        <TodayTasks plan={data.plan} overview={overview} today={data.today} />
+      </GlassLiteCard>}
+    </div>
   } else if (nextStep.failed && !overview.hasData) {
     daily = (
       <GlassLiteCard className="flex h-full flex-col gap-4">

@@ -53,6 +53,7 @@ function resolveModesLayout(
 const routesById = new Map(routeDefinitions.map((route) => [route.id, route]))
 
 const storageActions: Array<{ id: string; path: string; labelKey: string; icon: IconName }> = [
+  { id: 'graph', path: '/notes', labelKey: 'notes.graph.title', icon: 'graph' },
   { id: 'new-note', path: '/storage?new=note', labelKey: 'app.sidebar.storage.newNote', icon: 'notePlus' },
   { id: 'new-folder', path: '/storage?new=folder', labelKey: 'app.sidebar.storage.newFolder', icon: 'folderPlus' },
   { id: 'upload', path: '/storage?upload=1', labelKey: 'app.sidebar.storage.upload', icon: 'upload' },
@@ -163,7 +164,7 @@ export function Sidebar({
             path: action.path,
             labelKey: action.labelKey,
             icon: action.icon,
-            active: false,
+            active: action.path === activePath,
           })),
         ]
       : panel === 'chats'
@@ -195,7 +196,7 @@ export function Sidebar({
     <aside
       ref={asideRef}
       className={cn(
-        'studio-sidebar nav-width relative flex h-full w-66 shrink-0 flex-col overflow-y-auto bg-bg-raised p-2',
+        'studio-sidebar nav-width relative flex h-full w-66 shrink-0 flex-col bg-bg-raised p-2',
         resizing ? 'nav-width-resizing' : '',
       )}
       style={width === undefined ? undefined : { width }}
@@ -388,7 +389,7 @@ export function Sidebar({
       </div>
 
       <div className="studio-account mt-auto shrink-0 border-t border-border-subtle pt-3">
-        <UserMenu collapsed={collapsed} />
+        <UserMenu collapsed={collapsed} onAfterNavigate={onAfterNavigate} />
       </div>
     </aside>
   )

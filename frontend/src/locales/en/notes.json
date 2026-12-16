@@ -1,4 +1,16 @@
 {
+  "graph": {
+    "title": "Note graph",
+    "hint": "Select a node to open it. Type [[Note title]] in another note and save to connect them.",
+    "in": "Zoom in",
+    "out": "Zoom out",
+    "reset": "Reset view",
+    "count": "Notes · {nodes}   Links · {edges}",
+    "search": "Search graph",
+    "none": "No matches",
+    "limit": "Only part of this graph is shown.",
+    "error": "Could not load the graph."
+  },
   "title": "Note title",
   "editor": "Note content",
   "format": "Formatting",

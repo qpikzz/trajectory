@@ -1,4 +1,41 @@
 {
+  "share": {
+    "action": "Share",
+    "title": "My study stats",
+    "save": "Download PNG",
+    "intro": "I study with trajectory",
+    "mentor": "and my AI mentor",
+    "start": "At my pace",
+    "time": "Study time",
+    "join": "Join me!",
+    "error": "Could not create the image. Close and try again.",
+    "fallback": "Download the image to share it.",
+    "days": {
+      "one": "day in a row",
+      "other": "days in a row"
+    }
+  },
+  "report": {
+    "day": "Day",
+    "week": "Week",
+    "month": "Month",
+    "prev": "Previous period",
+    "next": "Next period",
+    "hour": "{n} h",
+    "minute": "{n} min",
+    "goals": "Plan progress",
+    "time": "Time / plan",
+    "proof": "Verified / done",
+    "studyday": "Study today",
+    "studyweek": "Daily study this week",
+    "studymonth": "Study this month",
+    "vs": "vs. previous period",
+    "done": "Tasks completed",
+    "seven": "Last 7 days",
+    "legend": "Bars show study time. The line marks the plan. Select a bar to open that day.",
+    "empty": "No study time logged. Record your minutes in the plan.",
+    "today": "Today’s tasks"
+  },
   "greeting": "Welcome back, {name}",
   "greetingGuest": "Welcome back",
   "dayLabel": "Your day",

@@ -10,13 +10,13 @@
 
 ## Компоненты
 
-- App-shell навигация: вкладка `app.nav.notes`.
-- `NotesTree` — дерево заметок/папок и поиск.
-- `MilkdownEditor` — Markdown без raw HTML.
-- `BacklinksPanel` — входящие ссылки и граф.
-- `BrokenLinkState` — цель не существует или недоступна.
+- `NotePage` (`pages/app/NotePage.tsx`) — загрузка заметки, шапка с редактируемым заголовком, связка редактора и панелей.
+- `MilkdownEditor` (`pages/app/MilkdownEditor.tsx`) — Markdown-редактор без raw HTML, тулбар и автодополнение `[[...]]`.
+- `NotesDrawer` (`pages/app/NotesDrawer.tsx`) — мобильное дерево заметок/папок на базе `StorageTree`.
+- `BacklinksPanel` — входящие обратные ссылки (без графа).
 - `VersionHistory` — последние N версий и откат.
-- `SaveState` — saved/saving/conflict.
+- `StorageTree` (`components/app/StorageTree.tsx`) — дерево хранилища с заметками и файлами; в SideBar и мобильном drawer.
+- Состояния сохранения/flush, ошибки и broken-link показываются inline в `NotePage`/`MilkdownEditor`; отдельных компонентов `NotesTree`, `BrokenLinkState`, `SaveState` нет.
 
 ## Поля и валидация
 
