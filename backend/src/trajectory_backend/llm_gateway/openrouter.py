@@ -17,22 +17,14 @@ from .provider import ProviderCall, lexical_embedding
 from .schemas import LLMEmbedding, LLMMessage, LLMText
 from .scrubber import SecretScrubber
 
-FREE_MODEL_SUFFIX = ":free"
 DEFAULT_API_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 
-def is_free_openrouter_model(model: str) -> bool:
+def validate_openrouter_model(model: str) -> str:
     value = model.strip()
-    return bool(value) and value.endswith(FREE_MODEL_SUFFIX) and not any(
-        character.isspace() for character in value
-    )
-
-
-def require_free_openrouter_model(model: str) -> str:
-    value = model.strip()
-    if not is_free_openrouter_model(value):
+    if not value or any(character.isspace() for character in value):
         raise LLMConfigurationError(
-            "OpenRouter provider accepts only free models ending in ':free'"
+            "OpenRouter model must be a non-empty model ID without whitespace"
         )
     return value
 
@@ -87,11 +79,11 @@ class OpenRouterProvider:
         max_tokens: int,
         temperature: float | None,
     ) -> LLMText:
-        free_model = require_free_openrouter_model(model)
+        selected_model = validate_openrouter_model(model)
         if not self._api_key:
             raise LLMProviderUnavailableError("OpenRouter API key is not configured")
         call = ProviderCall(
-            model=free_model,
+            model=selected_model,
             messages=tuple(messages),
             max_tokens=max_tokens,
             temperature=temperature,

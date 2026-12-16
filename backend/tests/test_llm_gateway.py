@@ -23,7 +23,7 @@ from trajectory_backend.llm_gateway import (
 )
 
 API_KEY = "example-openrouter-key-value"
-FREE_MODEL = "vendor/free-model:free"
+MODEL = "deepseek/deepseek-v4-flash-0731"
 
 
 class StructuredAnswer(BaseModel):
@@ -33,7 +33,7 @@ class StructuredAnswer(BaseModel):
 
 def completion_payload(content: str) -> dict[str, object]:
     return {
-        "model": FREE_MODEL,
+        "model": MODEL,
         "choices": [{"message": {"role": "assistant", "content": content}}],
         "usage": {"prompt_tokens": 7, "completion_tokens": 3, "total_tokens": 10},
     }
@@ -60,7 +60,7 @@ async def test_complete_calls_openrouter_with_bearer_and_normalizes_response():
         assert request.headers["http-referer"] == "https://trajectory.test"
         assert request.headers["x-title"] == "trajectory"
         body = json.loads(request.content)
-        assert body["model"] == FREE_MODEL
+        assert body["model"] == MODEL
         assert body["messages"][0] == {"role": "system", "content": "Synthetic task"}
         assert body["messages"][1] == {"role": "user", "content": "Synthetic payload"}
         assert body["max_tokens"] == 128
@@ -71,7 +71,7 @@ async def test_complete_calls_openrouter_with_bearer_and_normalizes_response():
     provider = provider_with(handler)
     try:
         result = await provider.complete(
-            model=FREE_MODEL,
+            model=MODEL,
             messages=[
                 LLMMessage(role="system", content="Synthetic task"),
                 LLMMessage(role="user", content="Synthetic payload"),
@@ -83,33 +83,34 @@ async def test_complete_calls_openrouter_with_bearer_and_normalizes_response():
         await provider.aclose()
 
     assert result.content == "Synthetic answer"
-    assert result.model == FREE_MODEL
+    assert result.model == MODEL
     assert result.provider == "openrouter"
     assert (result.tokens_in, result.tokens_out) == (7, 3)
     assert len(requests) == 1
 
 
 @pytest.mark.asyncio
-async def test_paid_openrouter_model_is_rejected_before_network_request():
+async def test_paid_openrouter_model_is_sent_to_provider():
     requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         requests.append(request)
-        return httpx.Response(200, json=completion_payload("should not be called"))
+        return httpx.Response(200, json=completion_payload("Synthetic answer"))
 
     provider = provider_with(handler)
     try:
-        with pytest.raises(LLMConfigurationError):
-            await provider.complete(
-                model="vendor/paid-model",
-                messages=[LLMMessage(role="user", content="Synthetic")],
-                max_tokens=16,
-                temperature=None,
-            )
+        result = await provider.complete(
+            model="vendor/paid-model",
+            messages=[LLMMessage(role="user", content="Synthetic")],
+            max_tokens=16,
+            temperature=None,
+        )
     finally:
         await provider.aclose()
 
-    assert requests == []
+    assert result.content == "Synthetic answer"
+    assert len(requests) == 1
+    assert json.loads(requests[0].content)["model"] == "vendor/paid-model"
 
 
 @pytest.mark.asyncio
@@ -123,7 +124,7 @@ async def test_missing_api_key_is_provider_unavailable():
     try:
         with pytest.raises(LLMProviderUnavailableError):
             await provider.complete(
-                model=FREE_MODEL,
+                model=MODEL,
                 messages=[LLMMessage(role="user", content="Synthetic")],
                 max_tokens=16,
                 temperature=None,
@@ -141,7 +142,7 @@ async def test_provider_error_is_normalized_without_body():
     try:
         with pytest.raises(LLMProviderUnavailableError) as error:
             await provider.complete(
-                model=FREE_MODEL,
+                model=MODEL,
                 messages=[LLMMessage(role="user", content="Synthetic")],
                 max_tokens=16,
                 temperature=None,
@@ -163,7 +164,7 @@ async def test_timeout_is_normalized():
     try:
         with pytest.raises(LLMTimeoutError) as error:
             await provider.complete(
-                model=FREE_MODEL,
+                model=MODEL,
                 messages=[LLMMessage(role="user", content="Synthetic")],
                 max_tokens=16,
                 temperature=None,
@@ -194,7 +195,7 @@ async def test_statuses_are_normalized(status, expected):
     try:
         with pytest.raises(expected):
             await provider.complete(
-                model=FREE_MODEL,
+                model=MODEL,
                 messages=[LLMMessage(role="user", content="Synthetic")],
                 max_tokens=16,
                 temperature=None,
@@ -212,7 +213,7 @@ async def test_invalid_completion_payload_is_provider_error():
     try:
         with pytest.raises(LLMProviderUnavailableError):
             await provider.complete(
-                model=FREE_MODEL,
+                model=MODEL,
                 messages=[LLMMessage(role="user", content="Synthetic")],
                 max_tokens=16,
                 temperature=None,
@@ -227,23 +228,23 @@ def test_blank_cross_border_versions_env_uses_empty_mapping(monkeypatch):
     assert settings.privacy_cross_border_versions == {}
 
 
-def test_model_registry_uses_free_models_per_plan():
+def test_model_registry_uses_configured_models_per_plan():
     settings = Settings(
-        llm_model_free="vendor/free-explicit:free",
-        llm_model_plus="vendor/plus-free:free",
-        llm_model_pro="vendor/pro-free:free",
+        llm_model_free="deepseek/deepseek-v4-flash-0731",
+        llm_model_plus="deepseek/deepseek-chat",
+        llm_model_pro="deepseek/deepseek-v4.1-flash-1017",
     )
     registry = ModelRegistry(settings)
-    assert registry.model_for("free") == "vendor/free-explicit:free"
-    assert registry.model_for("plus") == "vendor/plus-free:free"
-    assert registry.model_for("pro") == "vendor/pro-free:free"
+    assert registry.model_for("free") == "deepseek/deepseek-v4-flash-0731"
+    assert registry.model_for("plus") == "deepseek/deepseek-chat"
+    assert registry.model_for("pro") == "deepseek/deepseek-v4.1-flash-1017"
     assert registry.embedding_model() == "local-lexical"
 
 
-def test_model_registry_rejects_missing_or_paid_models():
+def test_model_registry_rejects_missing_or_invalid_models():
     with pytest.raises(LLMConfigurationError):
         ModelRegistry(Settings(_env_file=None)).model_for("free")
-    for value in ("vendor/paid-model", "vendor/free-model", "free-model:paid"):
+    for value in ("", "   ", "vendor/bad model"):
         with pytest.raises(LLMConfigurationError):
             ModelRegistry(Settings(_env_file=None, llm_model_free=value)).model_for("free")
     with pytest.raises(LLMConfigurationError):
@@ -277,7 +278,7 @@ async def test_structured_complete_validates_pydantic_schema():
     provider = MockLLMProvider(['{"answer": "synthetic", "score": 8}'])
     gateway = LLMGateway(
         provider,
-        ModelRegistry(Settings(_env_file=None, llm_model_free="mock/free-model:free")),
+        ModelRegistry(Settings(_env_file=None, llm_model_free="mock/deepseek-chat")),
     )
 
     result = await gateway.structured_complete(
@@ -291,7 +292,7 @@ async def test_structured_complete_validates_pydantic_schema():
     assert result == StructuredAnswer(answer="synthetic", score=8)
     assert len(provider.calls) == 1
     call = provider.calls[0]
-    assert call.model == "mock/free-model:free"
+    assert call.model == "mock/deepseek-chat"
     assert call.messages[0].role == "system"
     assert "JSON Schema" in call.messages[0].content
     assert "Synthetic question" in call.messages[1].content
@@ -302,7 +303,7 @@ async def test_structured_complete_retries_once_after_invalid_schema():
     provider = MockLLMProvider(['{"answer": "missing score"}', '{"answer": "ok", "score": 10}'])
     gateway = LLMGateway(
         provider,
-        ModelRegistry(Settings(_env_file=None, llm_model_free="mock/free-model:free")),
+        ModelRegistry(Settings(_env_file=None, llm_model_free="mock/deepseek-chat")),
     )
 
     result = await gateway.structured_complete(
@@ -318,7 +319,7 @@ async def test_structured_complete_fails_after_one_invalid_retry():
     provider = MockLLMProvider(["not json", "still not json"])
     gateway = LLMGateway(
         provider,
-        ModelRegistry(Settings(_env_file=None, llm_model_free="mock/free-model:free")),
+        ModelRegistry(Settings(_env_file=None, llm_model_free="mock/deepseek-chat")),
     )
 
     with pytest.raises(LLMValidationError) as error:
@@ -335,7 +336,7 @@ async def test_structured_complete_honours_zero_retries():
     provider = MockLLMProvider(["not json", '{"answer": "ok", "score": 10}'])
     gateway = LLMGateway(
         provider,
-        ModelRegistry(Settings(_env_file=None, llm_model_free="mock/free-model:free")),
+        ModelRegistry(Settings(_env_file=None, llm_model_free="mock/deepseek-chat")),
     )
 
     with pytest.raises(LLMValidationError):

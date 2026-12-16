@@ -9,7 +9,7 @@ from pydantic import BaseModel, ValidationError
 
 from ..config import Settings
 from .errors import LLMConfigurationError, LLMValidationError
-from .openrouter import require_free_openrouter_model
+from .openrouter import validate_openrouter_model
 from .provider import LLMProvider
 from .schemas import LLMMessage, LLMText
 from .usage import TokenUsage
@@ -39,7 +39,7 @@ class ModelRegistry:
             raise LLMConfigurationError(f"unknown LLM plan: {plan}")
         if not model:
             raise LLMConfigurationError(f"LLM model for plan '{plan}' is not configured")
-        return require_free_openrouter_model(model)
+        return validate_openrouter_model(model)
 
 
 class LLMGateway:
