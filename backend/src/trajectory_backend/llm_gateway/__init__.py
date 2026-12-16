@@ -10,13 +10,12 @@ from .errors import (
     LLMValidationError,
 )
 from .gateway import LLMGateway, ModelRegistry
-from .gigachat import GigaChatProvider
+from .openrouter import OpenRouterProvider, is_free_openrouter_model
 from .provider import LLMProvider, MockLLMProvider, ProviderCall, lexical_embedding
 from .schemas import LLMEmbedding, LLMMessage, LLMText
 from .scrubber import SecretScrubber
 
 __all__ = [
-    "GigaChatProvider",
     "LLMConfigurationError",
     "LLMEmbedding",
     "LLMGateway",
@@ -31,7 +30,9 @@ __all__ = [
     "LLMValidationError",
     "MockLLMProvider",
     "ModelRegistry",
+    "OpenRouterProvider",
     "ProviderCall",
     "SecretScrubber",
+    "is_free_openrouter_model",
     "lexical_embedding",
 ]

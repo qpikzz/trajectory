@@ -1,21 +1,26 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from datetime import time
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, PositiveFloat, PositiveInt, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    @field_validator("gigachat_ca_bundle", mode="before")
+    @field_validator("privacy_cross_border_versions", mode="before")
     @classmethod
-    def blank_ca_bundle(cls, value):
-        if isinstance(value, str) and not value.strip():
-            return None
+    def parse_cross_border_versions(cls, value):
+        if value is None:
+            return {}
+        if isinstance(value, str):
+            if not value.strip():
+                return {}
+            return json.loads(value)
         return value
 
     app_env: str = "dev"
@@ -46,7 +51,9 @@ class Settings(BaseSettings):
     privacy_documents_dir: Path = Path("legal-documents")
     privacy_policy_document_version: str = "v0.1"
     privacy_public_profile_document_version: str | None = None
-    privacy_cross_border_versions: dict[Literal["openrouter", "claude"], str] = Field(default_factory=dict)
+    privacy_cross_border_versions: Annotated[
+        dict[Literal["openrouter", "claude"], str], NoDecode
+    ] = Field(default_factory=dict)
     rate_privacy_read: PositiveInt = 60
     rate_privacy_write: PositiveInt = 10
     rate_account_delete: PositiveInt = 3
@@ -182,19 +189,15 @@ class Settings(BaseSettings):
     llm_monthly_tokens_pro: PositiveInt = 480_000
     llm_reservation_ttl_seconds: PositiveInt = 300
     rate_llm_usage_read: PositiveInt = 120
-    gigachat_free_model_set: tuple[str, ...] = ()
-    gigachat_credentials: SecretStr = SecretStr("")
-    gigachat_scope: str = "GIGACHAT_API_PERS"
-    gigachat_auth_url: str = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"
-    gigachat_api_url: str = "https://gigachat.devices.sberbank.ru/api/v1/chat/completions"
-    gigachat_timeout_seconds: PositiveFloat = 30.0
-    gigachat_ca_bundle: Path | None = None
+    openrouter_api_key: SecretStr = SecretStr("")
+    openrouter_api_url: str = "https://openrouter.ai/api/v1/chat/completions"
+    openrouter_timeout_seconds: PositiveFloat = 30.0
+    llm_embedding_model: str = "local-lexical"
     llm_key_kek: SecretStr = SecretStr("")
     llm_key_kek_version: str = "1"
     rate_llm_key: PositiveInt = 10
     llm_verify_timeout_seconds: PositiveFloat = 10.0
     openrouter_verify_url: str = "https://openrouter.ai/api/v1/key"
-    openrouter_api_url: str = "https://openrouter.ai/api/v1/chat/completions"
     claude_verify_url: str = "https://api.anthropic.com/v1/models"
     claude_api_url: str = "https://api.anthropic.com/v1/messages"
 
@@ -210,8 +213,6 @@ class Settings(BaseSettings):
     rate_chat_message: PositiveInt = 20
     chat_crisis_contacts: dict[str, tuple[str, ...]] = {}
 
-    gigachat_embeddings_url: str = "https://gigachat.devices.sberbank.ru/api/v1/embeddings"
-    gigachat_embedding_model: str = "EmbeddingsGigaR"
     indexing_budget_free: PositiveInt = 200_000
     indexing_budget_plus: PositiveInt = 600_000
     indexing_budget_pro: PositiveInt = 1_000_000

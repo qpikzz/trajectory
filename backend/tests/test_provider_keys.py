@@ -146,8 +146,9 @@ def test_verification_failure_marks_key_failed_and_returns_honest_error(
         raise ApiError(422, "PROVIDER_KEY_INVALID", "llm.key_invalid")
 
     monkeypatch.setattr(provider_keys, "verify_with_provider", invalid)
+    accept(client, auth_a, csrf_headers, consent_type="cross_border_transfer", scope="openrouter")
     response = client.post(SETTINGS + "/llm-keys", cookies=auth_a, headers=csrf_headers,
-                           json={"provider": "gigachat", "api_key": KEY})
+                           json={"provider": "openrouter", "api_key": KEY})
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "PROVIDER_KEY_INVALID"
 
@@ -202,12 +203,13 @@ def test_verification_rejects_outdated_consent_version_and_provider_errors(
 
     client.portal.call(seed)
     response = client.post(SETTINGS + "/llm-keys", cookies=auth_a, headers=csrf_headers,
-                           json={"provider": "gigachat", "api_key": KEY})
+                           json={"provider": "openrouter", "api_key": KEY})
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "CONSENT_VERSION_OUTDATED"
 
     config.auth_ai_provider_document_version = "v0.1"
     accept(client, auth_a, csrf_headers, consent_type="ai_provider_processing")
+    accept(client, auth_a, csrf_headers, consent_type="cross_border_transfer", scope="openrouter")
 
     async def run(status_code):
         def handler(request: httpx.Request) -> httpx.Response:
@@ -225,7 +227,7 @@ def test_verification_rejects_outdated_consent_version_and_provider_errors(
     # provider_for_user without a stored key must be an honest error, not a fallback to system key
     async def missing_key():
         async with client.app.state.sessionmaker() as session:
-            return await provider_keys.provider_for_user(session, config, USER_A, "gigachat")
+            return await provider_keys.provider_for_user(session, config, USER_A, "openrouter")
 
     with pytest.raises(ApiError) as error:
         client.portal.call(missing_key)

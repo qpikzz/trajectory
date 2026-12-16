@@ -69,7 +69,7 @@
 | **Frontend** | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, `vite-plugin-pwa`, Milkdown, `react-markdown`, Vitest, Testing Library, oxlint |
 | **Backend** | Python 3.13, FastAPI, SQLAlchemy 2 async, Alembic, Pydantic Settings, `uv`, `asyncpg`, `aiosqlite` |
 | **База данных** | **PostgreSQL 16** в Compose и production-сценарии, роли `trajectory_admin` / `trajectory_migrator` / `trajectory_app`, RLS на пользовательских таблицах. **SQLite** используется только для тестов и отдельного локального запуска |
-| **ИИ и RAG** | Адаптер GigaChat, реестр моделей по тарифам, RAG-индексация документов, ограниченный набор agent-tools с подтверждениями и откатом, `MockLLMProvider` для тестов |
+| **ИИ и RAG** | Адаптер OpenRouter (только бесплатные модели `:free`), реестр моделей по тарифам, локальные lexical-эмбеддинги для RAG, ограниченный набор agent-tools с подтверждениями и откатом, `MockLLMProvider` для тестов |
 | **Почта** | `MailSender` с провайдерами `mailpit` (dev) и SMTP, шаблоны писем на трёх языках |
 | **Обработка документов** | Отдельный `document-worker`: изолированный контейнер без сети, read-only rootfs, разбор и подготовка индексации |
 | **Frontend-раздача** | Nginx в Docker, SPA fallback, проксирование `/api/` на backend |
@@ -95,7 +95,7 @@
 │ storage, guide, billing, ... │       └────────────────────┘
 └───────┬──────────────┬───────┘
         │              │
-        │              ├────▶ GigaChat API / SMTP
+        │              ├────▶ OpenRouter API / SMTP
         │              │
 ┌───────▼────────┐  ┌──▼─────────────────────┐
 │ document-worker│  │ document-* volumes     │
@@ -221,7 +221,7 @@ Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) запускае
 | PostgreSQL | `TRAJECTORY_DB_ADMIN_PASSWORD`, `TRAJECTORY_DB_MIGRATOR_PASSWORD`, `TRAJECTORY_DB_APP_PASSWORD`, `DATABASE_URL` |
 | Приложение | `APP_ENV`, `APP_DEFAULT_LOCALE`, `APP_PUBLIC_URL`, `ALLOWED_ORIGINS` |
 | Auth и почта | `AUTH_HMAC_KEY`, `AUTH_2FA_ENABLED`, `MAIL_PROVIDER`, `MAIL_SMTP_*`, `MAIL_FROM_*` |
-| LLM | `GIGACHAT_CREDENTIALS`, `GIGACHAT_*`, `LLM_MODEL_FREE/PLUS/PRO` |
+| LLM | `OPENROUTER_API_KEY`, `OPENROUTER_TIMEOUT_SECONDS`, `LLM_MODEL_FREE/PLUS/PRO` (`:free`), `LLM_EMBEDDING_MODEL`, `PRIVACY_CROSS_BORDER_VERSIONS`, `LLM_KEY_KEK` |
 | Лимиты | `PLAN_*`, `LLM_*_TOKENS_*`, `STORAGE_*`, `CHAT_*`, `RATE_*` |
 | Приватность | `PRIVACY_DOCUMENT_VERSION`, `PRIVACY_DELETION_DELAY_HOURS`, `AUTH_*_DOCUMENT_VERSION` |
 
@@ -243,7 +243,7 @@ Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) запускае
 ## Текущие ограничения
 
 - Часть модулей второго спринта ещё в работе: прогресс/статистика, достижения, магазин, админка и импорт учебной программы.
-- Боевой LLM и почта требуют настроенных `GIGACHAT_CREDENTIALS` и выбранного SMTP-провайдера; без них доступны тестовые/локальные сценарии.
+- Боевой LLM и почта требуют настроенных `OPENROUTER_API_KEY` (только бесплатные модели с суффиксом `:free`) и выбранного SMTP-провайдера; без них доступны тестовые/локальные сценарии.
 - Production-деплой, HTTPS и DNS для почты остаются организационными задачами команды.
 - Достижения и прогресс на главной показываются только при наличии реальных данных API; заглушки не подставляются.
 

@@ -24,7 +24,7 @@ CLASSIFICATION = {"type_id": "scattered", "confidence": 0.81, "rationale": "Inte
 
 def mock_gateway(client, responses):
     settings = client.app.state.settings
-    settings.llm_model_free = "test-onboarding-model"
+    settings.llm_model_free = "test-onboarding-model:free"
     settings.auth_ai_provider_document_version = "v0.1"
     provider = MockLLMProvider(responses)
     client.app.state.onboarding_llm_gateway = LLMGateway(provider, ModelRegistry(settings))
@@ -119,7 +119,6 @@ def test_missing_model_uses_local_options_and_allows_completion(client, auth_a, 
     provider = mock_gateway(client, [])
     settings = client.app.state.settings
     settings.llm_model_free = ""
-    settings.gigachat_free_model_set = ()
     grant_consent(client, "owner_a")
     setup_answers(client, auth_a, csrf_headers)
 

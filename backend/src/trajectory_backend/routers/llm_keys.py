@@ -16,7 +16,7 @@ router = APIRouter(prefix="/api/v1/settings", tags=["llm-keys"])
 
 
 class KeyInput(AuthRequest):
-    provider: Literal["gigachat", "openrouter", "claude"]
+    provider: Literal["openrouter", "claude"]
     api_key: str = Field(min_length=8, max_length=4096, repr=False)
 
 

@@ -64,7 +64,7 @@ def test_withdrawal_blocks_gateway_and_keeps_history(client, tmp_path, auth_a, a
         await usage.release(USER_A, request_id)
 
     client.portal.call(seed)
-    client.portal.call(reserve, "gigachat")
+    client.portal.call(reserve, "local")
     path = PRIVACY + "/consents"
     scoped = {"consent_type": "cross_border_transfer", "scope": "openrouter", "document_version": "v0.1", "accepted": True}
     assert client.post(path, cookies=auth_a, headers=csrf_headers, json=scoped).status_code == 201
@@ -78,12 +78,12 @@ def test_withdrawal_blocks_gateway_and_keeps_history(client, tmp_path, auth_a, a
     assert client.delete(path + "/ai_provider_processing", cookies=auth_b, headers=csrf_headers).status_code == 404
     assert client.delete(path + "/ai_provider_processing", cookies=auth_a, headers=csrf_headers).status_code == 200
     with pytest.raises(ApiError, match="AI_PROVIDER_CONSENT_REQUIRED"):
-        client.portal.call(reserve, "gigachat")
+        client.portal.call(reserve, "local")
     consent = {"consent_type": "ai_provider_processing", "document_version": "v0.1", "accepted": True}
     first = client.post(path, cookies=auth_a, headers=csrf_headers, json=consent)
     again = client.post(path, cookies=auth_a, headers=csrf_headers, json=consent)
     assert first.status_code == 201 and first.json() == again.json()
-    client.portal.call(reserve, "gigachat")
+    client.portal.call(reserve, "local")
     history = client.get(path, cookies=auth_a).json()["consents"]
     ai = [row for row in history if row["consent_type"] == "ai_provider_processing"]
     assert len(ai) == 2 and ai[0]["withdrawn_at"] and ai[1]["is_current"]

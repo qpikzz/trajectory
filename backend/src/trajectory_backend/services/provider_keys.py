@@ -199,11 +199,7 @@ async def verify_with_provider(
                     },
                 )
             else:
-                response = await client.post(
-                    settings.gigachat_auth_url,
-                    headers={"Accept": "application/json", "Authorization": f"Basic {api_key}"},
-                    data={"scope": settings.gigachat_scope},
-                )
+                raise ApiError(422, "VALIDATION_ERROR", "common.error.validation")
     except httpx.HTTPError:
         raise ApiError(502, "LLM_PROVIDER_UNAVAILABLE", "llm.provider_unavailable") from None
     if response.status_code in {400, 401, 403}:
@@ -252,13 +248,8 @@ async def provider_for_user(
 
     if provider == "openrouter":
         return OpenRouterProvider(api_key=plaintext, api_url=settings.openrouter_api_url,
-                                 timeout_seconds=settings.gigachat_timeout_seconds, transport=transport)
+                                 timeout_seconds=settings.openrouter_timeout_seconds, transport=transport)
     if provider == "claude":
         return ClaudeProvider(api_key=plaintext, api_url=settings.claude_api_url,
-                             timeout_seconds=settings.gigachat_timeout_seconds, transport=transport)
-    from ..llm_gateway.gigachat import GigaChatProvider
-    return GigaChatProvider(
-        credentials=plaintext, scope=settings.gigachat_scope,
-        auth_url=settings.gigachat_auth_url, api_url=settings.gigachat_api_url,
-        timeout_seconds=settings.gigachat_timeout_seconds, transport=transport,
-    )
+                             timeout_seconds=settings.openrouter_timeout_seconds, transport=transport)
+    raise ApiError(422, "VALIDATION_ERROR", "common.error.validation")

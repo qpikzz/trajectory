@@ -9,6 +9,7 @@ from pydantic import BaseModel, ValidationError
 
 from ..config import Settings
 from .errors import LLMConfigurationError, LLMValidationError
+from .openrouter import require_free_openrouter_model
 from .provider import LLMProvider
 from .schemas import LLMMessage, LLMText
 from .usage import TokenUsage
@@ -22,37 +23,23 @@ class ModelRegistry:
         self._free_model = settings.llm_model_free.strip()
         self._plus_model = settings.llm_model_plus.strip()
         self._pro_model = settings.llm_model_pro.strip()
-        self._embedding_model = settings.gigachat_embedding_model.strip()
-        self._free_model_set = tuple(
-            model.strip() for model in settings.gigachat_free_model_set if model.strip()
-        )
+        self._embedding_model = settings.llm_embedding_model.strip() or "local-lexical"
 
     def embedding_model(self) -> str:
-        if not self._embedding_model:
-            raise LLMConfigurationError("set GIGACHAT_EMBEDDING_MODEL for RAG indexing")
         return self._embedding_model
 
     def model_for(self, plan: str) -> str:
         if plan == "free":
-            if self._free_model:
-                if self._free_model_set and self._free_model not in self._free_model_set:
-                    raise LLMConfigurationError(
-                        "LLM_MODEL_FREE is not part of GIGACHAT_FREE_MODEL_SET"
-                    )
-                return self._free_model
-            if self._free_model_set:
-                # The configured set is ordered from the cheapest model.
-                return self._free_model_set[0]
-            raise LLMConfigurationError(
-                "set LLM_MODEL_FREE or GIGACHAT_FREE_MODEL_SET for the free plan"
-            )
-        if plan == "plus" and self._plus_model:
-            return self._plus_model
-        if plan == "pro" and self._pro_model:
-            return self._pro_model
-        if plan not in {"plus", "pro"}:
+            model = self._free_model
+        elif plan == "plus":
+            model = self._plus_model
+        elif plan == "pro":
+            model = self._pro_model
+        else:
             raise LLMConfigurationError(f"unknown LLM plan: {plan}")
-        raise LLMConfigurationError(f"LLM model for plan '{plan}' is not configured")
+        if not model:
+            raise LLMConfigurationError(f"LLM model for plan '{plan}' is not configured")
+        return require_free_openrouter_model(model)
 
 
 class LLMGateway:

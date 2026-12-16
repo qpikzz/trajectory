@@ -50,9 +50,9 @@ def client(tmp_path):
         database_url=f"sqlite+aiosqlite:///{tmp_path / 'curriculum.db'}",
         storage_document_root=tmp_path / "objects-root",
         argon2_memory_kib=1024,
-        llm_model_free="mock-model",
-        llm_model_plus="mock-plus",
-        llm_model_pro="mock-pro",
+        llm_model_free="mock-model:free",
+        llm_model_plus="mock-plus:free",
+        llm_model_pro="mock-pro:free",
     )
     with TestClient(create_app(settings)) as test_client:
         yield test_client

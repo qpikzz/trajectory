@@ -92,7 +92,7 @@ async def _write_cache(
 async def _embed(
     session: AsyncSession, settings: Settings, gateway, owner: str, text: str,
 ) -> tuple[list[float] | None, str | None]:
-    key = _embedding_key(owner, settings.gigachat_embedding_model, text)
+    key = _embedding_key(owner, settings.llm_embedding_model, text)
     cached = await _read_cache(session, key)
     if isinstance(cached, dict) and isinstance(cached.get("vector"), list):
         return [float(value) for value in cached["vector"]], key

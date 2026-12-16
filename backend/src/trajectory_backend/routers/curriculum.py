@@ -198,7 +198,7 @@ def proposals_from_llm(result: ImportLLMResult, settings: Settings) -> list[dict
 
 def sanitize(settings: Settings, value: str) -> str:
     """Remove accidental secrets from document-derived labels before persisting."""
-    return SecretScrubber((settings.gigachat_credentials.get_secret_value(),)).scrub(value)
+    return SecretScrubber((settings.openrouter_api_key.get_secret_value(),)).scrub(value)
 
 
 async def normalize_with_llm(

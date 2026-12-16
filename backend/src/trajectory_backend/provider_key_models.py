@@ -8,7 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base
 from .models import utcnow
 
-PROVIDERS = ("gigachat", "openrouter", "claude")
+PROVIDERS = ("openrouter", "claude")
 
 
 class ProviderKey(Base):

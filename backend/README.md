@@ -7,7 +7,7 @@ FastAPI-backend персонального ИИ-наставника **trajector
 - Python 3.13, FastAPI, SQLAlchemy 2 async, Alembic, Pydantic Settings, `uv`.
 - **PostgreSQL 16** в Compose и production-сценарии.
 - **SQLite** (`sqlite+aiosqlite`) только для тестов и отдельного локального запуска.
-- Адаптер GigaChat, RAG-индексация документов, ограниченные agent-tools с подтверждениями и откатом.
+- Адаптер OpenRouter (только бесплатные модели `:free`), локальные lexical-эмбеддинги и RAG-индексация документов, ограниченные agent-tools с подтверждениями и откатом.
 - Почта: `MailSender` с `mailpit` (dev) и SMTP-провайдером.
 - Изолированный `document-worker` для обработки загруженных документов.
 
@@ -89,12 +89,12 @@ uv run pytest -q
 | Приложение | `APP_ENV`, `DATABASE_URL`, `APP_DEFAULT_LOCALE`, `APP_PUBLIC_URL`, `ALLOWED_ORIGINS` |
 | Auth | `AUTH_HMAC_KEY`, `AUTH_2FA_ENABLED`, `AUTH_CODE_*`, `AUTH_SESSION_*`, `AUTH_ENABLE_TEST_REGISTRATION` |
 | Почта | `MAIL_PROVIDER`, `MAIL_SMTP_HOST/PORT/USERNAME/PASSWORD/STARTTLS/SSL`, `MAIL_FROM_*`, `MAIL_DAILY_QUOTA` |
-| LLM | `GIGACHAT_CREDENTIALS`, `GIGACHAT_SCOPE`, `GIGACHAT_AUTH_URL`, `GIGACHAT_API_URL`, `GIGACHAT_EMBEDDINGS_URL`, `LLM_MODEL_FREE/PLUS/PRO` |
+| LLM | `OPENROUTER_API_KEY`, `OPENROUTER_TIMEOUT_SECONDS`, `LLM_MODEL_FREE/PLUS/PRO` (`:free`), `LLM_EMBEDDING_MODEL`, `PRIVACY_CROSS_BORDER_VERSIONS`, `LLM_KEY_KEK`, `LLM_KEY_KEK_VERSION` |
 | Storage / notes | `STORAGE_*`, `STORAGE_DOCUMENT_ROOT`, `NOTE_*`, `NOTES_PAGE_SIZE` |
 | Лимиты и тарифы | `PLAN_*`, `LLM_*_TOKENS_*`, `CHAT_*`, `RATE_*`, `KNOWLEDGE_*` |
 | Приватность | `PRIVACY_*`, `AUTH_PD_DOCUMENT_VERSION`, `AUTH_TERMS_DOCUMENT_VERSION` |
 
-Для production задай стабильный `AUTH_HMAC_KEY` для всех процессов, доверенные origin в `ALLOWED_ORIGINS`, реальные версии юридических документов и рабочий почтовый провайдер. Имена моделей GigaChat и состав бесплатного набора задаются окружением.
+Для production задай стабильный `AUTH_HMAC_KEY` для всех процессов, доверенные origin в `ALLOWED_ORIGINS`, реальные версии юридических документов и рабочий почтовый провайдер. Модели OpenRouter задаются окружением и обязаны заканчиваться на `:free`; RAG использует локальные эмбеддинги, поскольку OpenRouter не предоставляет embeddings API.
 
 ## Почта
 
@@ -106,5 +106,5 @@ uv run pytest -q
 
 - Production reverse proxy, TLS и автоматический деплой на VPS в репозитории не настроены.
 - `document-worker` рассчитан на запуск в Compose/Linux с изоляцией без сети; приёмка на целевом окружении остаётся отдельной задачей.
-- Для реального вызова GigaChat нужны согласия пользователя, настроенные модели и учёт usage; без `GIGACHAT_CREDENTIALS` используются mock/тестовые провайдеры.
+- Для реального вызова OpenRouter нужны согласия пользователя (`ai_provider_processing` и `cross_border_transfer`), настроенные бесплатные модели `:free` и учёт usage; без `OPENROUTER_API_KEY` используются mock/тестовые провайдеры.
 - Часть продуктовых модулей (прогресс, достижения, кошелёк, админка) ещё в разработке по плану `openspec/work/TASKS.md`.
