@@ -221,6 +221,12 @@ async def test_invalid_completion_payload_is_provider_error():
         await provider.aclose()
 
 
+def test_blank_cross_border_versions_env_uses_empty_mapping(monkeypatch):
+    monkeypatch.setenv("PRIVACY_CROSS_BORDER_VERSIONS", "")
+    settings = Settings(_env_file=None)
+    assert settings.privacy_cross_border_versions == {}
+
+
 def test_model_registry_uses_free_models_per_plan():
     settings = Settings(
         llm_model_free="vendor/free-explicit:free",

@@ -1,15 +1,27 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from datetime import time
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import Field, PositiveFloat, PositiveInt, SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, PositiveFloat, PositiveInt, SecretStr, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @field_validator("privacy_cross_border_versions", mode="before")
+    @classmethod
+    def parse_cross_border_versions(cls, value):
+        if value is None:
+            return {}
+        if isinstance(value, str):
+            if not value.strip():
+                return {}
+            return json.loads(value)
+        return value
 
     app_env: str = "dev"
     database_url: str = "sqlite+aiosqlite:///./trajectory.db"
@@ -39,7 +51,9 @@ class Settings(BaseSettings):
     privacy_documents_dir: Path = Path("legal-documents")
     privacy_policy_document_version: str = "v0.1"
     privacy_public_profile_document_version: str | None = None
-    privacy_cross_border_versions: dict[Literal["openrouter", "claude"], str] = Field(default_factory=dict)
+    privacy_cross_border_versions: Annotated[
+        dict[Literal["openrouter", "claude"], str], NoDecode
+    ] = Field(default_factory=dict)
     rate_privacy_read: PositiveInt = 60
     rate_privacy_write: PositiveInt = 10
     rate_account_delete: PositiveInt = 3
