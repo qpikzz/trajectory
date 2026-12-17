@@ -1,3 +1,6 @@
+import { stages, stageOf, resumeStep } from '../../onboarding/route'
+import { RouteMap } from './RouteMap'
+import './route.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../auth/useAuth'
 import { Button, ProgressBar, Skeleton } from '../../components/ui'
@@ -140,7 +143,7 @@ export function OnboardingPage() {
         return
       }
 
-      setStep(clampStep(state.current_step))
+      setStep(resumeStep(state.current_step, answersWithDefaults(state.answers)))
       setMode('form')
     }
 
@@ -197,7 +200,10 @@ export function OnboardingPage() {
 
   async function submitStep(currentStep: number, currentAnswers: OnboardingAnswers, offerGoals = true) {
     if (savingStep.current || !catalogs) return
-    const nextErrors = validateStep(currentStep, currentAnswers)
+    const stage = stageOf(currentStep)
+    const fields = offerGoals ? stages[stage] : [4]
+    const nextErrors: FieldErrors = {}
+    for (const field of fields) Object.assign(nextErrors, validateStep(field, currentAnswers))
     if (hasErrors(nextErrors)) {
       setErrors(nextErrors)
       focusFirstInvalid()
@@ -208,12 +214,17 @@ export function OnboardingPage() {
     setSaving(true)
     setSaved(false)
     setFormError(undefined)
+    let field = currentStep
     try {
-      const response = await saveStep(currentStep, stepPayload(currentStep, currentAnswers))
+      let response
+      for (field of fields) {
+        response = await saveStep(field, stepPayload(field, currentAnswers))
+      }
+      if (!response) return
       setSaved(true)
       setCanComplete(response.can_complete)
 
-      if (offerGoals && currentStep === 4 && response.needs_goal_suggestions) {
+      if (offerGoals && stage === 1 && response.needs_goal_suggestions) {
         try {
           const options = await suggestGoals(locale)
           if (options.length === 3) {
@@ -225,9 +236,9 @@ export function OnboardingPage() {
           if (handleAuthError(error)) return
         }
       }
-      if (currentStep < LIMITS.totalSteps) {
+      if (stage < stages.length - 1) {
         setErrors({})
-        setStep(currentStep + 1)
+        setStep(stages[stage + 1][0])
         setMode('form')
         return
       }
@@ -241,7 +252,7 @@ export function OnboardingPage() {
       await askNextQuestion(currentAnswers)
     } catch (error) {
       if (handleAuthError(error)) return
-      const fieldErrors = fieldErrorsFor(error, currentStep)
+      const fieldErrors = fieldErrorsFor(error, field)
       if (hasErrors(fieldErrors)) {
         setErrors(fieldErrors)
         focusFirstInvalid()
@@ -285,7 +296,7 @@ export function OnboardingPage() {
     setErrors({})
     setFormError(undefined)
     setSaved(false)
-    setStep((current) => Math.max(current - 1, 1))
+    setStep((current) => stages[Math.max(stageOf(current) - 1, 0)][0])
   }
 
   async function handleEdit(targetStep: number) {
@@ -387,11 +398,11 @@ export function OnboardingPage() {
       return <>
         <div className="grid gap-2">
           <p className="type-caption text-ink-muted">
-            {t('onboarding.progress', { current: step, total: LIMITS.totalSteps })}
+            {t('onboarding.progress', { current: 2, total: stages.length })}
           </p>
           <ProgressBar
-            value={step}
-            max={LIMITS.totalSteps}
+            value={2}
+            max={stages.length}
             label={t('onboarding.title')}
             showValue={false}
           />
@@ -438,7 +449,7 @@ export function OnboardingPage() {
           errors={errors}
           saving={saving}
           saved={saved}
-          overLimit={stepOverLimit(step, answers)}
+          overLimit={stages[stageOf(step)].some(field => stepOverLimit(field, answers))}
           formError={formError}
           onAnswersChange={updateAnswers}
           onBack={handleBack}
@@ -451,9 +462,12 @@ export function OnboardingPage() {
   }
 
   return (
-    <AuthPageLayout title={t('onboarding.title')} wide journey>
+    <AuthPageLayout title={t('onboarding.title')} wide journey={
+      <RouteMap stage={mode === 'review' || mode === 'completed' || mode === 'clarification' ? 3 : stageOf(step)}
+        answers={answers} catalogs={catalogs} />
+    }>
       <div className="public-onboarding-content grid gap-5">
-        {mode !== 'form' || step === 1 ? <p className="type-body text-ink-2">{t('onboarding.intro')}</p> : null}
+        {mode !== 'form' ? <p className="type-body text-ink-2">{t('onboarding.intro')}</p> : null}
         {renderContent()}
       </div>
     </AuthPageLayout>

@@ -1,4 +1,18 @@
 {
+  "route": {
+    "title": "Your trajectory",
+    "start": "Starting point",
+    "direction": "Direction",
+    "pace": "Pace",
+    "about": "Start with yourself",
+    "choose": "Set your direction",
+    "rhythm": "Find your pace",
+    "browse": "Browse and search",
+    "collapse": "Collapse list",
+    "goal": "My goal",
+    "preview": "Your goal will appear here",
+    "more": "More details"
+  },
   "followUp": {
     "goals": "Choose a goal for the next 3–5 years",
     "ownGoal": "Write my own goal",

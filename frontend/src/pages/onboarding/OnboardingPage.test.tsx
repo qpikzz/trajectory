@@ -40,6 +40,9 @@ const emptyAnswers: OnboardingAnswers = {
   extra_info: null,
 }
 
+const startAnswers = { ...emptyAnswers, who_type: 'uni_first', study_status: 'ok' }
+const directionAnswers = { ...startAnswers, interest_area_ids: ['math-id'], primary_interest_area_id: 'math-id' }
+
 const catalogs: OnboardingCatalogs = {
   interest_areas: [
     {
@@ -211,15 +214,41 @@ afterEach(() => {
 })
 
 describe('OnboardingPage', () => {
+  it('saves the start together and keeps answers on back navigation', async () => {
+    const fetchMock = setup({})
+    fireEvent.click(await screen.findByRole('radio', { name: 'Студент первого курса' }))
+    fireEvent.click(screen.getByRole('radio', { name: /В целом нормально/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Далее' }))
+    expect(await screen.findByText('Шаг 2 из 3')).toBeInTheDocument()
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/v1/onboarding/answers')
+      .map(([, init]) => JSON.parse(init?.body as string).step)).toEqual([1, 6])
+    fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
+    expect(screen.getByRole('radio', { name: 'Студент первого курса' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: /В целом нормально/ })).toBeChecked()
+  })
+
+  it('resumes direction after a partial save, then pace once the goal was skipped', async () => {
+    setup({ initialState: makeState({ current_step: 7, answers: directionAnswers }) })
+    expect(await screen.findByText('Шаг 2 из 3')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Убрать «Математика»' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Далее' }))
+    expect(await screen.findByText('Шаг 3 из 3')).toBeInTheDocument()
+  })
+
+  it('restores pace after a saved direction even when the goal is undefined', async () => {
+    setup({ initialState: makeState({ current_step: 7, answers: { ...directionAnswers, goal_status: 'undefined' } }) })
+    expect(await screen.findByText('Шаг 3 из 3')).toBeInTheDocument()
+  })
+
   it('offers goals after a refusal and saves a chosen option as a suggestion', async () => {
     const fetchMock = setup({
       suggest: true,
-      initialState: makeState({ current_step: 4, answers: { ...emptyAnswers, goal_text: 'не знаю' } }),
+      initialState: makeState({ current_step: 4, answers: { ...directionAnswers, goal_text: 'не знаю' } }),
     })
     fireEvent.click(await screen.findByRole('button', { name: 'Далее' }))
     expect(await screen.findByRole('heading', { name: 'Выбери цель на ближайшие 3–5 лет' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Собрать портфолио проектов' }))
-    expect(await screen.findByRole('heading', { name: 'Сколько времени в день вы готовы уделять учёбе?' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Выбери свой ритм' })).toBeInTheDocument()
     const saves = fetchMock.mock.calls.filter(([url]) => url === '/api/v1/onboarding/answers')
     expect(JSON.parse(saves.at(-1)?.[1]?.body as string)).toEqual({
       step: 4, data: { goal_text: 'Собрать портфолио проектов', goal_source: 'suggestion' },
@@ -230,33 +259,27 @@ describe('OnboardingPage', () => {
     const fetchMock = setup({
       initialState: makeState({
         current_step: 5,
-        answers: {
-          ...emptyAnswers,
-          who_type: 'uni_first',
-          interest_area_ids: ['math-id'],
-          primary_interest_area_id: 'math-id',
-        },
+        answers: directionAnswers,
       }),
     })
 
     expect(await screen.findByRole('heading', {
-      name: 'Сколько времени в день вы готовы уделять учёбе?',
+      name: 'Выбери свой ритм',
       level: 2,
     })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: '1–2 часа' }))
 
     expect(screen.getByRole('heading', {
-      name: 'Сколько времени в день вы готовы уделять учёбе?',
+      name: 'Выбери свой ритм',
       level: 2,
     })).toBeInTheDocument()
     expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/onboarding/answers'))
       .toBe(false)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Далее' }))
-    expect(await screen.findByRole('heading', {
-      name: 'Как сейчас дела с учёбой?',
-      level: 2,
-    })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Поддерживающий' }))
+    fireEvent.click(screen.getByRole('button', { name: 'К итогам' }))
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === '/api/v1/onboarding/answers')
+      .map(([, init]) => JSON.parse(init?.body as string).step)).toEqual([5, 7, 8]))
     const request = fetchMock.mock.calls.find(([url]) => url === '/api/v1/onboarding/answers')
     expect(JSON.parse(request?.[1]?.body as string)).toEqual({
       step: 5,
@@ -265,19 +288,22 @@ describe('OnboardingPage', () => {
     expect(new Headers(request?.[1]?.headers).get('X-CSRF-Token')).toBe('csrf-fixture')
   })
 
-  it('saves selected interests and opens the primary area step', async () => {
+  it('chooses a primary topic inline and saves the direction in order', async () => {
     const fetchMock = setup({
-      initialState: makeState({ current_step: 2 }),
+      initialState: makeState({ current_step: 7, answers: startAnswers }),
     })
 
-    expect(await screen.findByRole('heading', { name: 'Области интересов', level: 2 }))
+    expect(await screen.findByRole('heading', { name: 'Задай направление', level: 2 }))
       .toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Математика' }))
     fireEvent.click(screen.getByRole('button', { name: 'Музыка' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Музыка' }))
     fireEvent.click(screen.getByRole('button', { name: 'Далее' }))
-
-    expect(await screen.findByRole('heading', { name: 'Главная область', level: 2 }))
-      .toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Выбери свой ритм' })).toBeInTheDocument()
+    const saved = fetchMock.mock.calls.filter(([url]) => url === '/api/v1/onboarding/answers')
+      .map(([, init]) => JSON.parse(init?.body as string))
+    expect(saved.map(entry => entry.step)).toEqual([2, 3, 4])
+    expect(saved[1].data.primary_interest_area_id).toBe('music-id')
     const request = fetchMock.mock.calls.find(([url]) => url === '/api/v1/onboarding/answers')
     expect(JSON.parse(request?.[1]?.body as string)).toEqual({
       step: 2,
@@ -287,10 +313,10 @@ describe('OnboardingPage', () => {
 
   it('removes a selected area from the summary and keeps the custom label', async () => {
     setup({
-      initialState: makeState({ current_step: 2 }),
+      initialState: makeState({ current_step: 7, answers: startAnswers }),
     })
 
-    expect(await screen.findByRole('heading', { name: 'Области интересов', level: 2 }))
+    expect(await screen.findByRole('heading', { name: 'Задай направление', level: 2 }))
       .toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Математика' }))
 
@@ -300,16 +326,15 @@ describe('OnboardingPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Убрать «Математика»' }))
 
     expect(screen.getByText('Выбрано 0 из 5')).toBeInTheDocument()
-    expect(screen.getByText('Пока ничего не выбрано — отметьте подходящие области ниже.'))
-      .toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Математика' })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('shows inline validation and does not save an empty required step', async () => {
     const fetchMock = setup({
-      initialState: makeState({ current_step: 2 }),
+      initialState: makeState({ current_step: 7, answers: startAnswers }),
     })
 
-    expect(await screen.findByRole('heading', { name: 'Области интересов', level: 2 }))
+    expect(await screen.findByRole('heading', { name: 'Задай направление', level: 2 }))
       .toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Далее' }))
 
@@ -364,7 +389,7 @@ describe('OnboardingPage', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Изменить' })[0])
 
     expect(await screen.findByRole('heading', {
-      name: 'Цель на 3–5 лет',
+      name: 'Задай направление',
       level: 2,
     })).toBeInTheDocument()
     expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/onboarding/restart'))
@@ -382,7 +407,7 @@ describe('OnboardingPage', () => {
       auth: incompleteAuth,
     })
 
-    expect(await screen.findByRole('heading', { name: 'Кто ты?', level: 2 }))
+    expect(await screen.findByRole('heading', { name: 'Начни с себя', level: 2 }))
       .toBeInTheDocument()
     await waitFor(() => expect(window.location.pathname).toBe('/onboarding'))
   })

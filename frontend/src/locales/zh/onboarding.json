@@ -1,4 +1,18 @@
 {
+  "route": {
+    "title": "你的学习路线",
+    "start": "起点",
+    "direction": "方向",
+    "pace": "节奏",
+    "about": "从自己开始",
+    "choose": "确定方向",
+    "rhythm": "选择学习节奏",
+    "browse": "浏览和搜索",
+    "collapse": "收起列表",
+    "goal": "我的目标",
+    "preview": "你的目标将显示在这里",
+    "more": "更多信息"
+  },
   "followUp": {
     "goals": "选择未来 3–5 年的目标",
     "ownGoal": "填写自己的目标",
