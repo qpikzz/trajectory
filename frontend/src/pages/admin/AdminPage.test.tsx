@@ -216,4 +216,27 @@ describe('admin UI (FE-14-14-004)', () => {
     })
     expect(screen.getByRole('heading', { name: 'Доступ запрещён' })).toBeInTheDocument()
   })
+
+  it('supports the complete administrator navigation smoke flow', async () => {
+    installFetch((call) => {
+      if (csrf(call)) return csrf(call)
+      if (call.path === '/api/v1/admin/metrics') return Response.json({
+        period: '7d', grain: 'day', registrations: 0, active_users: 0,
+        llm_tokens: [], errors: [], cohort_suppressed: true,
+      })
+      if (call.path === '/api/v1/admin/users') return Response.json({ items: [], next_cursor: null })
+      if (call.path === '/api/v1/admin/moderation') return Response.json({ items: [], next_cursor: null })
+      if (call.path === '/api/v1/admin/audit') return Response.json({ items: [], next_cursor: null })
+      return undefined
+    })
+    renderWithProviders(<RouteView />, { initialPath: '/admin', auth: ADMIN_USER, locale: 'ru' })
+
+    expect(await screen.findByRole('heading', { name: 'Операционная сводка' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'Пользователи' }))
+    expect(await screen.findByRole('heading', { name: 'Пользователи' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'Модерация' }))
+    expect(await screen.findByRole('heading', { name: 'Модерация' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'Аудит' }))
+    expect(await screen.findByRole('heading', { name: 'Журнал аудита' })).toBeInTheDocument()
+  })
 })
