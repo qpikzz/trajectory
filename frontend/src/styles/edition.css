@@ -118,7 +118,21 @@
 .edition-tools { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); gap:clamp(1rem,2cqi,1.65rem); }
 .edition-tools .glass { padding:clamp(1.1rem,2.7cqi,2rem); }
 .edition-tools .glass-lite { padding:0; }
-.edition-quick-action { gap:.7rem; justify-content:center; }
+.edition-quick-action { position:relative; isolation:isolate; gap:.7rem; justify-content:center; }
+/* Tint the tile background instead of filtering the layer: `filter` on a tile
+   recomposites the neighbouring glass backdrop and leaves a light band in dark theme. */
+.edition-quick-action::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  border-radius:inherit;
+  background:color-mix(in srgb, var(--ink) 6%, transparent);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity var(--dur-fast) var(--ease-standard);
+}
+.edition-quick-action:hover::after { opacity:1; }
 .edition-quick-action > span:first-child { width:2.55rem; height:2.55rem; flex:none; }
 .edition-quick-action svg { width:1.4rem; height:1.4rem; }
 .edition-progress-empty {

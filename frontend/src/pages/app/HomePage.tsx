@@ -810,7 +810,7 @@ function QuickActionsCard() {
                 to={action.to}
                 aria-label={t(action.labelKey)}
                 className={cn(
-                  'edition-quick-action focus-ring motion-standard flex h-full min-h-24 flex-col justify-between gap-3 rounded-md p-4 type-body-sm text-ink hover:brightness-95',
+                  'edition-quick-action focus-ring motion-standard flex h-full min-h-24 flex-col justify-between gap-3 rounded-md p-4 type-body-sm text-ink',
                   action.tileClass,
                 )}
               >
