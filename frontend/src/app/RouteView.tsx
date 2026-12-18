@@ -8,6 +8,7 @@ import { AdminPage } from '../pages/admin/AdminPage'
 import { PlansPage } from '../pages/billing/PlansPage'
 import { HomePage } from '../pages/app/HomePage'
 import { ChatPage } from '../pages/chat/ChatPage'
+import { AchievementsPage } from '../pages/achievements/AchievementsPage'
 import { KnowledgeCheckPage } from '../pages/knowledge/KnowledgeCheckPage'
 import { noteIdFromPath } from '../pages/app/note-path'
 import { SectionPlaceholderPage } from '../pages/app/SectionPlaceholderPage'
@@ -66,6 +67,8 @@ function RouteContent({ route }: { route: RouteDefinition }) {
           <ProfilePage />
         ) : route.id === 'subjects' ? (
           <SubjectsPage />
+        ) : route.id === 'achievements' ? (
+          <AchievementsPage />
         ) : route.id === 'plans' ? (
           <PlansPage />
         ) : route.id === 'progress' ? (
