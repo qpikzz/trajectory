@@ -17,6 +17,7 @@ import settingsEn from '../locales/en/settings.json'
 import scheduleEn from '../locales/en/schedule.json'
 import storageEn from '../locales/en/storage.json'
 import weeklyPlanEn from '../locales/en/weekly-plan.json'
+import shopEn from '../locales/en/shop.json'
 import adminRu from '../locales/ru/admin.json'
 import appRu from '../locales/ru/app.json'
 import authRu from '../locales/ru/auth.json'
@@ -35,6 +36,7 @@ import settingsRu from '../locales/ru/settings.json'
 import scheduleRu from '../locales/ru/schedule.json'
 import storageRu from '../locales/ru/storage.json'
 import weeklyPlanRu from '../locales/ru/weekly-plan.json'
+import shopRu from '../locales/ru/shop.json'
 import adminZh from '../locales/zh/admin.json'
 import appZh from '../locales/zh/app.json'
 import authZh from '../locales/zh/auth.json'
@@ -56,6 +58,7 @@ import notesRu from '../locales/ru/notes.json'
 import notesZh from '../locales/zh/notes.json'
 import storageZh from '../locales/zh/storage.json'
 import weeklyPlanZh from '../locales/zh/weekly-plan.json'
+import shopZh from '../locales/zh/shop.json'
 
 export const LOCALE_STORAGE_KEY = 'trajectory.locale'
 
@@ -80,6 +83,7 @@ export const catalogs = {
     settings: settingsRu,
     schedule: scheduleRu,
     weeklyPlan: weeklyPlanRu,
+    shop: shopRu,
   },
   en: {
     admin: adminEn,
@@ -101,6 +105,7 @@ export const catalogs = {
     settings: settingsEn,
     schedule: scheduleEn,
     weeklyPlan: weeklyPlanEn,
+    shop: shopEn,
   },
   zh: {
     admin: adminZh,
@@ -122,6 +127,7 @@ export const catalogs = {
     settings: settingsZh,
     schedule: scheduleZh,
     weeklyPlan: weeklyPlanZh,
+    shop: shopZh,
   },
 } as const
 
