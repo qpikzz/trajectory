@@ -61,7 +61,10 @@ function CosmeticOption({
   selected,
   locked,
   label,
-  previewClassName,
+  themeId,
+  preview,
+  assetId,
+  avatarId,
   onSelect,
 }: {
   name: string
@@ -69,7 +72,10 @@ function CosmeticOption({
   selected: boolean
   locked: boolean
   label: string
-  previewClassName: string
+  themeId: string
+  preview: 'background' | 'frame'
+  assetId: string | null
+  avatarId: string
   onSelect: () => void
 }) {
   return (
@@ -84,7 +90,15 @@ function CosmeticOption({
         onChange={onSelect}
       />
       <span className="profile-option-body">
-        <span className={'profile-theme-preview ' + previewClassName} aria-hidden="true" />
+        <span className={'profile-theme-preview ' + themeClassName(themeId)} aria-hidden="true">
+          {preview === 'background' ? (
+            <span className={'profile-surface-texture ' + backgroundClassName(assetId)} />
+          ) : (
+            <span className={'profile-avatar-frame profile-frame-preview ' + frameClassName(assetId)}>
+              <img src={'/avatars/' + avatarId + '.svg'} alt="" />
+            </span>
+          )}
+        </span>
         <span className="profile-option-label">
           <span className="type-body-sm font-medium">{label}</span>
           {locked ? <Icon name="lock" size={16} /> : selected ? <Icon name="check" size={16} /> : null}
@@ -141,13 +155,16 @@ function CosmeticPicker({
         <CosmeticOption
           name={name}
           value="default"
-          selected={value === null}
+          selected={value === null || value === preview + '_default'}
           locked={false}
-          label={t('profile.cosmetics.default')}
-          previewClassName={themeClassName(themeId)}
+          label={t('profile.' + preview + '.default')}
+          themeId={themeId}
+          preview={preview}
+          assetId={null}
+          avatarId={profile.avatar_id}
           onSelect={() => onSelect(null)}
         />
-        {items.filter((item) => item.profile_asset_id !== null).map((item) => {
+        {items.filter((item) => item.profile_asset_id !== null && item.profile_asset_id !== preview + '_default').map((item) => {
           const locked = !allowed(profile.plan, item.plan_exclusive, item.owned)
           const id = item.profile_asset_id as string
           return (
@@ -158,9 +175,10 @@ function CosmeticPicker({
               selected={value === id}
               locked={locked}
               label={t(item.name_key)}
-              previewClassName={preview === 'background'
-                ? backgroundClassName(id) || themeClassName(themeId)
-                : frameClassName(id) || themeClassName(themeId)}
+              themeId={themeId}
+              preview={preview}
+              assetId={id}
+              avatarId={profile.avatar_id}
               onSelect={() => onSelect(id)}
             />
           )

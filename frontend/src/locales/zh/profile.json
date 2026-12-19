@@ -73,10 +73,16 @@
     "galaxy": "银河"
   },
   "background": {
+    "default": "无图案",
+    "stars": "星空",
+    "galaxy": "银河",
     "title": "背景",
     "description": "叠加在主题上的额外图案。"
   },
   "frame": {
+    "default": "标准",
+    "plus": "强调色",
+    "pro": "渐变",
     "title": "边框",
     "description": "头像外圈装饰。"
   },

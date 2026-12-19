@@ -48,11 +48,10 @@ function PublicProfileBody({ profile, themes }: { profile: PublicProfile; themes
       className={[
         'profile-surface profile-public-card',
         themeClassName(themeId),
-        backgroundClassName(profile.background_id),
       ].filter(Boolean).join(' ')}
     >
       <header className="profile-surface profile-public-band">
-        <span className="profile-surface-texture" aria-hidden="true" />
+        <span className={'profile-surface-texture ' + backgroundClassName(profile.background_id)} aria-hidden="true" />
         <span className="profile-surface-circles" aria-hidden="true"><span /><span /></span>
         <div className="profile-surface-inner">
           <div className="profile-identity">

@@ -42,6 +42,7 @@ const usage = {
 
 describe('chat page', () => {
   it('renders history safely, sends a message and shows the token budget', async () => {
+    let remaining = 500
     const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
       const url = new URL(input, 'http://localhost')
       const method = init?.method ?? 'GET'
@@ -66,11 +67,12 @@ describe('chat page', () => {
         })
       }
       if (url.pathname === '/api/v1/llm/usage') {
-        return Response.json(usage)
+        return Response.json({ ...usage, tokens_remaining: remaining, tokens_used: 1000 - remaining })
       }
       if (url.pathname === `/api/v1/chats/${mentorId}/messages` && method === 'POST') {
         expect(new Headers(init?.headers).get('X-CSRF-Token')).toBe('test-token')
         expect(JSON.parse(String(init?.body))).toEqual({ content: 'How do I start?' })
+        remaining = 430
         return Response.json({
           user_message: {
             id: 'm2',
@@ -107,6 +109,7 @@ describe('chat page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
 
     expect(await screen.findByText('Start')).toBeVisible()
+    expect(await screen.findByText('430 of 1,000 left')).toBeVisible()
     await waitFor(() => {
       expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1)
     })
