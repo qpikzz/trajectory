@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button, Card, Input, Skeleton } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
-import { ApiError } from '../../lib/api'
+import { ApiError, readJson } from '../../lib/api'
 import { getStorageNodes, uploadDocument, type StorageNode } from '../storage/api'
 import { createImport, confirmImport, getImport, updateProposal, type CurriculumImport, type CurriculumProposal, type ImportType } from './api'
 
@@ -10,6 +10,19 @@ const types: ImportType[] = ['plan', 'rpd', 'textbook', 'schedule_image', 'other
 function errorKey(error: unknown) {
   if (!(error instanceof ApiError)) return 'curriculum.errors.request'
   return `curriculum.errors.${error.code.toLowerCase()}`
+}
+
+async function collectDocuments(parentId?: string, depth = 0): Promise<StorageNode[]> {
+  if (depth > 4) return []
+  const { nodes } = await getStorageNodes(parentId)
+  const documents: StorageNode[] = []
+  for (const node of nodes) {
+    if (node.kind === 'document' && node.document_id) documents.push(node)
+    if (node.kind === 'folder' && !node.is_system) {
+      documents.push(...await collectDocuments(node.id, depth + 1))
+    }
+  }
+  return documents
 }
 
 export function CurriculumImportPage() {
@@ -23,10 +36,16 @@ export function CurriculumImportPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
+  const describeError = useCallback((failure: unknown) => {
+    const key = errorKey(failure)
+    const text = t(key)
+    return text === key ? t('curriculum.errors.request') : text
+  }, [t])
+
   const loadDocuments = useCallback(() => {
     setLoading(true)
-    return getStorageNodes(undefined).then(({ nodes }) => {
-      setDocuments(nodes.filter((node) => node.kind === 'document' && node.document_id))
+    return collectDocuments().then((items) => {
+      setDocuments(items)
       setLoading(false)
     }).catch(() => setLoading(false))
   }, [])
@@ -36,10 +55,20 @@ export function CurriculumImportPage() {
   async function upload(file: File) {
     setBusy(true); setError(''); setNotice('')
     try {
-      await uploadDocument(file, undefined, new AbortController().signal, type)
+      const response = await uploadDocument(file, undefined, new AbortController().signal, type)
+      const uploaded = await readJson<{ document_id?: string }>(response)
+      if (uploaded.document_id) setDocumentId(uploaded.document_id)
       setNotice(t('curriculum.uploaded'))
-      await loadDocuments()
-    } catch (failure) { setError(t(errorKey(failure))) } finally { setBusy(false) }
+      for (let attempt = 0; attempt < 15; attempt += 1) {
+        const items = await collectDocuments()
+        setDocuments(items)
+        const target = items.find((item) => item.document_id === uploaded.document_id)
+        if (target?.status === 'ready') break
+        if (target?.status === 'failed' || target?.status === 'quarantined') break
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+      }
+      setLoading(false)
+    } catch (failure) { setError(describeError(failure)) } finally { setBusy(false) }
   }
 
   async function startImport() {
@@ -54,7 +83,7 @@ export function CurriculumImportPage() {
       }
       setCurrent(result)
       if (result.status === 'failed') setError(t('curriculum.errors.import_failed'))
-    } catch (failure) { setError(t(errorKey(failure))) } finally { setBusy(false) }
+    } catch (failure) { setError(describeError(failure)) } finally { setBusy(false) }
   }
 
   async function saveProposal(proposal: CurriculumProposal) {
@@ -62,7 +91,7 @@ export function CurriculumImportPage() {
     try {
       const updated = await updateProposal(current!.import_id, proposal)
       setCurrent((value) => value && ({ ...value, proposals: value.proposals.map((item) => item.proposal_id === updated.proposal_id ? updated : item) }))
-    } catch (failure) { setError(t(errorKey(failure))) } finally { setBusy(false) }
+    } catch (failure) { setError(describeError(failure)) } finally { setBusy(false) }
   }
 
   async function confirm() {
@@ -72,7 +101,7 @@ export function CurriculumImportPage() {
       await confirmImport(current.import_id, current.proposals)
       setCurrent({ ...current, status: 'confirmed' })
       setNotice(t('curriculum.confirmed'))
-    } catch (failure) { setError(t(errorKey(failure))) } finally { setBusy(false) }
+    } catch (failure) { setError(describeError(failure)) } finally { setBusy(false) }
   }
 
   return <div className="study-page space-y-5">
@@ -92,8 +121,9 @@ export function CurriculumImportPage() {
         <select className="focus-ring min-h-11 w-full rounded-sm border border-border bg-bg-base px-3" value={type} onChange={(event) => setType(event.target.value as ImportType)}>{types.map((item) => <option key={item} value={item}>{t(`curriculum.types.${item}`)}</option>)}</select>
       </label>
       <label className="focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-sm border border-border px-4 type-button">
-        {t('curriculum.source.upload')}<input className="sr-only" type="file" accept=".pdf,.txt,.md" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file) }} />
+        {t('curriculum.source.upload')}<input className="sr-only" type="file" accept=".pdf,.docx,.md" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file) }} />
       </label>
+      <p className="type-caption text-ink-muted">{t('curriculum.source.uploadHint')}</p>
       <Button disabled={!documentId || busy} onClick={() => void startImport()}>{t('curriculum.actions.analyze')}</Button>
     </Card>
     {notice && <p role="status" className="type-body-sm text-teal-700">{notice}</p>}

@@ -2,10 +2,52 @@
   "description": "上传课程资料，检查识别出的科目，然后确认结果。",
   "uploaded": "文件已上传。请选择文件并开始分析。",
   "confirmed": "科目和主题已添加到学习资料。",
-  "source": { "title": "来源", "document": "文档", "choose": "选择已就绪的文档", "type": "资料类型", "upload": "上传新文件" },
-  "types": { "plan": "课程计划", "rpd": "课程大纲", "textbook": "教材", "schedule_image": "课程表图片", "other": "其他资料" },
-  "actions": { "analyze": "分析", "save": "保存更改", "confirm": "确认导入" },
-  "review": { "title": "检查识别结果", "empty": "未找到科目。请在科目页面手动添加。", "subject": "科目名称", "decision": "决定", "pending": "请选择", "accept": "接受", "reject": "拒绝", "topics": "主题" },
-  "status": { "parsing": "处理中", "proposed": "等待检查", "confirmed": "已确认", "failed": "处理失败" },
-  "errors": { "request": "操作失败。", "import_failed": "文档中未找到科目。", "not_found": "未找到文档或导入记录。", "document_not_ready": "文档仍在处理中。", "curriculum_validation_error": "请检查导入数据。", "curriculum_confirmation_required": "请接受或拒绝所有识别出的科目。", "rate_limited": "请求过多，请稍后再试。" }
+  "source": {
+    "title": "来源",
+    "document": "文档",
+    "choose": "选择已就绪的文档",
+    "type": "资料类型",
+    "upload": "上传新文件",
+    "uploadHint": "支持 PDF、DOCX 和 MD。请等待文档状态变为 ready。"
+  },
+  "types": {
+    "plan": "课程计划",
+    "rpd": "课程大纲",
+    "textbook": "教材",
+    "schedule_image": "课程表图片",
+    "other": "其他资料"
+  },
+  "actions": {
+    "analyze": "分析",
+    "save": "保存更改",
+    "confirm": "确认导入"
+  },
+  "review": {
+    "title": "检查识别结果",
+    "empty": "未找到科目。请在科目页面手动添加。",
+    "subject": "科目名称",
+    "decision": "决定",
+    "pending": "请选择",
+    "accept": "接受",
+    "reject": "拒绝",
+    "topics": "主题"
+  },
+  "status": {
+    "parsing": "处理中",
+    "proposed": "等待检查",
+    "confirmed": "已确认",
+    "failed": "处理失败"
+  },
+  "errors": {
+    "request": "操作失败。",
+    "import_failed": "文档中未找到科目。",
+    "not_found": "未找到文档或导入记录。",
+    "document_not_ready": "文档仍在处理中。请等待 ready 状态后重试。",
+    "rate_limited": "请求过多，请稍后再试。",
+    "schedule_image_parser_unavailable": "暂时无法解析课程表图片。请选择其他资料类型。",
+    "curriculum_validation_error": "请检查导入数据。",
+    "curriculum_confirmation_required": "请接受或拒绝所有识别出的科目。",
+    "curriculum_version_conflict": "数据已发生变化，请刷新页面。",
+    "curriculum_subject_limit": "已达到科目数量上限。"
+  }
 }
