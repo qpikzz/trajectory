@@ -25,6 +25,27 @@
     "cancel": "Cancel",
     "buy": "Confirm"
   },
+  "items": {
+    "theme": {
+      "default": { "description": "A clean base theme." },
+      "mint": { "description": "A fresh mint palette." },
+      "ocean": { "description": "Deep blue shades." },
+      "forest": { "description": "Natural green tones." },
+      "sunset": { "description": "A warm sunset accent." },
+      "aurora": { "description": "Northern lights gradients." },
+      "galaxy": { "description": "A cosmic profile theme." }
+    },
+    "background": {
+      "default": { "description": "A plain background without a pattern." },
+      "stars": { "description": "A star pattern." },
+      "galaxy": { "description": "A galaxy pattern." }
+    },
+    "frame": {
+      "default": { "description": "A basic avatar frame." },
+      "plus": { "description": "An avatar frame for the Plus plan." },
+      "pro": { "description": "An avatar frame for the Pro plan." }
+    }
+  },
   "errors": {
     "title": "Shop unavailable",
     "load": "Could not load the shop.",

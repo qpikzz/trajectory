@@ -25,6 +25,27 @@
     "cancel": "取消",
     "buy": "确认"
   },
+  "items": {
+    "theme": {
+      "default": { "description": "简洁的基础主题。" },
+      "mint": { "description": "清新的薄荷配色。" },
+      "ocean": { "description": "深邃的蓝色调。" },
+      "forest": { "description": "自然的绿色调。" },
+      "sunset": { "description": "温暖的日落色彩。" },
+      "aurora": { "description": "北极光渐变效果。" },
+      "galaxy": { "description": "宇宙风格的个人资料主题。" }
+    },
+    "background": {
+      "default": { "description": "无图案的纯色背景。" },
+      "stars": { "description": "星星图案。" },
+      "galaxy": { "description": "银河图案。" }
+    },
+    "frame": {
+      "default": { "description": "基础头像边框。" },
+      "plus": { "description": "Plus 方案头像边框。" },
+      "pro": { "description": "Pro 方案头像边框。" }
+    }
+  },
   "errors": {
     "title": "商店不可用",
     "load": "无法加载商店。",

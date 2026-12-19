@@ -25,6 +25,27 @@
     "cancel": "Отмена",
     "buy": "Подтвердить"
   },
+  "items": {
+    "theme": {
+      "default": { "description": "Базовая спокойная тема оформления." },
+      "mint": { "description": "Свежая мятная палитра." },
+      "ocean": { "description": "Глубокие синие оттенки." },
+      "forest": { "description": "Природные зелёные тона." },
+      "sunset": { "description": "Тёплый закатный акцент." },
+      "aurora": { "description": "Переливы северного сияния." },
+      "galaxy": { "description": "Космическая тема для профиля." }
+    },
+    "background": {
+      "default": { "description": "Чистый фон без узора." },
+      "stars": { "description": "Узор со звёздами." },
+      "galaxy": { "description": "Узор с галактикой." }
+    },
+    "frame": {
+      "default": { "description": "Базовая рамка аватара." },
+      "plus": { "description": "Рамка для плана Plus." },
+      "pro": { "description": "Рамка для плана Pro." }
+    }
+  },
   "errors": {
     "title": "Магазин недоступен",
     "load": "Не удалось загрузить магазин.",

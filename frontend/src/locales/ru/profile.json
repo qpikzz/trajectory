@@ -74,11 +74,17 @@
   },
   "background": {
     "title": "Фон",
-    "description": "Дополнительный узор поверх темы."
+    "description": "Дополнительный узор поверх темы.",
+    "default": "Без узора",
+    "stars": "Звёзды",
+    "galaxy": "Галактика"
   },
   "frame": {
     "title": "Рамка",
-    "description": "Обрамление аватара."
+    "description": "Обрамление аватара.",
+    "default": "Базовая",
+    "plus": "Plus",
+    "pro": "Pro"
   },
   "cosmetics": {
     "default": "Без узора",
