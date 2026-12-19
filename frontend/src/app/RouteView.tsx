@@ -9,6 +9,7 @@ import { PlansPage } from '../pages/billing/PlansPage'
 import { HomePage } from '../pages/app/HomePage'
 import { ChatPage } from '../pages/chat/ChatPage'
 import { CurriculumImportPage } from '../pages/curriculum/CurriculumImportPage'
+import { AchievementsPage } from '../pages/achievements/AchievementsPage'
 import { KnowledgeCheckPage } from '../pages/knowledge/KnowledgeCheckPage'
 import { noteIdFromPath } from '../pages/app/note-path'
 import { SectionPlaceholderPage } from '../pages/app/SectionPlaceholderPage'
@@ -69,6 +70,8 @@ function RouteContent({ route }: { route: RouteDefinition }) {
           <SubjectsPage />
         ) : route.id === 'curriculum-import' ? (
           <CurriculumImportPage />
+        ) : route.id === 'achievements' ? (
+          <AchievementsPage />
         ) : route.id === 'plans' ? (
           <PlansPage />
         ) : route.id === 'progress' ? (
