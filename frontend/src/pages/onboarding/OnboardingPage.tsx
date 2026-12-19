@@ -86,7 +86,7 @@ export function OnboardingPage() {
   const [resultError, setResultError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [canComplete, setCanComplete] = useState(false)
-  const [goalOptions, setGoalOptions] = useState<GoalOption[]>([])
+  const [goalOptions, setGoalOptions] = useState<{ locale: string; options: GoalOption[] }>()
   const [question, setQuestion] = useState<{ value: ClarificationQuestion; index: number }>()
   const savingStep = useRef(false)
 
@@ -156,6 +156,19 @@ export function OnboardingPage() {
 
     return () => controller.abort()
   }, [handleAuthError, reloadToken])
+
+  useEffect(() => {
+    if (mode !== 'goals' || goalOptions?.locale === locale) return
+    let active = true
+    void suggestGoals(locale).then((options) => {
+      if (active) setGoalOptions({ locale, options })
+    }).catch((error: unknown) => {
+      if (!active || handleAuthError(error)) return
+      setGoalOptions({ locale, options: [] })
+      setFormError(apiErrorKey(error))
+    })
+    return () => { active = false }
+  }, [goalOptions?.locale, handleAuthError, locale, mode])
 
   const updateAnswers = useCallback((patch: Partial<OnboardingAnswers>) => {
     setAnswers((current) => ({ ...current, ...patch }))
@@ -228,7 +241,7 @@ export function OnboardingPage() {
         try {
           const options = await suggestGoals(locale)
           if (options.length === 3) {
-            setGoalOptions(options)
+            setGoalOptions({ locale, options })
             setMode('goals')
             return
           }
@@ -407,7 +420,8 @@ export function OnboardingPage() {
             showValue={false}
           />
         </div>
-        <GoalDialogue options={goalOptions} busy={saving} onChoose={chooseGoal}
+        <GoalDialogue options={goalOptions?.locale === locale ? goalOptions.options : []}
+          busy={saving || goalOptions?.locale !== locale} onChoose={chooseGoal}
           onEdit={() => { updateAnswers({ goal_text: null, goal_source: null }); setMode('form') }}
           onSkip={() => chooseGoal(null)} />
         {formError && <p role="alert" className="type-body-sm text-error">{t(formError)}</p>}

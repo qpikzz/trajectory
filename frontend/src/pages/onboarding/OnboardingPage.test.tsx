@@ -173,6 +173,13 @@ function mockApi({
       })
     }
     if (url === '/api/v1/onboarding/goal-suggestions' && suggest) {
+      if (JSON.parse(init?.body as string).locale === 'en') {
+        return Response.json({ suggestions: [
+          { id: 's1', text: 'Build a project portfolio' },
+          { id: 's2', text: 'Prepare for admission' },
+          { id: 's3', text: 'Try a new specialization' },
+        ], from_cache: false })
+      }
       return Response.json({ suggestions: [
         { id: 's1', text: 'Собрать портфолио проектов' },
         { id: 's2', text: 'Подготовиться к поступлению' },
@@ -253,6 +260,20 @@ describe('OnboardingPage', () => {
     expect(JSON.parse(saves.at(-1)?.[1]?.body as string)).toEqual({
       step: 4, data: { goal_text: 'Собрать портфолио проектов', goal_source: 'suggestion' },
     })
+  })
+
+  it('refreshes offered goals when the interface language changes', async () => {
+    const fetchMock = setup({
+      suggest: true,
+      initialState: makeState({ current_step: 4, answers: { ...directionAnswers, goal_text: 'не знаю' } }),
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Далее' }))
+    expect(await screen.findByRole('button', { name: 'Собрать портфолио проектов' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'English' }))
+    expect(screen.queryByRole('button', { name: 'Собрать портфолио проектов' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Build a project portfolio' })).toBeInTheDocument()
+    const requests = fetchMock.mock.calls.filter(([url]) => url.endsWith('/goal-suggestions'))
+    expect(requests.map(([, init]) => JSON.parse(init?.body as string).locale)).toEqual(['ru', 'en'])
   })
 
   it('resumes from the saved step and saves the next answer with CSRF', async () => {
