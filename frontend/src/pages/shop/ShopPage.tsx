@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button, Card, EmptyState, Modal, Skeleton } from '../../components/ui'
 import { useI18n } from '../../i18n/useI18n'
 import { ApiError } from '../../lib/api'
@@ -40,6 +40,11 @@ export function ShopPage() {
     () => data?.catalog.filter((item) => filter === 'all' || item.item_type === filter) ?? [],
     [data, filter],
   )
+
+  const closeConfirm = useCallback(() => {
+    setSelected(null)
+    setPendingKey(null)
+  }, [])
 
   function openConfirm(item: ShopItem) {
     setSelected(item)
@@ -102,11 +107,11 @@ export function ShopPage() {
     </section>
     <Modal
       open={selected !== null}
-      onClose={() => { setSelected(null); setPendingKey(null) }}
+      onClose={closeConfirm}
       title={t('shop.confirm.title')}
       footer={
         <>
-          <Button variant="secondary" onClick={() => { setSelected(null); setPendingKey(null) }}>{t('shop.confirm.cancel')}</Button>
+          <Button variant="secondary" onClick={closeConfirm}>{t('shop.confirm.cancel')}</Button>
           <Button disabled={busy} onClick={() => void buy()}>{t('shop.confirm.buy')}</Button>
         </>
       }
