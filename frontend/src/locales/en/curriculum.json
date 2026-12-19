@@ -1,0 +1,53 @@
+{
+  "description": "Upload a curriculum, review detected subjects, and confirm the result.",
+  "uploaded": "File uploaded. Select it and start the analysis.",
+  "confirmed": "Subjects and topics were added to your study profile.",
+  "source": {
+    "title": "Source",
+    "document": "Document",
+    "choose": "Choose a ready document",
+    "type": "Material type",
+    "upload": "Upload a new file",
+    "uploadHint": "PDF, DOCX and MD are supported. Wait until the document status is ready."
+  },
+  "types": {
+    "plan": "Curriculum",
+    "rpd": "Course programme",
+    "textbook": "Textbook",
+    "schedule_image": "Schedule image",
+    "other": "Other material"
+  },
+  "actions": {
+    "analyze": "Analyse",
+    "save": "Save changes",
+    "confirm": "Confirm import"
+  },
+  "review": {
+    "title": "Review detected items",
+    "empty": "No subjects found. Add them manually in Subjects.",
+    "subject": "Subject name",
+    "decision": "Decision",
+    "pending": "Choose",
+    "accept": "Accept",
+    "reject": "Reject",
+    "topics": "Topics"
+  },
+  "status": {
+    "parsing": "Processing",
+    "proposed": "Needs review",
+    "confirmed": "Confirmed",
+    "failed": "Processing failed"
+  },
+  "errors": {
+    "request": "The operation failed.",
+    "import_failed": "No subjects were found in the document.",
+    "not_found": "The document or import was not found.",
+    "document_not_ready": "The document is still processing. Wait for the ready status and try again.",
+    "rate_limited": "Too many requests. Try again later.",
+    "schedule_image_parser_unavailable": "Schedule image parsing is not available yet. Choose another material type.",
+    "curriculum_validation_error": "Check the import data.",
+    "curriculum_confirmation_required": "Accept or reject every detected subject.",
+    "curriculum_version_conflict": "The data has already changed. Refresh the page.",
+    "curriculum_subject_limit": "The subject limit has been reached."
+  }
+}
