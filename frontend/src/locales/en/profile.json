@@ -77,14 +77,20 @@
     "stars": "Stars",
     "galaxy": "Galaxy",
     "title": "Background",
-    "description": "An extra pattern over the theme."
+    "description": "An extra pattern over the theme.",
+    "default": "No pattern",
+    "stars": "Stars",
+    "galaxy": "Galaxy"
   },
   "frame": {
     "default": "Standard",
     "plus": "Accent",
     "pro": "Gradient",
     "title": "Frame",
-    "description": "The ring around your avatar."
+    "description": "The ring around your avatar.",
+    "default": "Default",
+    "plus": "Plus",
+    "pro": "Pro"
   },
   "cosmetics": {
     "default": "No pattern",

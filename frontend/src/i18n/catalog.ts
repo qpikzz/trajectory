@@ -19,6 +19,7 @@ import storageEn from '../locales/en/storage.json'
 import weeklyPlanEn from '../locales/en/weekly-plan.json'
 import curriculumEn from '../locales/en/curriculum.json'
 import achievementsEn from '../locales/en/achievements.json'
+import shopEn from '../locales/en/shop.json'
 import adminRu from '../locales/ru/admin.json'
 import appRu from '../locales/ru/app.json'
 import authRu from '../locales/ru/auth.json'
@@ -39,6 +40,7 @@ import storageRu from '../locales/ru/storage.json'
 import weeklyPlanRu from '../locales/ru/weekly-plan.json'
 import curriculumRu from '../locales/ru/curriculum.json'
 import achievementsRu from '../locales/ru/achievements.json'
+import shopRu from '../locales/ru/shop.json'
 import adminZh from '../locales/zh/admin.json'
 import appZh from '../locales/zh/app.json'
 import authZh from '../locales/zh/auth.json'
@@ -62,6 +64,7 @@ import storageZh from '../locales/zh/storage.json'
 import weeklyPlanZh from '../locales/zh/weekly-plan.json'
 import curriculumZh from '../locales/zh/curriculum.json'
 import achievementsZh from '../locales/zh/achievements.json'
+import shopZh from '../locales/zh/shop.json'
 
 export const LOCALE_STORAGE_KEY = 'trajectory.locale'
 
@@ -88,6 +91,7 @@ export const catalogs = {
     weeklyPlan: weeklyPlanRu,
     curriculum: curriculumRu,
     achievements: achievementsRu,
+    shop: shopRu,
   },
   en: {
     admin: adminEn,
@@ -111,6 +115,7 @@ export const catalogs = {
     weeklyPlan: weeklyPlanEn,
     curriculum: curriculumEn,
     achievements: achievementsEn,
+    shop: shopEn,
   },
   zh: {
     admin: adminZh,
@@ -134,6 +139,7 @@ export const catalogs = {
     weeklyPlan: weeklyPlanZh,
     curriculum: curriculumZh,
     achievements: achievementsZh,
+    shop: shopZh,
   },
 } as const
 

@@ -1,0 +1,55 @@
+{
+  "description": "Тратьте монеты на оформление профиля. Покупка не применяет предмет автоматически.",
+  "coins": "монет",
+  "success": "Покупка завершена. Предмет добавлен в ваш инвентарь.",
+  "catalog": "Каталог магазина",
+  "empty": "В этой категории нет предметов",
+  "emptyDescription": "Попробуйте другой фильтр.",
+  "filters": {
+    "all": "Все",
+    "theme": "Темы",
+    "background": "Фоны",
+    "frame": "Рамки"
+  },
+  "status": {
+    "owned": "Уже куплено",
+    "plan": "Требуется план {plan}",
+    "price": "{price} монет",
+    "locked_plan": "Требуется план",
+    "insufficient_funds": "Недостаточно монет"
+  },
+  "actions": { "buy": "Купить" },
+  "confirm": {
+    "title": "Подтвердите покупку",
+    "message": "Купить «{name}» за {price} монет?",
+    "cancel": "Отмена",
+    "buy": "Подтвердить"
+  },
+  "items": {
+    "theme": {
+      "default": { "description": "Базовая спокойная тема оформления." },
+      "mint": { "description": "Свежая мятная палитра." },
+      "ocean": { "description": "Глубокие синие оттенки." },
+      "forest": { "description": "Природные зелёные тона." },
+      "sunset": { "description": "Тёплый закатный акцент." },
+      "aurora": { "description": "Переливы северного сияния." },
+      "galaxy": { "description": "Космическая тема для профиля." }
+    },
+    "background": {
+      "default": { "description": "Чистый фон без узора." },
+      "stars": { "description": "Узор со звёздами." },
+      "galaxy": { "description": "Узор с галактикой." }
+    },
+    "frame": {
+      "default": { "description": "Базовая рамка аватара." },
+      "plus": { "description": "Рамка для плана Plus." },
+      "pro": { "description": "Рамка для плана Pro." }
+    }
+  },
+  "errors": {
+    "title": "Магазин недоступен",
+    "load": "Не удалось загрузить магазин.",
+    "purchase": "Покупка не выполнена.",
+    "insufficient": "Недостаточно монет."
+  }
+}

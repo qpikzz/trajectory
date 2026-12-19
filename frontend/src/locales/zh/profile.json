@@ -77,14 +77,20 @@
     "stars": "星空",
     "galaxy": "银河",
     "title": "背景",
-    "description": "叠加在主题上的额外图案。"
+    "description": "叠加在主题上的额外图案。",
+    "default": "无图案",
+    "stars": "星空",
+    "galaxy": "银河"
   },
   "frame": {
     "default": "标准",
     "plus": "强调色",
     "pro": "渐变",
     "title": "边框",
-    "description": "头像外圈装饰。"
+    "description": "头像外圈装饰。",
+    "default": "默认",
+    "plus": "Plus",
+    "pro": "Pro"
   },
   "cosmetics": {
     "default": "无图案",
