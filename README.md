@@ -1,181 +1,118 @@
 <div align="center">
-  <img src="frontend/public/brand/logo-full.svg" alt="trajectory" width="320">
+  <img src="docs/assets/readme-banner.png" alt="trajectory — персональный ИИ-наставник для студентов" width="100%">
+  <br><br>
+  <a href="https://191.217.204.171/"><strong>Открыть MVP</strong></a>
+  ·
+  <a href="#быстрый-старт-в-docker-compose">Запустить локально</a>
+  ·
+  <a href="openspec/NAVIGATION.md">Документация</a>
+  ·
+  <a href="openspec/work/TASKS.md">План разработки</a>
+  <br><br>
+  <a href="https://github.com/qpikzz/trajectory/actions/workflows/ci.yml"><img src="https://github.com/qpikzz/trajectory/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI main"></a>
 </div>
 
 # trajectory
 
-> **Персональный ИИ-наставник для студентов.** Помогает связывать учёбу с личными и профессиональными целями, планировать нагрузку и отдых, разбираться в материале и отслеживать подтверждённый прогресс — без выдачи готовых ответов за пользователя.
+Учебное пространство с персональным ИИ-наставником. Студент определяет свои цели, знакомится с учебной нагрузкой, составляет план, работает с материалами и видит собственный прогресс в одном приложении.
 
-## Содержание
+Проект предназначен прежде всего для студентов младших курсов. Наставник помогает разобраться в сложной теме, предлагает следующие шаги и проверяет понимание материала, сохраняя самостоятельность студента.
 
-- [О проекте](#о-проекте)
-- [Что реализовано](#что-реализовано)
-- [Технологический стек](#технологический-стек)
-- [Архитектура](#архитектура)
-- [Быстрый старт в Docker Compose](#быстрый-старт-в-docker-compose)
-- [Локальная разработка](#локальная-разработка)
-- [Проверки и CI](#проверки-и-ci)
-- [PWA и доступность](#pwa-и-доступность)
-- [Конфигурация](#конфигурация)
-- [Деплой](#деплой)
-- [Текущие ограничения](#текущие-ограничения)
-- [Структура репозитория](#структура-репозитория)
-- [Документация](#документация)
+**MVP доступен по HTTPS.** Текущая версия проекта находится в активной разработке.
 
----
+## Возможности
 
-## О проекте
+| Раздел | Что умеет приложение |
+| --- | --- |
+| **Онбординг** | Анкета об интересах, целях и учебных предпочтениях, сохранение прогресса, подсказки ИИ и знакомство с интерфейсом через интерактивный гайд. |
+| **ИИ-наставник** | Диалог с наставником и отдельные чаты по темам и предметам, история сообщений, ответы с учётом учебного контекста и сохранение ответов в заметки. |
+| **Учебное планирование** | Предметы и семестры, расписание, дедлайны, недельный план, задачи и учёт фактически затраченного времени. |
+| **Материалы** | Виртуальное хранилище с папками, файлами и заметками, очередь загрузки, обработка PDF/DOCX/Markdown, теги, предметы, поиск и экспорт. |
+| **Заметки** | Markdown-редактор Milkdown, автосохранение, история версий, обратные ссылки, связи между заметками и документами, граф заметок. |
+| **Проверка знаний** | Сессии с вопросами по учебному материалу, оценка ответов, история попыток и изменение показателей освоения темы. |
+| **Прогресс** | Статистика учебной активности, план/факт, освоение тем и динамика результатов проверок знаний. |
+| **Профиль** | Аватары, темы, фоны, рамки, интересы, витрина достижений и публичная ссылка на профиль. |
+| **Аккаунт и тарифы** | Регистрация, вход, подтверждение email и 2FA, смена и восстановление пароля, доверенные устройства, настройки, экспорт и удаление аккаунта, лимиты по тарифам. |
 
-**trajectory** — EdTech-продукт для студентов младших курсов, которым нужно освоиться с новыми дисциплинами, заданиями и самостоятельным планированием.
+Интерфейс поддерживает русский, английский и китайский языки, светлую и тёмную темы, клавиатурную навигацию и адаптивную вёрстку. Установить приложение можно как PWA.
 
-Наставник должен помогать учиться, а не подменять обучение:
+## Как это устроено
 
-- объяснять связь дисциплин с жизненными и профессиональными ориентирами;
-- помогать планировать месяц и неделю с учётом дедлайнов, нагрузки и отдыха;
-- объяснять материал, задавать вопросы и проверять понимание;
-- показывать только подтверждённый прогресс и честные состояния при отсутствии данных.
+| Уровень | Технологии и назначение |
+| --- | --- |
+| Интерфейс | **React 19 · TypeScript · Vite 8 · Tailwind CSS 4**. SPA, PWA, Milkdown, локализация. |
+| API | **Python 3.13 · FastAPI · SQLAlchemy 2 async · Pydantic**. Бизнес-логика и REST API. |
+| Данные | **PostgreSQL 16 · Alembic**. Основная БД, миграции, изоляция строк пользователей (RLS). SQLite доступна для локальной разработки и тестов. |
+| ИИ | **OpenRouter**, выбор моделей по тарифу, учёт токенов, локальные lexical-эмбеддинги для RAG, ограниченные инструменты агента. |
+| Инфраструктура | **Docker Compose · Nginx · GitHub Actions**. Отдельный обработчик документов и Mailpit для dev-окружения. |
 
-Подробные требования и критерии MVP:
-
-- [`openspec/specs/PRODUCT.md`](openspec/specs/PRODUCT.md)
-- [`openspec/specs/CRITERIA.md`](openspec/specs/CRITERIA.md)
-- [`openspec/specs/ARCHITECTURE.md`](openspec/specs/ARCHITECTURE.md)
-
-## Что реализовано
-
-| Область | Фактическое состояние |
-|---|---|
-| **Авторизация** | Регистрация с подтверждением email, вход, 2FA по коду из письма, восстановление и смена пароля, доверенные устройства, сессии, CSRF, Argon2id-хеши паролей, bootstrap администратора |
-| **Анкета и онбординг** | Пошаговая анкета с сохранением прогресса, справочники интересов/целей, LLM-подсказки и уточнения, сводка и повторное прохождение |
-| **Гайд первого запуска** | Тур «С чего начать» после анкеты: чат с наставником, первое сообщение, обзор разделов SideBar; подтверждение шагов серверными событиями, повторный запуск из настроек, без начисления монет |
-| **SideBar и оболочка** | Три режима навигации — «Элементы», «Хранилище», «Чаты», поиск `Ctrl/Cmd+K`, открытые вкладки (до 12), изменяемая ширина 232–384 px, рейка 72 px, мобильный drawer, меню пользователя |
-| **Главная** | Мини-профиль, быстрые действия, «Следующий шаг» или «Сегодня», статистика, «Продолжить обучение», блоки «План / Баланс / Навыки»; пустые блоки скрываются, фиктивные нули не подставляются |
-| **ИИ-наставник и чаты** | Обязательный чат с наставником, дополнительные чаты по темам и предметам, история, SSE-поток с JSON-fallback, лимиты и usage, подтверждение и откат действий агента, сохранение ответа в заметку |
-| **Хранилище** | Виртуальный диск: папки, заметки, документы; загрузка drag-and-drop, очередь и статусы обработки, квоты, теги и предметы, выбор иконки, системные файлы, экспорт, скачивание документов |
-| **Заметки** | Редактор Milkdown, автосохранение с ETag/`If-Match`, разрешение конфликтов, wiki-ссылки `[[...]]` и `[[doc:...]]`, backlinks, история версий и откат, поиск |
-| **Расписание и предметы** | Ручное ведение предметов, семестров, расписания, дедлайнов и учебных планов; генерация недельного плана и работа с задачами |
-| **Проверка знаний** | Выбор тем, сессии с вопросами разных форматов, ответы и завершение, mastery до/после, evidence и история попыток |
-| **Профиль и настройки** | Темы и аватары, витрина профиля, публичная ссылка `/p/:token`, предпочтения, смена email, управление сессиями, согласия, экспорт и удаление аккаунта |
-| **Тарифы** | Публичная страница `/plans`, тарифный badge и применение лимитов плана |
-| **Локализация и дизайн** | Русский, английский и китайский (`ru`, `en`, `zh`), светлая/тёмная/системная тема, дизайн-токены, проверки контраста, клавиатурная доступность |
-| **PWA** | Установка через манифест, статическая offline-страница, Service Worker без кэширования API и приватных данных |
-
-> Часть маршрутов пока отображает заглушку и находится в разработке: `/progress`, `/achievements`, `/shop`, `/admin`, `/curriculum/import`. Это отражено в [`openspec/work/TASKS.md`](openspec/work/TASKS.md); README не выдаёт их за готовые.
-
-## Технологический стек
-
-| Слой | Технологии |
-|---|---|
-| **Frontend** | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, `vite-plugin-pwa`, Milkdown, `react-markdown`, Vitest, Testing Library, oxlint |
-| **Backend** | Python 3.13, FastAPI, SQLAlchemy 2 async, Alembic, Pydantic Settings, `uv`, `asyncpg`, `aiosqlite` |
-| **База данных** | **PostgreSQL 16** в Compose и production-сценарии, роли `trajectory_admin` / `trajectory_migrator` / `trajectory_app`, RLS на пользовательских таблицах. **SQLite** используется только для тестов и отдельного локального запуска |
-| **ИИ и RAG** | Адаптер OpenRouter, реестр моделей по тарифам, локальные lexical-эмбеддинги для RAG, ограниченный набор agent-tools с подтверждениями и откатом, `MockLLMProvider` для тестов |
-| **Почта** | `MailSender` с провайдерами `mailpit` (dev) и SMTP, шаблоны писем на трёх языках |
-| **Обработка документов** | Отдельный `document-worker`: изолированный контейнер без сети, read-only rootfs, разбор и подготовка индексации |
-| **Frontend-раздача** | Nginx в Docker, SPA fallback, проксирование `/api/` на backend |
-| **Развёртывание** | Docker Compose для локального и приближенного к production запуска; CI GitHub Actions |
-
-Минимальные версии окружения для локальной разработки: Node.js 24 и Python 3.13 с `uv 0.12.2`. Зависимости зафиксированы в `frontend/package-lock.json` и `backend/uv.lock`.
-
-## Архитектура
-
-```text
-┌──────────────────────────────┐
-│  Браузер / установленная PWA │
-└──────────────┬───────────────┘
-               │ HTTP :8080
-┌──────────────▼───────────────┐
-│ frontend: Nginx + React SPA  │
-│  /api/ → backend:8000        │
-└──────────────┬───────────────┘
-               │ FastAPI /api/v1
-┌──────────────▼───────────────┐       ┌────────────────────┐
-│ backend: FastAPI             │──────▶│ PostgreSQL 16      │
-│ auth, чаты, план, заметки,   │       │ (internal network) │
-│ storage, guide, billing, ... │       └────────────────────┘
-└───────┬──────────────┬───────┘
-        │              │
-        │              ├────▶ OpenRouter API / SMTP
-        │              │
-┌───────▼────────┐  ┌──▼─────────────────────┐
-│ document-worker│  │ document-* volumes     │
-│ без сети       │  │ objects/incoming/results│
-└────────────────┘  └────────────────────────┘
+```mermaid
+flowchart LR
+    U["Браузер / PWA"] --> N["Nginx · SPA"]
+    N -->|"/api/v1"| B["FastAPI"]
+    B --> DB[("PostgreSQL")]
+    B --> AI["OpenRouter"]
+    B --> M["Mailpit / SMTP"]
+    B --> V[("Хранилище документов")]
+    W["Document worker<br/>без сети"] --> V
+    A["Alembic · migrate"] --> DB
 ```
 
-- Все пользовательские данные привязаны к `user_id` из серверной сессии; RLS включена на таблицах с `user_id`.
-- Изменяющие запросы требуют CSRF-токен и проверку Origin/Referer.
-- Миграции применяет отдельная роль `trajectory_migrator`; backend работает под `trajectory_app` без прав на создание объектов и без `BYPASSRLS`.
-- Service Worker кэширует только статические ассеты и offline-страницу, не API-ответы и не приватный контент.
+Backend работает под ролью `trajectory_app`, а миграции применяет отдельная роль `trajectory_migrator`. Пользовательские запросы используют серверную сессию, контроль владельца данных и CSRF-защиту. Service Worker сохраняет статические файлы и offline-страницу. API и приватный контент не входят в PWA-кэш.
 
 ## Быстрый старт в Docker Compose
 
-### Требования
+Понадобятся **Git и Docker Desktop или Docker Engine с плагином Compose**. Локальные порты 8080, 8000, 8025 и 1025 должны быть свободны.
 
-- Docker Desktop / Docker Engine с плагином Compose;
-- свободные локальные порты `8000`, `8080`, `8025` (и `1025` для Mailpit).
+### 1. Клонирование
 
-### 1. Подготовить `.env`
+```powershell
+git clone https://github.com/qpikzz/trajectory.git
+cd trajectory
+```
 
-Перед первым запуском создай `.env` в корне репозитория. Блок ниже генерирует три независимых пароля и не перезаписывает существующий файл:
+### 2. Подготовка окружения
+
+Из корня репозитория создай `.env` с тремя независимыми паролями PostgreSQL. Команда сохраняет существующий файл.
 
 ```powershell
 if (!(Test-Path .env)) {
-    $names = 'ADMIN', 'MIGRATOR', 'APP'
-    $names | ForEach-Object {
-        "TRAJECTORY_DB_${_}_PASSWORD=$([guid]::NewGuid().ToString('N'))"
+    'ADMIN', 'MIGRATOR', 'APP' | ForEach-Object {
+        "TRAJECTORY_DB_$($_)_PASSWORD=$([guid]::NewGuid().ToString('N'))"
     } | Set-Content -Encoding ascii .env
 }
 ```
 
-Остальные переменные при необходимости добавь по образцу [`.env.example`](.env.example). Пароли БД должны быть безопасными hex-значениями для подстановки в URL подключения.
+Дополнительные параметры описаны в [`.env.example`](.env.example). Для работы ИИ добавь собственный `OPENROUTER_API_KEY` и идентификаторы моделей `LLM_MODEL_FREE`, `LLM_MODEL_PLUS` и `LLM_MODEL_PRO`.
 
-### 2. Запустить сервисы
+### 3. Запуск
 
 ```powershell
 docker compose up --build -d
+docker compose ps -a
 ```
 
-| Сервис | Адрес / назначение |
-|---|---|
-| Frontend | <http://localhost:8080> |
-| Backend API | <http://localhost:8000> |
-| Swagger / OpenAPI | <http://localhost:8000/docs> |
-| Mailpit UI | <http://127.0.0.1:8025> |
-| PostgreSQL | только внутренняя сеть Compose, наружу не публикуется |
+| Сервис | Адрес |
+| --- | --- |
+| **Приложение** | [localhost:8080](http://localhost:8080) |
+| Backend API | [localhost:8000](http://localhost:8000) |
+| Swagger | [localhost:8000/docs](http://localhost:8000/docs) |
+| Почта Mailpit | [localhost:8025](http://localhost:8025) |
 
-Проверка состояния и логов:
+В dev-окружении Compose доступна тестовая регистрация. PostgreSQL создаёт чистую БД и запускает миграции до старта backend. Почтовые коды можно проверять в Mailpit.
 
 ```powershell
-docker compose ps -a
 docker compose logs --tail 100 backend
-docker compose down            # остановка с сохранением тома PostgreSQL
+docker compose down
 ```
 
-> Compose стартует с чистой PostgreSQL в томе `postgres-data`. Старый локальный файл `backend/data/trajectory.db` не импортируется: для проверки создай новый аккаунт. В dev-режиме Compose доступна тестовая регистрация без реальной почты; письма приходят в Mailpit.
-
-Проверка миграций и ролей описана в [`backend/README.md`](backend/README.md).
+Обычная команда `docker compose down` сохраняет именованные тома с данными.
 
 ## Локальная разработка
 
-### Frontend
+Требуются **Node.js 24**, **Python 3.13** и **uv 0.12.2**. Зависимости зафиксированы в `package-lock.json` и `uv.lock`.
 
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
-
-Dev-сервер доступен на `http://localhost:5173` и проксирует `/api` на `http://127.0.0.1:8000`. Служебная страница UI-кита: `http://localhost:5173/dev/ui-kit`.
-
-```powershell
-npm run lint       # oxlint + проверки токенов и контраста
-npm run test       # Vitest + Testing Library
-npm run build      # tsc -b && vite build
-npm run verify     # lint + test + build
-```
-
-### Backend
+В первом терминале, из корня проекта, запусти backend.
 
 ```powershell
 cd backend
@@ -183,114 +120,96 @@ uv sync --locked
 uv run uvicorn trajectory_backend.main:app --reload
 ```
 
-Для локального запуска без PostgreSQL можно использовать SQLite-URL из `DATABASE_URL` (значение по умолчанию — `sqlite+aiosqlite:///./trajectory.db`). Это удобно для тестов, но production-сценарий и Compose работают на PostgreSQL.
+Во втором терминале запусти frontend.
 
 ```powershell
-uv run alembic upgrade head
-uv run pytest -q
+cd frontend
+npm ci
+npm run dev
 ```
 
-Тесты backend используют временную SQLite-базу и не обращаются к внешним сервисам.
+Vite работает на [localhost:5173](http://localhost:5173) и проксирует запросы `/api` на backend (`127.0.0.1:8000`). UI-kit доступен по [localhost:5173/dev/ui-kit](http://localhost:5173/dev/ui-kit).
 
-## Проверки и CI
-
-Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) запускается на push в `main`, pull request и вручную.
-
-| Job | Что проверяет |
-|---|---|
-| `frontend` | `npm ci`, `npm run lint` (включая токены и контраст), компонентные тесты, production-сборку |
-| `backend` | `uv sync --locked`, миграции Alembic на SQLite, `alembic check`, `pytest` |
-| `verify` | тесты CI-скриптов, скан секретов, изоляцию сети PostgreSQL, сборку и запуск Compose, миграции и HTTP-доступность сервисов, smoke-тест PostgreSQL под ролью приложения, отсутствие приватного контента в логах |
-
-Скрипты проверок находятся в `.github/scripts/`. Автоматический деплой на VPS в CI пока не настроен.
-
-## PWA и доступность
-
-- Манифест задаёт `display: standalone`, иконки и стартовый маршрут `/`.
-- Service Worker регистрируется в режиме `prompt`, не кэширует API, авторизованные HTML/JSON, заметки, чаты и документы.
-- Precache ограничен `offline.html` и статическими ассетами сборки; при отсутствии сети навигация открывает локализованную offline-страницу.
-- Выход из аккаунта очищает пользовательские кэши, сохраняя статические файлы PWA.
-- Интерфейс mobile-first: поддерживаются ширины от 360 px, безопасные отступы, горизонтальная прокрутка вкладок, мобильный drawer и клавиатурная навигация.
+Дополнительные инструкции в [Frontend README](frontend/README.md) · [Backend README](backend/README.md).
 
 ## Конфигурация
 
-Полный перечень переменных окружения — в [`.env.example`](.env.example) и `backend/src/trajectory_backend/config.py`.
+Источник настроек — [`.env.example`](.env.example) и [конфигурация backend](backend/src/trajectory_backend/config.py).
 
-| Группа | Ключевые переменные |
-|---|---|
-| PostgreSQL | `TRAJECTORY_DB_ADMIN_PASSWORD`, `TRAJECTORY_DB_MIGRATOR_PASSWORD`, `TRAJECTORY_DB_APP_PASSWORD`, `DATABASE_URL` |
-| Приложение | `APP_ENV`, `APP_DEFAULT_LOCALE`, `APP_PUBLIC_URL`, `ALLOWED_ORIGINS` |
-| Auth и почта | `AUTH_HMAC_KEY`, `AUTH_2FA_ENABLED`, `MAIL_PROVIDER`, `MAIL_SMTP_*`, `MAIL_FROM_*` |
-| LLM | `OPENROUTER_API_KEY`, `OPENROUTER_TIMEOUT_SECONDS`, `LLM_MODEL_FREE/PLUS/PRO`, `LLM_EMBEDDING_MODEL`, `PRIVACY_CROSS_BORDER_VERSIONS`, `LLM_KEY_KEK` |
-| Лимиты | `PLAN_*`, `LLM_*_TOKENS_*`, `STORAGE_*`, `CHAT_*`, `RATE_*` |
-| Приватность | `PRIVACY_DOCUMENT_VERSION`, `PRIVACY_DELETION_DELAY_HOURS`, `AUTH_*_DOCUMENT_VERSION` |
+| Группа | Переменные |
+| --- | --- |
+| База данных | `TRAJECTORY_DB_ADMIN_PASSWORD`, `TRAJECTORY_DB_MIGRATOR_PASSWORD`, `TRAJECTORY_DB_APP_PASSWORD`, `DATABASE_URL` |
+| Окружение | `APP_ENV`, `APP_PUBLIC_URL`, `ALLOWED_ORIGINS`, `APP_DEFAULT_LOCALE` |
+| Авторизация | `AUTH_HMAC_KEY`, `AUTH_2FA_ENABLED`, `AUTH_ENABLE_TEST_REGISTRATION`, `AUTH_PUBLIC_SIGNUP_WITHOUT_EMAIL` |
+| Почта | `MAIL_PROVIDER`, `MAIL_SMTP_*`, `MAIL_FROM_*` |
+| ИИ | `OPENROUTER_API_KEY`, `OPENROUTER_TIMEOUT_SECONDS`, `LLM_MODEL_FREE/PLUS/PRO`, `LLM_KEY_KEK` |
+| Лимиты и приватность | `PLAN_*`, `LLM_*_TOKENS_*`, `STORAGE_*`, `CHAT_*`, `RATE_*`, `PRIVACY_*` |
 
-Секреты не хранятся в репозитории. Для production задай стабильный `AUTH_HMAC_KEY` для всех процессов и явный список доверенных origin в `ALLOWED_ORIGINS`.
+Для production требуется стабильный ключ авторизации, настроенная почта для сценариев email-подтверждения и явные разрешённые origin. Ключи и пароли хранятся в окружении сервера.
 
-## Деплой
+## Проверки и CI
 
-В репозитории есть **Docker Compose-конфигурация** для локального и приближенного к production развёртывания:
+```powershell
+# Из frontend/
+npm run verify
 
-- PostgreSQL с отдельной internal-сетью и healthcheck;
-- одноразовый сервис `migrate` с `alembic upgrade head`;
-- backend, ожидающий успешную миграцию;
-- изолированный `document-worker` без сети и с ограничением прав;
-- frontend за Nginx, публикующий только `127.0.0.1:8080`;
-- Mailpit для dev-сценариев.
+# Из backend/
+uv sync --locked
+uv run --locked alembic upgrade head
+uv run --locked alembic check
+uv run --locked pytest -q
+```
 
-Публичный reverse proxy, TLS-сертификаты, production-секреты и автоматический деплой на VPS в этом репозитории не настроены — это отдельная задача `OPS-12-02-001`. При выкладке на сервер предусмотри внешний proxy с HTTPS, закрытые порты PostgreSQL/Mailpit, резервное копирование томов и обновление конфигурации через окружение, не коммитя секреты.
+[GitHub Actions](.github/workflows/ci.yml) проверяет каждое обновление основной ветки и pull request.
 
-## Текущие ограничения
+| Job | Проверки |
+| --- | --- |
+| `frontend` | Lint, дизайн-токены, контраст, Vitest и production-сборка. |
+| `backend` | Миграции и проверка схемы SQLite, pytest. |
+| `verify` | Сканирование секретов, сборка Compose, PostgreSQL и RLS, HTTP smoke-тесты и проверка логов. |
 
-- Часть модулей второго спринта ещё в работе: прогресс/статистика, достижения, магазин, админка и импорт учебной программы.
-- Боевой LLM и почта требуют настроенных `OPENROUTER_API_KEY` и выбранного SMTP-провайдера; без них доступны тестовые/локальные сценарии.
-- Production-деплой, HTTPS и DNS для почты остаются организационными задачами команды.
-- Достижения и прогресс на главной показываются только при наличии реальных данных API; заглушки не подставляются.
+## Развёртывание
+
+MVP работает на VPS с HTTPS. [191.217.204.171](https://191.217.204.171/).
+
+Основной сервер использует Docker Compose, PostgreSQL и внешний Nginx. На VPS настроен автодеплой из `main` с проверкой CI. Серверная конфигурация, TLS и production-секреты управляются за пределами репозитория.
+
+Для боевого запуска необходимы корректное окружение, резервное копирование БД и закрытые от публичного доступа внутренние сервисы. Отдельный worker обрабатывает загруженные документы в ограниченном окружении.
+
+## Состояние MVP
+
+- Работают основные пользовательские сценарии, включая онбординг, наставника, планирование, материалы, проверку знаний, профиль и экран прогресса.
+- Есть административный экран и серверные операции управления тарифами, кошельком и каталогом оформления.
+- Маршруты отдельных экранов достижений, магазина и импорта учебной программы пока содержат заглушки.
+- Работа ИИ и внешней почты зависит от конфигурации провайдеров. Тарифные ограничения определяются сервером и параметрами конкретного провайдера.
+
+Актуальные статусы отдельных задач ведутся в [плане спринта](openspec/work/TASKS.md).
 
 ## Структура репозитория
 
 ```text
-.
-├── README.md
-├── compose.yaml                 # postgres, migrate, backend, document-worker, frontend, mailpit
-├── .env.example                 # шаблон переменных окружения
-├── .github/
-│   ├── workflows/ci.yml
-│   └── scripts/                 # проверки секретов, Compose, smoke PostgreSQL
-├── frontend/                    # React + Vite + PWA
-│   ├── src/pages/               # экраны приложения
-│   ├── src/components/          # UI и app-shell
-│   ├── src/locales/{ru,en,zh}/  # переводы
-│   ├── public/brand/            # логотипы, PWA-иконки, аватары
-│   └── README.md
-├── backend/                     # FastAPI + SQLAlchemy + Alembic
-│   ├── src/trajectory_backend/
-│   │   ├── routers/             # REST-роутеры
-│   │   ├── services/            # бизнес-логика
-│   │   ├── locales/             # шаблоны писем
-│   │   └── document_worker.py
-│   ├── migrations/              # Alembic
-│   └── README.md
-├── ops/postgres/init-roles.sql  # роли PostgreSQL
-└── openspec/
-    ├── specs/                   # стабильные требования
-    ├── work/
-    │   ├── TASKS.md             # актуальные задачи спринта 2
-    │   ├── sprint-1/            # архив задач спринта 1
-    │   ├── modules/ pages/ api/ # рабочие спецификации
-    │   └── ops/
-    └── reports/                 # отчёты по спринтам
+trajectory/
+├── frontend/       # интерфейс, роутинг, компоненты, локализация, PWA
+├── backend/        # API, сервисы, модели, миграции и тесты
+├── ops/            # конфигурация PostgreSQL
+├── openspec/       # спецификации, задачи, отчёты и решения
+├── docs/assets/    # графические материалы документации
+├── .github/        # CI и проверочные скрипты
+├── .env.example    # шаблон параметров окружения
+└── compose.yaml    # сервисы приложения
 ```
 
-## Документация
+## Документация и вклад в проект
 
-- [`openspec/RULES.md`](openspec/RULES.md) — правила работы, права на файлы, Git-процесс и отчётность.
-- [`openspec/NAVIGATION.md`](openspec/NAVIGATION.md) — карта документации и маршруты чтения.
-- [`openspec/work/TASKS.md`](openspec/work/TASKS.md) — актуальные задачи; архив спринта 1 — [`openspec/work/sprint-1/TASKS-ARCHIEVE.md`](openspec/work/sprint-1/TASKS-ARCHIEVE.md).
-- [`openspec/specs/`](openspec/specs/) — продуктовые, технические и правовые требования.
-- [`openspec/work/modules/`](openspec/work/modules/), [`pages/`](openspec/work/pages/), [`api/`](openspec/work/api/) — рабочие спецификации модулей, экранов и контрактов.
-- [`openspec/reports/`](openspec/reports/) — отчёты по блокам и спринтам.
-- [`frontend/README.md`](frontend/README.md) — детали frontend-разработки и PWA.
-- [`backend/README.md`](backend/README.md) — запуск backend, роли PostgreSQL, миграции и тесты.
+| Документ | Назначение |
+| --- | --- |
+| [Продукт](openspec/specs/PRODUCT.md) | Цели, аудитория и границы MVP. |
+| [Критерии](openspec/specs/CRITERIA.md) | Критерии приёмки и проверки. |
+| [Архитектура](openspec/specs/ARCHITECTURE.md) | Устройство системы и границы компонентов. |
+| [Дизайн](openspec/specs/DESIGN.md) | Правила интерфейса и UX. |
+| [Правила проекта](openspec/RULES.md) | Git-процесс, порядок работы и отчётность. |
+| [Карта документации](openspec/NAVIGATION.md) | Навигация по спецификациям, модулям, экранам и API. |
+| [Отчёты](openspec/reports/) | Результаты работ по спринтам. |
+| [Правовые требования](openspec/specs/LEGAL.md) | Требования и вопросы обработки пользовательских данных. |
 
-> Персональные данные, жизненные цели и учебные результаты пользователей нельзя публиковать без явного согласия. Перед публичным запуском сверяйся с [`openspec/specs/LEGAL.md`](openspec/specs/LEGAL.md).
+Перед разработкой ознакомься с правилами проекта и соответствующей задачей в `openspec/work/TASKS.md`. Изменения проходят review и CI через pull request в `main`.
