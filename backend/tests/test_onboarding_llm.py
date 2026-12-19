@@ -99,6 +99,34 @@ def test_missing_model_uses_local_options_and_allows_completion(client, auth_a, 
     assert profiles(client)[0][2] == "fallback"
 
 
+def test_goal_suggestions_reject_wrong_language_from_provider_and_cache(client, auth_a, auth_b, csrf_headers):
+    from trajectory_backend.services.onboarding_llm import LOCAL_GOALS
+
+    wrong_language = {"suggestions": list(LOCAL_GOALS["zh"])}
+    provider = mock_gateway(client, [wrong_language, OPTIONS])
+    for auth in (auth_a, auth_b):
+        setup_answers(client, auth, csrf_headers)
+
+    response = post(client, "/goal-suggestions", auth_a, csrf_headers, {"locale": "ru"})
+    assert response.status_code == 200
+    assert [item["text"] for item in response.json()["suggestions"]] == list(LOCAL_GOALS["ru"])
+    assert response.json()["from_cache"] is False
+
+    response = post(client, "/goal-suggestions", auth_b, csrf_headers, {"locale": "en"})
+    assert [item["text"] for item in response.json()["suggestions"]] == OPTIONS["suggestions"]
+
+    async def corrupt_cache():
+        async with client.app.state.sessionmaker.begin() as session:
+            await session.execute(update(LLMCache).where(LLMCache.kind == "goal_suggestions").values(value=wrong_language))
+
+    client.portal.call(corrupt_cache)
+    response = post(client, "/goal-suggestions", auth_b, csrf_headers, {"locale": "en"})
+    assert response.status_code == 200
+    assert [item["text"] for item in response.json()["suggestions"]] == list(LOCAL_GOALS["en"])
+    assert response.json()["from_cache"] is False
+    assert len(provider.calls) == 2
+
+
 def test_clarifications_filter_inputs_are_optional_and_budget_is_durable(client, auth_a, auth_b, csrf_headers):
     provider = mock_gateway(client, [
         OPTIONS, {"question": "Can you describe the difficulty?"},
