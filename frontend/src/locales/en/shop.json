@@ -1,1 +1,34 @@
-{"description":"Spend coins on profile customization. Purchases do not equip items automatically.","coins":"coins","catalog":"Shop catalog","empty":"No items in this category","emptyDescription":"Try another filter.","filters":{"all":"All","theme":"Themes","background":"Backgrounds","frame":"Frames"},"status":{"owned":"Owned","plan":"Requires {plan} plan","price":"{price} coins","locked_plan":"Plan required","insufficient_funds":"Not enough coins"},"actions":{"buy":"Buy"},"confirm":{"title":"Confirm purchase","message":"Buy {name} for {price} coins?","cancel":"Cancel","buy":"Confirm"},"errors":{"title":"Shop unavailable","load":"Could not load the shop.","purchase":"Purchase failed.","insufficient":"You do not have enough coins."}}
+{
+  "description": "Spend coins on profile customization. Purchases do not equip items automatically.",
+  "coins": "coins",
+  "success": "Purchase complete. The item was added to your inventory.",
+  "catalog": "Shop catalog",
+  "empty": "No items in this category",
+  "emptyDescription": "Try another filter.",
+  "filters": {
+    "all": "All",
+    "theme": "Themes",
+    "background": "Backgrounds",
+    "frame": "Frames"
+  },
+  "status": {
+    "owned": "Owned",
+    "plan": "Requires {plan} plan",
+    "price": "{price} coins",
+    "locked_plan": "Plan required",
+    "insufficient_funds": "Not enough coins"
+  },
+  "actions": { "buy": "Buy" },
+  "confirm": {
+    "title": "Confirm purchase",
+    "message": "Buy {name} for {price} coins?",
+    "cancel": "Cancel",
+    "buy": "Confirm"
+  },
+  "errors": {
+    "title": "Shop unavailable",
+    "load": "Could not load the shop.",
+    "purchase": "Purchase failed.",
+    "insufficient": "You do not have enough coins."
+  }
+}
