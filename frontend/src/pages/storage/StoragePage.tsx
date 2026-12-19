@@ -579,11 +579,11 @@ export function StoragePage({ notesOnly = false, externalRevision = 0, openTab, 
       onDrop={onDrop}
     >
       <h1 ref={headingRef} tabIndex={-1} className="type-title">{t(titleKey)}</h1>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid auto-rows-fr grid-cols-2 gap-2 *:min-h-11 *:min-w-0 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         <Button size="sm" onClick={() => start({ kind: 'new-folder' })}>{t('storage.newFolder')}</Button>
         <Button size="sm" disabled={busy} onClick={() => void createUntitledNote()}>{t('storage.newNote')}</Button>
         {!notesOnly ? <>
-          <Button size="sm" variant="secondary" onClick={() => openTab('/notes')}><Icon name="graph" size={16} />{t('notes.graph.title')}</Button>
+          <Button size="sm" variant="secondary" leadingIcon={<Icon name="graph" size={16} className="shrink-0" />} onClick={() => openTab('/notes')}>{t('notes.graph.title')}</Button>
           <Button size="sm" variant="secondary" onClick={() => fileInputRef.current?.click()}>{t('storage.upload')}</Button>
           <Button size="sm" variant="ghost" onClick={() => setExportOpen(true)}>{t('storage.export.open')}</Button>
         </> : null}
@@ -614,12 +614,12 @@ export function StoragePage({ notesOnly = false, externalRevision = 0, openTab, 
       {!notesOnly && quota ? (
         <Card className="space-y-2 border border-border">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="type-body font-medium text-ink">{t('storage.quota')}</h2>
+            <h2 className="type-body font-medium text-ink">{t('storage.quota.title')}</h2>
             <p className="type-body-sm text-ink-2">
               {t('storage.used', { used: formatBytes(used, locale), total: formatBytes(quota.limit_bytes, locale) })}
             </p>
           </div>
-          <ProgressBar value={used} max={quota.limit_bytes} label={t('storage.quota')} />
+          <ProgressBar value={used} max={quota.limit_bytes} label={t('storage.quota.title')} />
           {!quota.upload_allowed ? <p className="type-caption text-error">{t('storage.quota.downgrade')}</p> : null}
         </Card>
       ) : null}
@@ -714,24 +714,26 @@ export function StoragePage({ notesOnly = false, externalRevision = 0, openTab, 
                         onClick={() => setSelectedId(id)}
                         onDoubleClick={() => activate(entry)}
                         onKeyDown={(event) => navigateTree(event, entry, index)}
-                        className="focus-ring flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-2 rounded-sm px-1 text-left"
+                        className="focus-ring flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-sm px-1 text-left"
                       >
-                        <Icon name={fileIconName(icon, kind)} size={16} className="text-ink-2" />
-                        <span className="type-caption text-ink-muted">{t(`storage.kind.${kind}`)}</span>
-                        <span className="break-all type-body">{entryLabel(entry, t)}</span>
-                        {node?.status ? <span className="type-caption text-ink-muted">{t(`storage.status.${node.status}`)}</span> : null}
-                        {node?.size_bytes ? <span className="type-caption text-ink-muted">{formatBytes(node.size_bytes, locale)}</span> : null}
-                        {isDocument && node?.document_id && node.status === 'ready' ? (
-                          <a
-                            className="focus-ring rounded-sm px-2 py-1 type-caption text-teal-500"
-                            href={documentDownloadUrl(node.document_id)}
-                            download
-                            aria-label={t('storage.downloadFile', { name: entryLabel(entry, t) })}
-                          >
-                            {t('storage.download')}
-                          </a>
-                        ) : null}
+                        <Icon name={fileIconName(icon, kind)} size={16} className="shrink-0 text-ink-2" />
+                        <span className="flex min-w-0 flex-1 flex-col justify-center sm:flex-row sm:items-center sm:gap-2">
+                          <span className="shrink-0 type-caption text-ink-muted">{t(`storage.kind.${kind}`)}</span>
+                          <span className="min-w-0 flex-1 truncate type-body" title={entryLabel(entry, t)}>{entryLabel(entry, t)}</span>
+                          {node?.status ? <span className="truncate type-caption text-ink-muted">{t(`storage.status.${node.status}`)}</span> : null}
+                          {node?.size_bytes ? <span className="shrink-0 type-caption text-ink-muted">{formatBytes(node.size_bytes, locale)}</span> : null}
+                        </span>
                       </button>
+                      {isDocument && node?.document_id && node.status === 'ready' ? (
+                        <a
+                          className="focus-ring shrink-0 rounded-sm px-2 py-1 type-caption text-teal-500"
+                          href={documentDownloadUrl(node.document_id)}
+                          download
+                          aria-label={t('storage.downloadFile', { name: entryLabel(entry, t) })}
+                        >
+                          {t('storage.download')}
+                        </a>
+                      ) : null}
                       <button
                         type="button"
                         aria-label={t('storage.actionsFor', { name: entryLabel(entry, t) })}

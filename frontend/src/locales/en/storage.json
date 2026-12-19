@@ -1,6 +1,7 @@
 {
   "upload": "Upload file",
   "quota": {
+    "title": "Storage space",
     "downgrade": "The current plan limit is below the used space. Uploads are blocked; reading and deleting still work."
   },
   "used": "{used} of {total}",

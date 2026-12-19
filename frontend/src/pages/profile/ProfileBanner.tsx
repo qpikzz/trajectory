@@ -33,10 +33,9 @@ export function ProfileBanner({
       className={[
         'profile-surface',
         themeClassName(profile.theme_id),
-        backgroundClassName(profile.background_id),
       ].filter(Boolean).join(' ')}
     >
-      <span className="profile-surface-texture" aria-hidden="true" />
+      <span className={'profile-surface-texture ' + backgroundClassName(profile.background_id)} aria-hidden="true" />
       <span className="profile-surface-circles" aria-hidden="true"><span /><span /></span>
       <div className="profile-surface-inner">
         <div className="profile-identity">

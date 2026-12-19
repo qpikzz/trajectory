@@ -97,6 +97,7 @@ export function ChatPage() {
   const [actions, setActions] = useState<Record<string, AgentAction>>({})
   const [draft, setDraft] = useState('')
   const [usage, setUsage] = useState<LlmUsage | null>(null)
+  const [usageRevision, setUsageRevision] = useState(0)
   const [historyLoading, setHistoryLoading] = useState(false)
   const [historyError, setHistoryError] = useState('')
   const [sendError, setSendError] = useState('')
@@ -144,10 +145,10 @@ export function ChatPage() {
         if (!controller.signal.aborted) setUsage(result)
       })
       .catch(() => {
-        if (!controller.signal.aborted) setUsage(null)
+        // Keep the last known budget when refreshing temporarily fails.
       })
     return () => controller.abort()
-  }, [])
+  }, [usageRevision])
 
   useEffect(() => {
     if (!activeChatId) return
@@ -251,6 +252,7 @@ export function ChatPage() {
         setSendError(chatErrorKey(failure))
       }
     } finally {
+      setUsageRevision((revision) => revision + 1)
       setSending(false)
       setStreaming('')
     }

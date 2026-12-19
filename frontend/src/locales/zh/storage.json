@@ -1,6 +1,7 @@
 {
   "upload": "上传文件",
   "quota": {
+    "title": "存储空间",
     "downgrade": "当前套餐上限低于已用空间。上传已禁用；仍可读取和删除。"
   },
   "used": "{used} / {total}",

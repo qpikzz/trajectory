@@ -80,12 +80,12 @@ export function DocumentUpload({ parentId, quota, onUploaded, onUploadingChange,
       {quota && (
         <Card className="space-y-2 border border-border">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="type-body font-medium text-ink">{t('storage.quota')}</h2>
+            <h2 className="type-body font-medium text-ink">{t('storage.quota.title')}</h2>
             <p className="type-body-sm text-ink-2">
               {t('storage.used', { used: formatBytes(used, locale), total: formatBytes(quota.limit_bytes, locale) })}
             </p>
           </div>
-          <ProgressBar value={used} max={quota.limit_bytes} label={t('storage.quota')} />
+          <ProgressBar value={used} max={quota.limit_bytes} label={t('storage.quota.title')} />
           {!quota.upload_allowed && <p className="type-caption text-error">{t('storage.error.quota')}</p>}
         </Card>
       )}

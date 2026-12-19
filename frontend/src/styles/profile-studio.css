@@ -229,6 +229,19 @@
   border-radius: var(--r-pill);
 }
 
+.profile-theme-preview .profile-frame-preview {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  width: 2.5rem;
+  transform: translate(-50%, -50%);
+}
+
+.profile-theme-preview .profile-surface-texture {
+  z-index: 1;
+}
+
 .profile-theme-preview::before {
   top: -1.2rem;
   right: -0.9rem;
@@ -246,6 +259,7 @@
 }
 
 .profile-option {
+  position: relative;
   display: flex;
   min-height: 2.75rem;
   cursor: pointer;
@@ -262,7 +276,7 @@
   background: var(--surface);
 }
 
-.profile-option-body:has(:focus-visible) {
+.profile-option:has(input:focus-visible) .profile-option-body {
   outline: 2px solid var(--teal-500);
   outline-offset: 2px;
 }
